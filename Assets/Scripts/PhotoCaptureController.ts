@@ -202,6 +202,8 @@ export class PhotoCaptureController extends BaseScriptComponent {
   private lastCaptureShape: CaptureShape = "rect"
   private lastCropRotationRad: number = 0
   private generateListeners: GenerateCallback[] = []
+  private captureBlockedChecker: (() => boolean) | null = null
+  private captureBlockedNotifier: (() => void) | null = null
 
   onAwake(): void {
     this.createEvent("OnStartEvent").bind(() => this.onStart())
@@ -517,6 +519,25 @@ export class PhotoCaptureController extends BaseScriptComponent {
     return primary || secondary || null
   }
 
+  public setCaptureBlocker(checker: () => boolean, onBlocked?: () => void): void {
+    this.captureBlockedChecker = checker
+    this.captureBlockedNotifier = onBlocked || null
+  }
+
+  public isCaptureBlocked(): boolean {
+    return this.captureBlockedChecker ? this.captureBlockedChecker() : false
+  }
+
+  public checkAndNotifyCaptureBlocked(): boolean {
+    if (this.captureBlockedChecker && this.captureBlockedChecker()) {
+      if (this.captureBlockedNotifier) {
+        this.captureBlockedNotifier()
+      }
+      return true
+    }
+    return false
+  }
+
   /**
    * Captures a frozen screenshot of the camera frame, plays shutter audio, and displays
    * the result right where it was taken. When `interactiveActions` is true, stays open
@@ -528,6 +549,9 @@ export class PhotoCaptureController extends BaseScriptComponent {
     placement?: CapturePlacement,
     cropRotationRad: number = 0
   ): boolean {
+    if (this.checkAndNotifyCaptureBlocked()) {
+      return false
+    }
     if (this.isWarmingUp) {
       this.finishShaderWarmup()
     }

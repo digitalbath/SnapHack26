@@ -127,6 +127,18 @@ export class SurfaceStandController extends BaseScriptComponent {
   @hint("Diameter in cm of the FOV edge indicator circle")
   indicatorSizeCm: number = 3.6
 
+  @input
+  @hint("Short message shown in front of the user if they try to take a screenshot when all slots are full")
+  slotsFullMessage: string = "Slots full"
+
+  @input
+  @hint("How many seconds to display the 'Slots full' notice in front of the user")
+  slotsFullNoticeDurationSec: number = 1.9
+
+  @input
+  @hint("Label displayed on the Fight button when all slots are ready")
+  fightButtonLabel: string = "FIGHT"
+
   private phase: StandPhase = StandPhase.FindSurface
   private leftHand: TrackedHand | null = null
   private rightHand: TrackedHand | null = null
@@ -186,6 +198,7 @@ export class SurfaceStandController extends BaseScriptComponent {
   public onStandReady: (() => void)[] = []
   private dismissT = 0
   private dismissDone: (() => void) | null = null
+  private fightReadyOverride: boolean | null = null
 
   // Shared procedural meshes
   private unitBoxMesh: RenderMesh | null = null
@@ -222,6 +235,31 @@ export class SurfaceStandController extends BaseScriptComponent {
   private orbGuideLineObj: SceneObject | null = null
   private orbGuideLineMat: Material | null = null
 
+  // Floating "Slots full" HUD notice shown in front of the user when capture is blocked
+  private slotsFullNoticeRoot: SceneObject | null = null
+  private slotsFullBgMat: Material | null = null
+  private slotsFullRimMat: Material | null = null
+  private slotsFullText: Text | null = null
+  private slotsFullRemainingSec: number = 0
+  private slotsFullPopElapsed: number = 0
+  private slotsFullPos: vec3 = vec3.zero()
+  private hasSlotsFullPos: boolean = false
+  private lastSlotsFullTriggerTime: number = -10
+
+  // "FIGHT" button shown above the 3 slots when all slots are ready
+  private fightBtnRoot: SceneObject | null = null
+  private fightBtnBgMat: Material | null = null
+  private fightBtnRimMat: Material | null = null
+  private fightBtnText: Text | null = null
+  private fightBtnCollider: ColliderComponent | null = null
+  private fightBtnInteractable: Interactable | null = null
+  private fightBtnHovered: boolean = false
+  private fightBtnHoverAlpha: number = 0
+  private fightBtnVisibleAlpha: number = 0
+  private fightBtnPressElapsed: number = 99
+  private lastFightPressTime: number = -10
+  private fightListeners: Array<() => void> = []
+
   onAwake(): void {
     this.createEvent("OnStartEvent").bind(() => this.onStart())
     this.createEvent("UpdateEvent").bind(() => this.onUpdate())
@@ -244,12 +282,17 @@ export class SurfaceStandController extends BaseScriptComponent {
     this.buildStandAndSkeletonVisuals()
     this.buildOrbGuideLine()
     this.buildOffscreenIndicator()
+    this.buildSlotsFullNotice()
     this.initWorldQuery()
 
     if (this.photoCaptureController) {
       this.photoCaptureController.addGenerateListener((capturedTex: Texture | null, cropRect: Rect) => {
         this.onOrbGenerated(capturedTex, cropRect)
       })
+      this.photoCaptureController.setCaptureBlocker(
+        () => this.areAllSlotsOccupied(),
+        () => this.showSlotsFullNotice()
+      )
     }
 
     this.enterFindSurfacePhase()
@@ -305,6 +348,32 @@ export class SurfaceStandController extends BaseScriptComponent {
       }
     }
     return count
+  }
+
+  public areAllSlotsOccupied(): boolean {
+    if (this.slots.length === 0) {
+      return false
+    }
+    const inFlightReserve =
+      this.orbFlyPending || (this.activeFlightTargetSlotIdx !== null && this.activeFlightTargetSlotIdx >= 0) ? 1 : 0
+    return this.getFilledSlotCount() + inFlightReserve >= this.slots.length
+  }
+
+  public areAllSlotsReady(): boolean {
+    return this.slots.length > 0 && this.getFilledSlotCount() >= this.slots.length
+  }
+
+  public addFightListener(cb: () => void): void {
+    this.fightListeners.push(cb)
+  }
+
+  /** Optional external gate (e.g. from GameFlow) to control when the stand's FIGHT button is ready */
+  public setFightButtonReady(ready: boolean): void {
+    this.fightReadyOverride = ready
+  }
+
+  private isFightButtonReady(): boolean {
+    return this.fightReadyOverride !== null ? this.fightReadyOverride : this.areAllSlotsReady()
   }
 
   public getSlotWorldPosition(index: number): vec3 {
@@ -390,7 +459,7 @@ export class SurfaceStandController extends BaseScriptComponent {
     for (const cb of this.onSlotFilled) cb(index, tex, crop)
   }
 
-  /** Show the slot's generated 3D model in place of its photo (a small spinning model inside the hexagon) */
+  /** Show the slot's generated 3D model in place of its photo (a small spinning model inside the slot) */
   public showSlotModel(index: number, mesh: RenderMesh, material: Material): void {
     if (index < 0 || index >= this.slots.length) return
     const slot = this.slots[index]
@@ -403,7 +472,7 @@ export class SurfaceStandController extends BaseScriptComponent {
     const v = holder.createComponent("Component.RenderMeshVisual") as RenderMeshVisual
     v.mesh = mesh
     v.mainMaterial = material
-    // centre the mesh on the slot and fit it inside the hexagon
+    // centre the mesh on the slot and fit it inside the slot frame
     const ext = mesh.aabbMax.sub(mesh.aabbMin)
     const ctr = mesh.aabbMin.add(mesh.aabbMax).uniformScale(0.5)
     const k = (15.0 * this.standScale) / Math.max(ext.x, ext.y, ext.z, 1e-4)
@@ -452,7 +521,7 @@ export class SurfaceStandController extends BaseScriptComponent {
       slot.hexFrameMat.mainPass.baseColor = new vec4(0.22, 0.43, 0.71, 0.88)
     }
     if (slot.emptyCubeMat) {
-      slot.emptyCubeMat.mainPass.baseColor = new vec4(0.92, 0.95, 0.98, 0.72)
+      slot.emptyCubeMat.mainPass.baseColor = new vec4(0.05, 0.10, 0.19, 0.94)
     }
     if (this.slotDeleteAudio) {
       if (this.slotDeleteAudio.isPlaying()) {
@@ -496,7 +565,7 @@ export class SurfaceStandController extends BaseScriptComponent {
         slot.hexFrameMat.mainPass.baseColor = new vec4(0.22, 0.43, 0.71, 0.88)
       }
       if (slot.emptyCubeMat) {
-        slot.emptyCubeMat.mainPass.baseColor = new vec4(0.92, 0.95, 0.98, 0.72)
+        slot.emptyCubeMat.mainPass.baseColor = new vec4(0.05, 0.10, 0.19, 0.94)
       }
     }
   }
@@ -647,16 +716,19 @@ export class SurfaceStandController extends BaseScriptComponent {
         this.updateFindSurface(dt)
         this.updateLookDownCue(dt)
         this.hideOffscreenIndicator(false, dt)
+        this.updateFightButton(dt)
         break
       case StandPhase.Emerging:
         this.applyStandWorldTransform()
         this.updateEmerging(dt)
         this.updateSlotAnimations(dt)
+        this.updateFightButton(dt)
         this.hideLookDownCue(false, dt)
         this.updateOffscreenIndicator(dt)
         break
       case StandPhase.Dismissing:
         this.updateDismiss(dt)
+        this.updateFightButton(dt)
         this.hideOffscreenIndicator(false, dt)
         break
       case StandPhase.Gone:
@@ -669,11 +741,14 @@ export class SurfaceStandController extends BaseScriptComponent {
         this.updateHorizontalFollow(dt)
         this.updateIdleAnimations(dt)
         this.updateSlotAnimations(dt)
+        this.updateFightButton(dt)
         this.updateOrbAutoFlight(dt)
         this.hideLookDownCue(true)
         this.updateOffscreenIndicator(dt)
         break
     }
+
+    this.updateSlotsFullNotice(dt)
   }
 
   /** Where things can stand on the pedestal (the stand's content root), once the stand is built */
@@ -696,6 +771,8 @@ export class SurfaceStandController extends BaseScriptComponent {
     this.dismissT = 0
     this.dismissDone = onDone
     this.hideOrbGuideLine()
+    if (this.fightBtnCollider) this.fightBtnCollider.enabled = false
+    if (this.fightBtnInteractable) this.fightBtnInteractable.enabled = false
     for (const slot of this.slots) {
       if (slot.interactable) slot.interactable.enabled = false
       if (slot.collider) slot.collider.enabled = false
@@ -1012,9 +1089,11 @@ export class SurfaceStandController extends BaseScriptComponent {
     for (let i = 0; i < this.slots.length; i++) {
       const slot = this.slots[i]
       if (!slot.filled) {
-        // Gentle idle rotation on empty placeholder cube so slots clearly look ready to be filled
-        const angle = this.idleTime * 0.75 + i * 0.8
-        slot.emptyCubeObj.getTransform().setLocalRotation(quat.fromEulerAngles(0.42, angle, 0.25))
+        // Subtle breathing on the dark recessed empty socket so it clearly looks ready to receive an item
+        if (slot.emptyCubeMat) {
+          const pulse = 0.88 + Math.sin(this.idleTime * 2.2 + i * 0.9) * 0.06
+          slot.emptyCubeMat.mainPass.baseColor = new vec4(0.05, 0.10, 0.19, pulse)
+        }
       } else {
         slot.fillAnimElapsed += dt
         const popT = Math.min(1.0, slot.fillAnimElapsed / 0.38)
@@ -1030,10 +1109,10 @@ export class SurfaceStandController extends BaseScriptComponent {
           mt.setLocalScale(vec3.one().uniformScale(Math.max(0.0001, pop * breathe)))
           mt.setLocalRotation(quat.angleAxis(this.idleTime * 0.9 + i * 2.1, vec3.up()))
         } else if (slot.hasPhotoTexture) {
-          const photoDiam = 15.8 * this.standScale * overshoot * breathe
+          const photoDiam = 17.6 * this.standScale * overshoot * breathe
           slot.photoDiscObj.getTransform().setLocalScale(new vec3(photoDiam, photoDiam, 1.0))
         } else {
-          const orbSize = 10.5 * this.standScale * overshoot * breathe
+          const orbSize = 11.2 * this.standScale * overshoot * breathe
           slot.filledOrbObj.getTransform().setLocalScale(new vec3(orbSize, orbSize, orbSize))
         }
 
@@ -1048,7 +1127,7 @@ export class SurfaceStandController extends BaseScriptComponent {
         const showDel = slot.hoverAlpha > 0.01
         slot.deleteIconObj.enabled = showDel
         if (showDel) {
-          const delBase = 9.2 * this.standScale
+          const delBase = 9.4 * this.standScale
           const delScale = delBase * (0.72 + 0.34 * slot.hoverAlpha)
           slot.deleteIconObj.getTransform().setLocalScale(new vec3(delScale, delScale, 1.0))
           if (slot.deleteIconMat) {
@@ -1627,6 +1706,9 @@ export class SurfaceStandController extends BaseScriptComponent {
 
     // 3 Unfilled Hexagonal Slots arranged horizontally above the skeleton
     this.buildThreeEmptySlots(contentRoot)
+
+    // Interactive "FIGHT" button centered above the 3 slots (shown when all 3 slots are ready)
+    this.buildFightButton(contentRoot)
   }
 
   private buildHumanSkeleton(parent: SceneObject): void {
@@ -1738,14 +1820,14 @@ export class SurfaceStandController extends BaseScriptComponent {
     const slotY = 92.0 * this.standScale
     const hexDiameter = 22.0 * this.standScale
     const hexDepth = 2.6 * this.standScale
-    const cubeSize = 9.0 * this.standScale
+    const emptyWellDiameter = 14.2 * this.standScale
 
     for (let i = 0; i < 3; i++) {
       const slotRoot = global.scene.createSceneObject("EmptySlot_" + i)
       slotRoot.setParent(parent)
       slotRoot.getTransform().setLocalPosition(new vec3(slotXs[i], slotY, 0))
 
-      // Blue hexagon backing frame (matching Image 1's 3 blue hexagons)
+      // Solid circular backing medallion (remains solid underneath filled items of any shape)
       const hexObj = global.scene.createSceneObject("SlotHexFrame_" + i)
       hexObj.setParent(slotRoot)
       hexObj.getTransform().setLocalScale(new vec3(hexDiameter, hexDiameter, hexDepth))
@@ -1756,14 +1838,15 @@ export class SurfaceStandController extends BaseScriptComponent {
         hexVisual.mainMaterial = hexMat
       }
 
-      // Empty placeholder white cube inside the hexagon (waiting to be filled)
-      const cubeObj = global.scene.createSceneObject("SlotEmptyCube_" + i)
+      // Dark recessed circular empty socket (hidden automatically once an item is placed in the slot)
+      const cubeObj = global.scene.createSceneObject("SlotEmptyWell_" + i)
       cubeObj.setParent(slotRoot)
-      cubeObj.getTransform().setLocalPosition(new vec3(0, 0, hexDepth * 0.75))
-      cubeObj.getTransform().setLocalScale(new vec3(cubeSize, cubeSize, cubeSize))
+      cubeObj.getTransform().setLocalPosition(new vec3(0, 0, hexDepth * 0.54))
+      cubeObj.getTransform().setLocalScale(new vec3(emptyWellDiameter, emptyWellDiameter, 1.0))
       const cubeVisual = cubeObj.createComponent("Component.RenderMeshVisual") as RenderMeshVisual
-      cubeVisual.mesh = this.unitBoxMesh!
-      const cubeMat = this.clonePbrMaterial(new vec4(0.92, 0.95, 0.98, 0.72), 0.1, 0.5)
+      cubeVisual.mesh = this.createXYCircleDiscBuilder(this.slotDiscSegments).getMesh()
+      cubeVisual.setRenderOrder(12)
+      const cubeMat = this.cloneUnlitMaterial(new vec4(0.05, 0.10, 0.19, 0.94))
       if (cubeMat) {
         cubeVisual.mainMaterial = cubeMat
       }
@@ -1772,7 +1855,7 @@ export class SurfaceStandController extends BaseScriptComponent {
       const orbObj = global.scene.createSceneObject("SlotFilledOrb_" + i)
       orbObj.setParent(slotRoot)
       orbObj.getTransform().setLocalPosition(new vec3(0, 0, hexDepth * 0.9))
-      orbObj.getTransform().setLocalScale(new vec3(10.5 * this.standScale, 10.5 * this.standScale, 10.5 * this.standScale))
+      orbObj.getTransform().setLocalScale(new vec3(11.2 * this.standScale, 11.2 * this.standScale, 11.2 * this.standScale))
       orbObj.enabled = false
       const orbVisual = orbObj.createComponent("Component.RenderMeshVisual") as RenderMeshVisual
       orbVisual.mesh = this.unitSphereMesh!
@@ -1781,11 +1864,11 @@ export class SurfaceStandController extends BaseScriptComponent {
         orbVisual.mainMaterial = orbMat
       }
 
-      // Circular screenshot disc facing +Z inside the hexagon frame
+      // Circular screenshot disc facing +Z inside the circular slot frame
       const photoObj = global.scene.createSceneObject("SlotPhotoDisc_" + i)
       photoObj.setParent(slotRoot)
       photoObj.getTransform().setLocalPosition(new vec3(0, 0, hexDepth * 0.78))
-      photoObj.getTransform().setLocalScale(new vec3(15.8 * this.standScale, 15.8 * this.standScale, 1.0))
+      photoObj.getTransform().setLocalScale(new vec3(17.6 * this.standScale, 17.6 * this.standScale, 1.0))
       photoObj.enabled = false
       const photoDiscBuilder = this.createXYCircleDiscBuilder(this.slotDiscSegments)
       const photoVisual = photoObj.createComponent("Component.RenderMeshVisual") as RenderMeshVisual
@@ -1809,7 +1892,7 @@ export class SurfaceStandController extends BaseScriptComponent {
       const delObj = global.scene.createSceneObject("SlotDeleteIcon_" + i)
       delObj.setParent(slotRoot)
       delObj.getTransform().setLocalPosition(new vec3(0, 0, hexDepth * 1.45))
-      delObj.getTransform().setLocalScale(new vec3(9.2 * this.standScale, 9.2 * this.standScale, 1.0))
+      delObj.getTransform().setLocalScale(new vec3(9.4 * this.standScale, 9.4 * this.standScale, 1.0))
       delObj.enabled = false
       const delVisual = delObj.createComponent("Component.RenderMeshVisual") as RenderMeshVisual
       delVisual.mesh = this.xyQuadMesh!
@@ -2286,7 +2369,7 @@ export class SurfaceStandController extends BaseScriptComponent {
     const indices: number[] = []
     const r = 0.5
     const hz = 0.5
-    const sides = 6
+    const sides = 48
 
     // Front face (+Z)
     const frontCenter = 0
@@ -2397,6 +2480,384 @@ export class SurfaceStandController extends BaseScriptComponent {
       0, 4, 5,
       0, 5, 1
     ]
+
+    builder.appendVerticesInterleaved(verts)
+    builder.appendIndices(indices)
+    builder.updateMesh()
+    return builder.getMesh()
+  }
+
+  private buildSlotsFullNotice(): void {
+    const root = global.scene.createSceneObject("SlotsFullNoticeRoot")
+    root.setParent(this.getSceneObject())
+    root.enabled = false
+    this.slotsFullNoticeRoot = root
+
+    const pillW = 24.0
+    const pillH = 7.2
+
+    // Outer glowing coral-red rim pill
+    const rimObj = global.scene.createSceneObject("SlotsFullNoticeRim")
+    rimObj.setParent(root)
+    rimObj.getTransform().setLocalPosition(new vec3(0, 0, -0.05))
+    const rimVisual = rimObj.createComponent("Component.RenderMeshVisual") as RenderMeshVisual
+    rimVisual.mesh = this.createRoundedPillMesh(pillW + 0.9, pillH + 0.9, 12)
+    rimVisual.setRenderOrder(129)
+    this.slotsFullRimMat = this.cloneOverlayUnlitMaterial(new vec4(1.0, 0.36, 0.30, 0.0))
+    if (this.slotsFullRimMat) {
+      rimVisual.mainMaterial = this.slotsFullRimMat
+    }
+
+    // Translucent dark pill background
+    const bgObj = global.scene.createSceneObject("SlotsFullNoticeBg")
+    bgObj.setParent(root)
+    const bgVisual = bgObj.createComponent("Component.RenderMeshVisual") as RenderMeshVisual
+    bgVisual.mesh = this.createRoundedPillMesh(pillW, pillH, 12)
+    bgVisual.setRenderOrder(130)
+    this.slotsFullBgMat = this.cloneOverlayUnlitMaterial(new vec4(0.11, 0.04, 0.07, 0.0))
+    if (this.slotsFullBgMat) {
+      bgVisual.mainMaterial = this.slotsFullBgMat
+    }
+
+    // Short crisp message text
+    const txtObj = global.scene.createSceneObject("SlotsFullNoticeText")
+    txtObj.setParent(root)
+    txtObj.getTransform().setLocalPosition(new vec3(0, 0, 0.08))
+    const txt = txtObj.createComponent("Component.Text") as Text
+    txt.text = this.slotsFullMessage || "Slots full"
+    txt.size = 44
+    txt.preferredStyle = "Bold"
+    txt.horizontalAlignment = HorizontalAlignment.Center
+    txt.verticalAlignment = VerticalAlignment.Center
+    txt.horizontalOverflow = HorizontalOverflow.Overflow
+    txt.verticalOverflow = VerticalOverflow.Overflow
+    txt.depthTest = false
+    txt.setRenderOrder(131)
+    if (txt.textFill) {
+      txt.textFill.color = new vec4(1.0, 0.96, 0.96, 0.0)
+    }
+    if (txt.dropshadowSettings) {
+      txt.dropshadowSettings.enabled = true
+      txt.dropshadowSettings.offset = new vec2(0.0, -0.28)
+      if (txt.dropshadowSettings.fill) {
+        txt.dropshadowSettings.fill.color = new vec4(0.02, 0.02, 0.05, 0.65)
+      }
+    }
+    this.slotsFullText = txt
+  }
+
+  public showSlotsFullNotice(): void {
+    const now = getTime()
+    if (!this.slotsFullNoticeRoot || !this.camera) {
+      return
+    }
+    const wasVisible = this.slotsFullRemainingSec > 0
+    this.slotsFullRemainingSec = Math.max(0.8, this.slotsFullNoticeDurationSec)
+    if (!wasVisible || now - this.lastSlotsFullTriggerTime > 0.35) {
+      this.slotsFullPopElapsed = 0
+      this.lastSlotsFullTriggerTime = now
+      print("[SurfaceStandController] Capture blocked: " + (this.slotsFullMessage || "Slots full"))
+    }
+    if (this.slotsFullText) {
+      this.slotsFullText.text = this.slotsFullMessage || "Slots full"
+    }
+    if (!wasVisible) {
+      this.hasSlotsFullPos = false
+    }
+    this.slotsFullNoticeRoot.enabled = true
+    this.updateSlotsFullNotice(0)
+  }
+
+  private updateSlotsFullNotice(dt: number): void {
+    if (!this.slotsFullNoticeRoot || !this.camera) {
+      return
+    }
+    if (this.slotsFullRemainingSec <= 0) {
+      if (this.slotsFullNoticeRoot.enabled) {
+        this.slotsFullNoticeRoot.enabled = false
+      }
+      this.hasSlotsFullPos = false
+      return
+    }
+
+    this.slotsFullRemainingSec = Math.max(0, this.slotsFullRemainingSec - dt)
+    this.slotsFullPopElapsed += dt
+
+    if (this.slotsFullRemainingSec <= 0) {
+      this.slotsFullNoticeRoot.enabled = false
+      this.hasSlotsFullPos = false
+      return
+    }
+
+    const camTr = this.camera.getSceneObject().getTransform()
+    const camPos = camTr.getWorldPosition()
+    const camFwd = camTr.back.normalize()
+    const camUp = camTr.up.normalize()
+    const depthCm = 82.0
+    const targetPos = camPos.add(camFwd.uniformScale(depthCm)).add(camUp.uniformScale(2.0))
+
+    if (!this.hasSlotsFullPos || dt <= 0) {
+      this.slotsFullPos = targetPos
+      this.hasSlotsFullPos = true
+    } else {
+      const followLerp = 1.0 - Math.exp(-10.0 * dt)
+      this.slotsFullPos = vec3.lerp(this.slotsFullPos, targetPos, followLerp)
+    }
+
+    const faceRot = quat.lookAt(camFwd.uniformScale(-1.0), camUp)
+    const rootTr = this.slotsFullNoticeRoot.getTransform()
+    rootTr.setWorldPosition(this.slotsFullPos)
+    rootTr.setWorldRotation(faceRot)
+
+    const inT = Math.min(1.0, this.slotsFullPopElapsed / 0.14)
+    const outT = Math.min(1.0, this.slotsFullRemainingSec / 0.32)
+    const alpha = Math.min(inT, outT)
+    const popScale = inT < 1.0 ? 0.84 + 0.16 * inT + Math.sin(inT * Math.PI) * 0.08 : 1.0
+    rootTr.setLocalScale(new vec3(popScale, popScale, 1.0))
+
+    if (this.slotsFullBgMat) {
+      this.slotsFullBgMat.mainPass.baseColor = new vec4(0.11, 0.04, 0.07, 0.88 * alpha)
+    }
+    if (this.slotsFullRimMat) {
+      this.slotsFullRimMat.mainPass.baseColor = new vec4(1.0, 0.36, 0.30, 0.92 * alpha)
+    }
+    if (this.slotsFullText && this.slotsFullText.textFill) {
+      this.slotsFullText.textFill.color = new vec4(1.0, 0.96, 0.96, alpha)
+    }
+  }
+
+  private buildFightButton(parent: SceneObject): void {
+    const s = this.standScale
+    const btnW = 36.0 * s
+    const btnH = 12.6 * s
+    const btnY = 118.0 * s
+    const btnZ = 2.5 * s
+
+    const btnRoot = global.scene.createSceneObject("StandFightButton")
+    btnRoot.setParent(parent)
+    btnRoot.getTransform().setLocalPosition(new vec3(0, btnY, btnZ))
+    btnRoot.getTransform().setLocalScale(new vec3(0.01, 0.01, 0.01))
+    btnRoot.enabled = false
+    this.fightBtnRoot = btnRoot
+
+    // Glowing fiery outer rim pill
+    const rimObj = global.scene.createSceneObject("FightBtnRim")
+    rimObj.setParent(btnRoot)
+    rimObj.getTransform().setLocalPosition(new vec3(0, 0, -0.15))
+    const rimVisual = rimObj.createComponent("Component.RenderMeshVisual") as RenderMeshVisual
+    rimVisual.mesh = this.createRoundedPillMesh(btnW + 2.2 * s, btnH + 2.2 * s, 14)
+    rimVisual.setRenderOrder(17)
+    this.fightBtnRimMat = this.cloneUnlitMaterial(new vec4(1.0, 0.58, 0.20, 0.90))
+    if (this.fightBtnRimMat) {
+      rimVisual.mainMaterial = this.fightBtnRimMat
+    }
+
+    // Primary crimson-orange pill body
+    const bgObj = global.scene.createSceneObject("FightBtnBg")
+    bgObj.setParent(btnRoot)
+    const bgVisual = bgObj.createComponent("Component.RenderMeshVisual") as RenderMeshVisual
+    bgVisual.mesh = this.createRoundedPillMesh(btnW, btnH, 14)
+    bgVisual.setRenderOrder(18)
+    this.fightBtnBgMat = this.cloneUnlitMaterial(new vec4(0.90, 0.20, 0.16, 0.96))
+    if (this.fightBtnBgMat) {
+      bgVisual.mainMaterial = this.fightBtnBgMat
+    }
+
+    // Crisp bold "FIGHT" label
+    const txtObj = global.scene.createSceneObject("FightBtnText")
+    txtObj.setParent(btnRoot)
+    txtObj.getTransform().setLocalPosition(new vec3(0, 0, 0.25))
+    const txt = txtObj.createComponent("Component.Text") as Text
+    txt.text = this.fightButtonLabel || "FIGHT"
+    txt.size = Math.round(72 * s)
+    txt.preferredStyle = "Bold"
+    txt.horizontalAlignment = HorizontalAlignment.Center
+    txt.verticalAlignment = VerticalAlignment.Center
+    txt.horizontalOverflow = HorizontalOverflow.Overflow
+    txt.verticalOverflow = VerticalOverflow.Overflow
+    txt.depthTest = true
+    txt.setRenderOrder(20)
+    if (txt.textFill) {
+      txt.textFill.color = new vec4(1.0, 0.98, 0.96, 1.0)
+    }
+    if (txt.dropshadowSettings) {
+      txt.dropshadowSettings.enabled = true
+      txt.dropshadowSettings.offset = new vec2(0.0, -0.3)
+      if (txt.dropshadowSettings.fill) {
+        txt.dropshadowSettings.fill.color = new vec4(0.15, 0.02, 0.02, 0.72)
+      }
+    }
+    this.fightBtnText = txt
+
+    // Collider + Interactable for hand ray / pinch / poke
+    const collider = btnRoot.createComponent("Physics.ColliderComponent") as ColliderComponent
+    const boxShape = Shape.createBoxShape()
+    boxShape.size = new vec3(btnW * 1.1, btnH * 1.25, Math.max(10.0, 8.0 * s))
+    collider.fitVisual = false
+    collider.intangible = true
+    collider.shape = boxShape
+    collider.enabled = false
+    this.fightBtnCollider = collider
+
+    const interactable = btnRoot.createComponent(Interactable.getTypeName()) as Interactable
+    interactable.targetingMode = 7 // Direct (1) + Indirect hand ray (2) + Poke (4)
+    interactable.targetingVisual = TargetingVisual.Cursor
+    interactable.enablePokeDirectionality = false
+    interactable.allowMultipleInteractors = true
+    interactable.ignoreInteractionPlane = true
+    interactable.enabled = false
+
+    interactable.onHoverEnter.add(() => {
+      if (this.isFightButtonReady() && this.isStandActive()) {
+        this.fightBtnHovered = true
+      }
+    })
+    interactable.onHoverExit.add(() => {
+      this.fightBtnHovered = false
+    })
+    interactable.onTriggerStart.add(() => {
+      this.onFightButtonPressed()
+    })
+    this.fightBtnInteractable = interactable
+  }
+
+  private onFightButtonPressed(): void {
+    const now = getTime()
+    if (now - this.lastFightPressTime < 0.4) {
+      return
+    }
+    if (!this.isStandActive() || !this.isFightButtonReady()) {
+      return
+    }
+    this.lastFightPressTime = now
+    this.fightBtnPressElapsed = 0
+    this.skeletonPulseElapsed = 0
+
+    if (this.slotFillAudio) {
+      this.slotFillAudio.play(1)
+    }
+
+    print("[SurfaceStandController] FIGHT button pressed! (" + this.getFilledSlotCount() + "/" + this.slots.length + " slots ready)")
+    for (let i = 0; i < this.fightListeners.length; i++) {
+      try {
+        this.fightListeners[i]()
+      } catch (e) {
+        print("[SurfaceStandController] Fight listener error: " + e)
+      }
+    }
+  }
+
+  private updateFightButton(dt: number): void {
+    if (!this.fightBtnRoot) {
+      return
+    }
+    const shouldShow = this.isStandActive() && this.isFightButtonReady()
+    const targetVis = shouldShow ? 1.0 : 0.0
+    const visSpeed = shouldShow ? 10.0 : 14.0
+    this.fightBtnVisibleAlpha += (targetVis - this.fightBtnVisibleAlpha) * (1.0 - Math.exp(-visSpeed * dt))
+    if (this.fightBtnVisibleAlpha < 0.01 && !shouldShow) {
+      this.fightBtnVisibleAlpha = 0
+    }
+
+    const isVisible = this.fightBtnVisibleAlpha > 0.01
+    this.fightBtnRoot.enabled = isVisible
+    if (this.fightBtnCollider) {
+      this.fightBtnCollider.enabled = shouldShow
+    }
+    if (this.fightBtnInteractable) {
+      this.fightBtnInteractable.enabled = shouldShow
+    }
+
+    if (!isVisible) {
+      this.fightBtnHovered = false
+      this.fightBtnHoverAlpha = 0
+      return
+    }
+
+    const targetHover = shouldShow && this.fightBtnHovered ? 1.0 : 0.0
+    this.fightBtnHoverAlpha += (targetHover - this.fightBtnHoverAlpha) * (1.0 - Math.exp(-16.0 * dt))
+    this.fightBtnPressElapsed += dt
+
+    const breathe = 1.0 + Math.sin(this.idleTime * 3.4) * 0.03
+    const hoverScale = 1.0 + 0.09 * this.fightBtnHoverAlpha
+    const pressPop =
+      this.fightBtnPressElapsed < 0.28
+        ? 1.0 - Math.sin((this.fightBtnPressElapsed / 0.28) * Math.PI) * 0.14
+        : 1.0
+    const appearOvershoot =
+      this.fightBtnVisibleAlpha < 0.99
+        ? this.fightBtnVisibleAlpha * (1.0 + Math.sin(this.fightBtnVisibleAlpha * Math.PI) * 0.15)
+        : 1.0
+
+    const finalScale = Math.max(0.01, appearOvershoot * breathe * hoverScale * pressPop)
+    this.fightBtnRoot.getTransform().setLocalScale(new vec3(finalScale, finalScale, finalScale))
+
+    const a = Math.min(1.0, this.fightBtnVisibleAlpha)
+    const h = this.fightBtnHoverAlpha
+    const rimPulse = 0.78 + Math.sin(this.idleTime * 4.5) * 0.16
+
+    if (this.fightBtnBgMat) {
+      this.fightBtnBgMat.mainPass.baseColor = new vec4(
+        0.90 + 0.10 * h,
+        0.20 + 0.18 * h,
+        0.16 + 0.08 * h,
+        0.96 * a
+      )
+    }
+    if (this.fightBtnRimMat) {
+      this.fightBtnRimMat.mainPass.baseColor = new vec4(
+        1.0,
+        0.58 + 0.25 * h,
+        0.20 + 0.25 * h,
+        Math.min(1.0, (rimPulse + 0.2 * h) * a)
+      )
+    }
+    if (this.fightBtnText && this.fightBtnText.textFill) {
+      this.fightBtnText.textFill.color = new vec4(1.0, 0.98, 0.96, a)
+    }
+  }
+
+  /**
+   * Rounded capsule/pill quad in the XY plane facing +Z, centered at origin.
+   */
+  private createRoundedPillMesh(width: number, height: number, arcSegments: number): RenderMesh {
+    const builder = new MeshBuilder([
+      {name: "position", components: 3},
+      {name: "normal", components: 3},
+      {name: "texture0", components: 2}
+    ])
+    builder.topology = MeshTopology.Triangles
+    builder.indexType = MeshIndexType.UInt16
+
+    const r = Math.min(width, height) * 0.5
+    const halfStraight = Math.max(0, width * 0.5 - r)
+    const verts: number[] = [0, 0, 0, 0, 0, 1, 0.5, 0.5]
+    const ringPts: Array<{x: number; y: number}> = []
+
+    // Right semicircle (-PI/2 .. +PI/2)
+    for (let i = 0; i <= arcSegments; i++) {
+      const ang = -Math.PI * 0.5 + (i / arcSegments) * Math.PI
+      ringPts.push({x: halfStraight + Math.cos(ang) * r, y: Math.sin(ang) * r})
+    }
+    // Left semicircle (+PI/2 .. 3*PI/2)
+    for (let i = 0; i <= arcSegments; i++) {
+      const ang = Math.PI * 0.5 + (i / arcSegments) * Math.PI
+      ringPts.push({x: -halfStraight + Math.cos(ang) * r, y: Math.sin(ang) * r})
+    }
+
+    const invW = width > 0.0001 ? 1.0 / width : 1.0
+    const invH = height > 0.0001 ? 1.0 / height : 1.0
+    for (let i = 0; i < ringPts.length; i++) {
+      const p = ringPts[i]
+      verts.push(p.x, p.y, 0, 0, 0, 1, p.x * invW + 0.5, p.y * invH + 0.5)
+    }
+
+    const indices: number[] = []
+    for (let i = 0; i < ringPts.length; i++) {
+      const curr = 1 + i
+      const next = 1 + ((i + 1) % ringPts.length)
+      indices.push(0, curr, next)
+    }
 
     builder.appendVerticesInterleaved(verts)
     builder.appendIndices(indices)

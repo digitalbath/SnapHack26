@@ -22,7 +22,11 @@ export class TwoPinchPhotoGesture extends BaseScriptComponent {
   frameTickAudio!: AudioComponent
 
   @input
-  @hint("Minimum circle diameter in cm (kept large so captured photos stay crisp and high-resolution)")
+  @hint("Minimum visual viewfinder diameter in cm while pulling hands apart (starts small and grows)")
+  minVisualDiameterCm: number = 2.0
+
+  @input
+  @hint("Minimum captured photo diameter in cm (even if released smaller, photo & crop use at least this size so it stays crisp)")
   minFrameSizeCm: number = 22.0
 
   @input
@@ -53,11 +57,30 @@ export class TwoPinchPhotoGesture extends BaseScriptComponent {
   @hint("Scale factor applied to the viewfinder radius when cropping (1.0 = exact 1:1 match, no zoom)")
   cropInsetFactor: number = 1.0
 
+  @input
+  @hint("Max distance (cm) between left and right thumbs to start Snap Crop framing")
+  startPinchDistanceCm: number = 10.0
+
+  @input
+  @hint("Opacity (0-1) of the semi-transparent target circle showing the recommended minimum screenshot size")
+  targetGuideAlpha: number = 0.28
+
+  @input
+  @hint("Optional outer-ring-only texture for the semi-transparent target guide circle")
+  targetGuideTexture!: Texture
+
   private leftHand: TrackedHand | null = null
   private rightHand: TrackedHand | null = null
+  private targetGuideFrame: SceneObject | null = null
+  private targetGuideMat: Material | null = null
+  private reachedTargetSize: boolean = false
 
+  private leftDown: boolean = false
+  private rightDown: boolean = false
   private isFraming: boolean = false
   private frameHoldTime: number = 0
+  private lastRawSpanCm: number = 0
+  private hasInitializedFramingTransform: boolean = false
   private previewDemoFraming: boolean = false
   private previewDemoAngle: number = 0
   private warmupFramesLeft: number = 0
@@ -69,6 +92,8 @@ export class TwoPinchPhotoGesture extends BaseScriptComponent {
   private smoothedRot: quat = quat.quatIdentity()
   private lastFrameRight: vec3 = vec3.right()
   private lastFrameUp: vec3 = vec3.up()
+  private lastLeftPos: vec3 = vec3.zero()
+  private lastRightPos: vec3 = vec3.zero()
 
   // The visible ring radius in viewfinder_circle.svg is 214 / 256 of the quad half-size,
   // so scaling the quad slightly up aligns the glowing circle rim right onto the two pinches.
@@ -78,6 +103,7 @@ export class TwoPinchPhotoGesture extends BaseScriptComponent {
     this.createEvent("OnStartEvent").bind(() => this.onStart())
     this.createEvent("UpdateEvent").bind(() => this.onUpdate())
     this.createEvent("KeyPressEvent").bind((ev: KeyPressEvent) => this.onKeyPress(ev))
+    this.createEvent("OnDestroyEvent").bind(() => this.onDestroy())
   }
 
   private onKeyPress(ev: KeyPressEvent): void {
@@ -172,46 +198,229 @@ export class TwoPinchPhotoGesture extends BaseScriptComponent {
     this.leftHand = handInputData.getHand("left")
     this.rightHand = handInputData.getHand("right")
 
+    this.leftHand.onPinchDown.add(this.onLeftPinchDown)
+    this.leftHand.onPinchUp.add(this.onLeftPinchUp)
+    this.leftHand.onPinchCancel.add(this.onLeftPinchCancel)
+    this.rightHand.onPinchDown.add(this.onRightPinchDown)
+    this.rightHand.onPinchUp.add(this.onRightPinchUp)
+    this.rightHand.onPinchCancel.add(this.onRightPinchCancel)
+
     if (this.viewfinderFrame) {
+      this.setupTargetGuideCircle()
       const cam = this.photoCaptureController ? this.photoCaptureController.getCamera() : null
       if (cam) {
         const camTr = cam.getSceneObject().getTransform()
         const pos = camTr.getWorldPosition().add(camTr.back.normalize().uniformScale(55.0))
+        const rot = quat.lookAt(camTr.back.normalize().uniformScale(-1.0), camTr.up.normalize())
         const vfTr = this.viewfinderFrame.getTransform()
         vfTr.setWorldPosition(pos)
-        vfTr.setWorldRotation(quat.lookAt(camTr.back.normalize().uniformScale(-1.0), camTr.up.normalize()))
+        vfTr.setWorldRotation(rot)
         vfTr.setLocalScale(new vec3(0.02, 0.02, 1.0))
         this.viewfinderFrame.enabled = true
+        if (this.targetGuideFrame) {
+          const tgTr = this.targetGuideFrame.getTransform()
+          tgTr.setWorldPosition(pos)
+          tgTr.setWorldRotation(rot)
+          tgTr.setLocalScale(new vec3(0.02, 0.02, 1.0))
+          this.targetGuideFrame.enabled = true
+        }
         this.warmupFramesLeft = 2
       } else {
         this.viewfinderFrame.enabled = false
+        if (this.targetGuideFrame) {
+          this.targetGuideFrame.enabled = false
+        }
       }
     }
 
-    print("[TwoPinchPhotoGesture] Ready (Pinch with both hands to draw a circle, release to shoot)")
+    print(
+      "[TwoPinchPhotoGesture] Ready (Snap Crop gesture: pinch both hands close together < " +
+        this.startPinchDistanceCm.toFixed(0) +
+        "cm, pull apart to frame, release both to shoot)"
+    )
+  }
+
+  private setupTargetGuideCircle(): void {
+    if (!this.viewfinderFrame || this.targetGuideFrame) {
+      return
+    }
+    const parent = this.viewfinderFrame.getParent()
+    if (!parent) {
+      return
+    }
+    this.targetGuideFrame = parent.copyWholeHierarchy(this.viewfinderFrame)
+    this.targetGuideFrame.name = "ViewfinderTargetGuide"
+    this.targetGuideFrame.enabled = false
+
+    const rmv = this.findRenderMeshVisual(this.targetGuideFrame)
+    if (rmv && rmv.mainMaterial) {
+      this.targetGuideMat = rmv.mainMaterial.clone()
+      if (this.targetGuideTexture) {
+        this.targetGuideMat.mainPass.baseTex = this.targetGuideTexture
+      }
+      rmv.mainMaterial = this.targetGuideMat
+      rmv.setRenderOrder(14)
+      const alpha = Math.max(0.05, Math.min(1.0, this.targetGuideAlpha))
+      this.targetGuideMat.mainPass.baseColor = new vec4(1.0, 1.0, 1.0, alpha)
+    }
+  }
+
+  private findRenderMeshVisual(obj: SceneObject): RenderMeshVisual | null {
+    const rmv = obj.getComponent("Component.RenderMeshVisual") as RenderMeshVisual
+    if (rmv) {
+      return rmv
+    }
+    const count = obj.getChildrenCount()
+    for (let i = 0; i < count; i++) {
+      const found = this.findRenderMeshVisual(obj.getChild(i))
+      if (found) {
+        return found
+      }
+    }
+    return null
+  }
+
+  private onDestroy(): void {
+    if (this.leftHand) {
+      this.leftHand.onPinchDown.remove(this.onLeftPinchDown)
+      this.leftHand.onPinchUp.remove(this.onLeftPinchUp)
+      this.leftHand.onPinchCancel.remove(this.onLeftPinchCancel)
+    }
+    if (this.rightHand) {
+      this.rightHand.onPinchDown.remove(this.onRightPinchDown)
+      this.rightHand.onPinchUp.remove(this.onRightPinchUp)
+      this.rightHand.onPinchCancel.remove(this.onRightPinchCancel)
+    }
+  }
+
+  private canInteract(): boolean {
+    if (!this.enabled || !this.getSceneObject().isEnabledInHierarchy) {
+      return false
+    }
+    if (!this.leftHand || !this.rightHand || !this.photoCaptureController) {
+      return false
+    }
+    if (this.modeManager && this.modeManager.isMenuOpen()) {
+      return false
+    }
+    if (this.previewDemoFraming) {
+      return false
+    }
+    return true
+  }
+
+  private isPinchClose(): boolean {
+    if (!this.leftHand || !this.rightHand) {
+      return false
+    }
+    return this.leftHand.thumbTip.position.distance(this.rightHand.thumbTip.position) < this.startPinchDistanceCm
+  }
+
+  private onLeftPinchDown = (): void => {
+    this.leftDown = true
+    if (this.canInteract() && !this.isFraming && this.rightDown && this.isPinchClose()) {
+      this.beginFraming()
+    }
+  }
+
+  private onLeftPinchUp = (): void => {
+    this.leftDown = false
+    if (this.isFraming && !this.rightDown) {
+      this.finishFramingAndCapture()
+    }
+  }
+
+  private onLeftPinchCancel = (): void => {
+    this.leftDown = false
+    if (this.isFraming && !this.rightDown) {
+      this.finishFramingAndCapture()
+    }
+  }
+
+  private onRightPinchDown = (): void => {
+    this.rightDown = true
+    if (this.canInteract() && !this.isFraming && this.leftDown && this.isPinchClose()) {
+      this.beginFraming()
+    }
+  }
+
+  private onRightPinchUp = (): void => {
+    this.rightDown = false
+    if (this.isFraming && !this.leftDown) {
+      this.finishFramingAndCapture()
+    }
+  }
+
+  private onRightPinchCancel = (): void => {
+    this.rightDown = false
+    if (this.isFraming && !this.leftDown) {
+      this.finishFramingAndCapture()
+    }
   }
 
   public onInteractionDeactivated(): void {
+    this.leftDown = false
+    this.rightDown = false
     this.cancelFraming()
   }
 
   public onInteractionPaused(): void {
+    this.leftDown = false
+    this.rightDown = false
     this.cancelFraming()
   }
 
   private cancelFraming(): void {
     this.isFraming = false
     this.frameHoldTime = 0
+    this.lastRawSpanCm = 0
+    this.hasInitializedFramingTransform = false
+    this.reachedTargetSize = false
     if (this.viewfinderFrame) {
       this.viewfinderFrame.enabled = false
     }
+    if (this.targetGuideFrame) {
+      this.targetGuideFrame.enabled = false
+    }
+  }
+
+  private beginFraming(): void {
+    if (this.photoCaptureController && this.photoCaptureController.checkAndNotifyCaptureBlocked()) {
+      return
+    }
+
+    this.isFraming = true
+    this.frameHoldTime = 0
+    this.lastRawSpanCm = 0
+    this.hasInitializedFramingTransform = false
+    this.reachedTargetSize = false
+
+    // Hide any previous preview card so it doesn't obscure the new viewfinder
+    this.photoCaptureController.hidePreview()
+
+    if (this.viewfinderFrame) {
+      this.viewfinderFrame.enabled = true
+    }
+    if (this.targetGuideFrame) {
+      this.targetGuideFrame.enabled = true
+    }
+    if (this.frameTickAudio) {
+      this.frameTickAudio.play(1)
+    }
+
+    this.updateFraming(0)
   }
 
   private onUpdate(): void {
     if (this.warmupFramesLeft > 0) {
       this.warmupFramesLeft--
-      if (this.warmupFramesLeft <= 0 && !this.isFraming && !this.previewDemoFraming && this.viewfinderFrame) {
-        this.viewfinderFrame.enabled = false
+      if (this.warmupFramesLeft <= 0 && !this.isFraming && !this.previewDemoFraming) {
+        if (this.viewfinderFrame) {
+          this.viewfinderFrame.enabled = false
+        }
+        if (this.targetGuideFrame) {
+          this.targetGuideFrame.enabled = false
+        }
       }
     }
 
@@ -242,14 +451,12 @@ export class TwoPinchPhotoGesture extends BaseScriptComponent {
       return
     }
 
-    const leftPinching = this.leftHand.isTracked() && this.leftHand.isPinching()
-    const rightPinching = this.rightHand.isTracked() && this.rightHand.isPinching()
-    const bothPinching = leftPinching && rightPinching
-
-    if (bothPinching) {
-      this.updateFraming(getDeltaTime())
-    } else if (this.isFraming) {
-      this.finishFramingAndCapture()
+    if (this.isFraming) {
+      if (this.leftDown || this.rightDown) {
+        this.updateFraming(getDeltaTime())
+      } else {
+        this.finishFramingAndCapture()
+      }
     }
   }
 
@@ -269,12 +476,20 @@ export class TwoPinchPhotoGesture extends BaseScriptComponent {
       return
     }
 
-    const leftPos = this.leftHand.thumbTip.position.add(this.leftHand.indexTip.position).uniformScale(0.5)
-    const rightPos = this.rightHand.thumbTip.position.add(this.rightHand.indexTip.position).uniformScale(0.5)
+    if (this.leftHand.isTracked()) {
+      this.lastLeftPos = this.leftHand.thumbTip.position.add(this.leftHand.indexTip.position).uniformScale(0.5)
+    }
+    if (this.rightHand.isTracked()) {
+      this.lastRightPos = this.rightHand.thumbTip.position.add(this.rightHand.indexTip.position).uniformScale(0.5)
+    }
+
+    const leftPos = this.lastLeftPos
+    const rightPos = this.lastRightPos
 
     const center = leftPos.add(rightPos).uniformScale(0.5)
     const delta = rightPos.sub(leftPos)
     const spanCm = delta.length
+    this.lastRawSpanCm = spanCm
 
     const camTr = cam.getSceneObject().getTransform()
     const camForward = camTr.back.normalize() // Lens Studio cameras look down -Z
@@ -290,27 +505,17 @@ export class TwoPinchPhotoGesture extends BaseScriptComponent {
     const flatRot = quat.lookAt(planeNormal, camUp)
     const targetRot = quat.angleAxis(rollAngle, planeNormal).multiply(flatRot)
 
-    // Clamp circle diameter to fit inside the camera's max FOV at the current distance
+    // Clamp visual circle diameter: allow starting tiny (minVisualDiameterCm) and growing smoothly up to FOV max
     const maxFovDiameter = this.computeMaxFovDiameter(cam, center)
-    const effectiveMax = Math.max(this.minFrameSizeCm, Math.min(this.maxFrameSizeCm, maxFovDiameter))
-    const targetDiameter = Math.max(this.minFrameSizeCm, Math.min(effectiveMax, spanCm))
+    const minVis = Math.max(0.5, this.minVisualDiameterCm)
+    const effectiveMax = Math.max(minVis, Math.min(this.maxFrameSizeCm, maxFovDiameter))
+    const targetDiameter = Math.max(minVis, Math.min(effectiveMax, spanCm))
 
-    if (!this.isFraming) {
-      this.isFraming = true
-      this.frameHoldTime = 0
+    if (!this.hasInitializedFramingTransform) {
+      this.hasInitializedFramingTransform = true
       this.smoothedCenter = center
       this.smoothedDiameter = targetDiameter
       this.smoothedRot = targetRot
-
-      // Hide any previous preview card so it doesn't obscure the new viewfinder
-      this.photoCaptureController.hidePreview()
-
-      if (this.viewfinderFrame) {
-        this.viewfinderFrame.enabled = true
-      }
-      if (this.frameTickAudio) {
-        this.frameTickAudio.play(1)
-      }
     } else {
       this.frameHoldTime += dt
       const alpha = Math.max(0.05, Math.min(1.0, this.smoothing))
@@ -328,6 +533,38 @@ export class TwoPinchPhotoGesture extends BaseScriptComponent {
       vfTr.setWorldRotation(this.smoothedRot)
       const visualSize = this.smoothedDiameter * this.viewfinderRingScaleFactor
       vfTr.setLocalScale(new vec3(visualSize, visualSize, 1.0))
+    }
+
+    if (this.targetGuideFrame) {
+      const targetSizeCm = Math.min(effectiveMax, this.minFrameSizeCm)
+      const reached = this.smoothedDiameter >= targetSizeCm * 0.98
+      if (reached && !this.reachedTargetSize) {
+        this.reachedTargetSize = true
+        if (this.frameTickAudio) {
+          this.frameTickAudio.play(1)
+        }
+      } else if (!reached && this.smoothedDiameter < targetSizeCm * 0.9) {
+        this.reachedTargetSize = false
+      }
+
+      if (reached) {
+        this.targetGuideFrame.enabled = false
+      } else {
+        this.targetGuideFrame.enabled = true
+        const tgTr = this.targetGuideFrame.getTransform()
+        tgTr.setWorldPosition(this.smoothedCenter)
+        tgTr.setWorldRotation(flatRot)
+        const guideVisualSize = targetSizeCm * this.viewfinderRingScaleFactor
+        tgTr.setLocalScale(new vec3(guideVisualSize, guideVisualSize, 1.0))
+
+        if (this.targetGuideMat) {
+          // Gently fade out in the last 15% as the growing circle merges into the target ring
+          const ratio = targetSizeCm > 0.01 ? this.smoothedDiameter / targetSizeCm : 1.0
+          const fade = ratio > 0.85 ? Math.max(0.0, (1.0 - ratio) / 0.15) : 1.0
+          const alpha = Math.max(0.05, Math.min(1.0, this.targetGuideAlpha)) * fade
+          this.targetGuideMat.mainPass.baseColor = new vec4(1.0, 1.0, 1.0, alpha)
+        }
+      }
     }
   }
 
@@ -350,9 +587,15 @@ export class TwoPinchPhotoGesture extends BaseScriptComponent {
     const heldLongEnough = this.frameHoldTime >= this.minHoldTimeSec
     this.isFraming = false
     this.frameHoldTime = 0
+    this.lastRawSpanCm = 0
+    this.hasInitializedFramingTransform = false
+    this.reachedTargetSize = false
 
     if (this.viewfinderFrame) {
       this.viewfinderFrame.enabled = false
+    }
+    if (this.targetGuideFrame) {
+      this.targetGuideFrame.enabled = false
     }
 
     if (!heldLongEnough) {
@@ -369,21 +612,29 @@ export class TwoPinchPhotoGesture extends BaseScriptComponent {
       previewPos = this.smoothedCenter.add(camForward.uniformScale(this.previewForwardOffsetCm))
     }
 
-    const cropRect = this.computeCircleCropRect()
+    // Even if released while the visual circle was very small, capture a normal crisp photo (>= minFrameSizeCm)
+    const captureDiameter = Math.max(this.minFrameSizeCm, this.smoothedDiameter)
+    const cropRect = this.computeCircleCropRect(captureDiameter)
     this.photoCaptureController.capturePhoto(
       "",
       cropRect,
       {
         worldPosition: previewPos,
         worldRotation: previewRot,
-        widthCm: this.smoothedDiameter,
-        heightCm: this.smoothedDiameter,
+        widthCm: captureDiameter,
+        heightCm: captureDiameter,
         shape: "circle",
         interactiveActions: true
       },
       0
     )
-    print("[TwoPinchPhotoGesture] Released two-pinch -> captured circular screenshot with Delete/Generate buttons!")
+    print(
+      "[TwoPinchPhotoGesture] Released two-pinch -> captured circular screenshot (visual=" +
+        this.smoothedDiameter.toFixed(1) +
+        "cm, photo=" +
+        captureDiameter.toFixed(1) +
+        "cm)"
+    )
   }
 
   private projectWorldPointToCameraScreen(cam: Camera, worldPt: vec3): {sp: vec2; usedDeviceCam: boolean} {
@@ -427,7 +678,7 @@ export class TwoPinchPhotoGesture extends BaseScriptComponent {
     return {sp: cam.worldSpaceToScreenSpace(worldPt), usedDeviceCam: false}
   }
 
-  private computeCircleCropRect(): Rect {
+  private computeCircleCropRect(diameterOverrideCm?: number): Rect {
     const cam = this.photoCaptureController.getCamera()
     if (!cam) {
       return Rect.create(-0.5, 0.5, -0.5, 0.5)
@@ -444,7 +695,8 @@ export class TwoPinchPhotoGesture extends BaseScriptComponent {
 
     const projCenter = camPos.add(rayDir.uniformScale(projDist))
     const inset = Math.max(0.7, Math.min(1.0, this.cropInsetFactor))
-    const radius = this.smoothedDiameter * 0.5 * inset * (projDist / handDist)
+    const effectiveDiameter = diameterOverrideCm !== undefined ? diameterOverrideCm : this.smoothedDiameter
+    const radius = effectiveDiameter * 0.5 * inset * (projDist / handDist)
 
     const halfRight = camTr.right.normalize().uniformScale(radius)
     const halfUp = camTr.up.normalize().uniformScale(radius)

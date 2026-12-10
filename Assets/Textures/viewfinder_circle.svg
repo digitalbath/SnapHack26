@@ -9,26 +9,20 @@
     </filter>
   </defs>
 
-  <!-- Subtle translucent circular fill + dashed guide ring -->
-  <circle cx="256" cy="256" r="214" fill="#38BDF8" fill-opacity="0.08" stroke="#7DD3FC" stroke-opacity="0.65" stroke-width="5" stroke-dasharray="22 18"/>
+  <!-- Subtle translucent circular fill + solid guide ring -->
+  <circle cx="256" cy="256" r="214" fill="#38BDF8" fill-opacity="0.08" stroke="#7DD3FC" stroke-opacity="0.65" stroke-width="5"/>
 
-  <!-- Glowing circular arc brackets (4 symmetric arcs) -->
+  <!-- Glowing circular arc brackets (2 symmetric arcs aligned with left & right pinches) -->
   <g fill="none" stroke="#38BDF8" stroke-width="14" stroke-linecap="round" filter="url(#glow)">
-    <!-- Top arc -->
-    <path d="M 190 52 A 214 214 0 0 1 322 52"/>
-    <!-- Right arc -->
+    <!-- Right arc (right pinch) -->
     <path d="M 460 190 A 214 214 0 0 1 460 322"/>
-    <!-- Bottom arc -->
-    <path d="M 322 460 A 214 214 0 0 1 190 460"/>
-    <!-- Left arc -->
+    <!-- Left arc (left pinch) -->
     <path d="M 52 322 A 214 214 0 0 1 52 190"/>
   </g>
 
-  <!-- Crisp white inner highlights on the 4 arcs -->
+  <!-- Crisp white inner highlights on the 2 arcs -->
   <g fill="none" stroke="#E0F2FE" stroke-width="5" stroke-linecap="round">
-    <path d="M 194 51 A 214 214 0 0 1 318 51"/>
     <path d="M 461 194 A 214 214 0 0 1 461 318"/>
-    <path d="M 318 461 A 214 214 0 0 1 194 461"/>
     <path d="M 51 318 A 214 214 0 0 1 51 194"/>
   </g>
 

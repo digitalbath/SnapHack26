@@ -54,10 +54,6 @@ export class GameFlow extends BaseScriptComponent {
   /** bumps whenever a slot is cleared, so a mesh that arrives late for an old photo is dropped */
   private ticket: number[] = [0, 0, 0]
   private busy = 0
-  @input
-  @hint("Fight button: how far in front of the platform's centre (cm, on your side)")
-  buttonFrontCm: number = 24
-
   private mounted = false
   private handedOver = false
 
@@ -69,6 +65,8 @@ export class GameFlow extends BaseScriptComponent {
     this.stand.onStandReady.push(() => this.mount())
     this.stand.onSlotFilled.push((i, tex, crop) => this.make(i, tex, crop))
     this.stand.onSlotCleared.push((i) => this.clear(i))
+    this.stand.setFightButtonReady(false)
+    this.stand.addFightListener(() => this.toFight())
     this.fight.onFightPressed = () => this.toFight()
     this.fight.onBackPressed = () => this.backToStand()
     // keep the creature hidden until the stand is up
@@ -96,8 +94,6 @@ export class GameFlow extends BaseScriptComponent {
       so.getTransform().setLocalPosition(new vec3(0, 100, 0))
       so.getTransform().setLocalRotation(quat.quatIdentity())
     }
-    // the Fight button sits just in front of the platform, on your side (stand +z faces you), tilted back
-    this.fight.attachButton(root, new vec3(0, 6, this.buttonFrontCm), quat.angleAxis(-0.45, vec3.right()))
     this.say("Frame 3 objects to build your fighter")
     if (this.testScans > 0 && this.testCapture) this.testScan(this.testScans)
   }
@@ -172,7 +168,8 @@ export class GameFlow extends BaseScriptComponent {
     // just got its last part: a little dance
     if (all && !this.wasAll && this.mounted && !this.handedOver) this.playThenWalk(this.player.danceClip)
     this.wasAll = all
-    this.fight.showFightButton(all)
+    this.stand.setFightButtonReady(all)
+    this.fight.showFightButton(false)
     if (all && this.testAutoFight) {
       const t = this.createEvent("DelayedCallbackEvent")
       t.bind(() => this.toFight())
