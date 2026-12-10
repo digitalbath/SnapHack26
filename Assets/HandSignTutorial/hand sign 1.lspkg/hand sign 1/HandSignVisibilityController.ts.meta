@@ -1,0 +1,62 @@
+- !<AssetImportMetadata/48238d3b-8979-3c4e-726b-ea6c1629b5e1>
+  ImportedAssetIds:
+    TypeScriptAsset: !<reference> 3a21ce44-3820-4f88-bc4c-c663bfab3366
+  ImporterName: TypeScriptAssetImporter
+  PrimaryAsset: !<reference> 3a21ce44-3820-4f88-bc4c-c663bfab3366
+  PackageType: NotAPackage
+  LegacyPackagePolicy: ~
+  ExtraData:
+    {}
+  AssetDataMap:
+    TypeScriptAsset: !<own> 4d9c87a6-3da7-4668-bbe0-f827254cd7b5
+  DependentFiles:
+    []
+  ImporterSettings: !<AssetImporterSettings>
+    {}
+  CompressionSettings: !<own> 00000000-0000-0000-0000-000000000000
+- !<TypeScriptAssetData/4d9c87a6-3da7-4668-bbe0-f827254cd7b5>
+  SvgIcon: ""
+  SetupScript:
+    code: ""
+  Description: ""
+  VersionMajor: 0
+  VersionMinor: 0
+  VersionPatch: 0
+  VersionPrerelease: ""
+  UpdateOrder: 0
+  RunInEditor: false
+  ComponentUid: a42b9b7f-9a3b-41c3-9143-a702a97edeee
+  ExportUid: 00000000-0000-0000-0000-000000000000
+  PackagePolicy: CanBeUnpacked
+  ScriptInputsHidden:
+    fadeInDuration: false
+    fadeOutDuration: false
+    fadeOutOnInteraction: false
+    interactionFadeDelay: false
+    maximumOpacity: false
+    startVisible: false
+  ScriptTypesHidden:
+    {}
+  ReadMe: !<reference> 00000000-0000-0000-0000-000000000000
+  DeclarationFile: !<reference> 00000000-0000-0000-0000-000000000000
+  Tags:
+    []
+  Attachments:
+    []
+  DefaultScriptInputs:
+    - startVisible: true
+      maximumOpacity: !<float> 1.000000
+      fadeInDuration: 0.500000
+      fadeOutDuration: 0.500000
+      fadeOutOnInteraction: true
+      interactionFadeDelay: !<float> 0.000000
+  ScriptTypes:
+    -
+      {}
+  InputLines:
+    - // @input bool startVisible = true
+    - // @input float maximumOpacity = 1
+    - // @input float fadeInDuration = 0.5
+    - // @input float fadeOutDuration = 0.5
+    - // @input bool fadeOutOnInteraction = true
+    - // @input float interactionFadeDelay
