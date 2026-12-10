@@ -42,6 +42,7 @@
     trellisSimplify: false
     trellisTexture: false
     trellisVersion: false
+    unlitMaterial: false
   ScriptTypesHidden:
     {}
   ReadMe: !<reference> 00000000-0000-0000-0000-000000000000
@@ -52,6 +53,7 @@
     []
   DefaultScriptInputs:
     - gltfMaterial: !<reference.Material> 00000000-0000-0000-0000-000000000000
+      unlitMaterial: !<reference.Material> 00000000-0000-0000-0000-000000000000
       engine: sf3d
       comfyFaces: !<float> 8000.000000
       comfyTexture: !<float> 1024.000000
@@ -69,6 +71,7 @@
       {}
   InputLines:
     - '// @input Asset.Material gltfMaterial {"hint":"Template material for the GLB: an unlit glTF material (ENABLE_GLTF_LIGHTING off), or the meshes come out near black"}'
+    - '// @input Asset.Material unlitMaterial {"hint":"Optional unlit material with baseTex (e.g. PhotoDisplayMat): if set, scanned meshes show their baked colours as-is instead of being lit, which reads brighter on Spectacles"}'
     - "// @input string engine = \"comfy\" {\"hint\":\"Engine: 'comfy' = Nano Banana 3 + TRELLIS.2 on Comfy Cloud, 'replicate' = Nano Banana + TRELLIS on Replicate, 'sf3d' = Stable Fast 3D via Comfy (fastest, roughest)\"}"
     - '// @input float comfyFaces = 8000 {"hint":"Comfy TRELLIS.2: triangle count the mesh is decimated to"}'
     - '// @input float comfyTexture = 1024 {"hint":"Comfy TRELLIS.2: baked texture size (512 / 1024 / 2048)"}'
