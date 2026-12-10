@@ -1,4 +1,5 @@
 import {Creature} from "./Creature"
+import {RETRO, RetroUI} from "../../Scripts/RetroUI"
 
 /**
  * FightManager - an automated real-time brawl between two Creatures.
@@ -157,6 +158,13 @@ export class FightManager extends BaseScriptComponent {
         this.sfx("part_clatter", 0.6)
       }
     this.hookButton()
+    // retro arcade look, once UIKit has built its own visuals
+    this.after(0.1, () => {
+      // the same label list for both, so FIGHT!, REMATCH and BACK all get one text size
+      const labels = ["FIGHT!", "REMATCH", "BACK"]
+      this.retroize(this.fightButton, RETRO.primary, labels)
+      this.retroize(this.backButton, RETRO.secondary, labels)
+    })
     this.hook(this.backButton, () => this.goBack())
     this.showHolder(this.backButton, false)
     if (this.waitForStand) {
@@ -184,6 +192,30 @@ export class FightManager extends BaseScriptComponent {
   private hookButton() {
     if (this.fightButton && !this.hook(this.fightButton, () => this.pressFight()))
       print("[Fight] fightButton has no UIKit button / Interactable - use autoStartSeconds or add one")
+  }
+
+  /** Swap a UIKit button's rounded visual for the shared retro block, and restyle its label to match */
+  private retroize(button: SceneObject, palette: any, labels: string[]) {
+    if (!button || !RetroUI.instance) return
+    let size = new vec3(14, 5, 1)
+    for (const c of button.getComponents("Component.ScriptComponent") as any[]) {
+      if (!c || !c.visual) continue
+      if (c.size) size = c.size
+      const v = c.visual.renderMeshVisual
+      if (v) v.enabled = false
+    }
+    const vis = RetroUI.build(button, size.x, size.y, palette, [], 30, "RetroLook")
+    for (let i = 0; i < button.getChildrenCount(); i++) {
+      const t = button.getChild(i).getComponent("Component.Text") as Text
+      if (!t) continue
+      RetroUI.styleLabel(t, size.x, size.y, labels)
+      t.setRenderOrder(36)
+      const tt = button.getChild(i).getTransform()
+      const p = tt.getLocalPosition()
+      tt.setLocalPosition(new vec3(p.x, p.y, Math.max(p.z, 0.1)))
+      vis.text = t
+    }
+    vis.setPalette(palette)
   }
 
   private hook(button: SceneObject, fn: () => void): boolean {

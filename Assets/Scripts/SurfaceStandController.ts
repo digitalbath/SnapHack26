@@ -1,4 +1,5 @@
 import {Interactable, TargetingVisual} from "InteractionKit.lspkg/Components/Interaction/Interactable/Interactable"
+import {RETRO, RetroButtonVisual, RetroUI} from "./RetroUI"
 import {IK} from "InteractionKit.lspkg/IK"
 import TrackedHand from "InteractionKit.lspkg/Providers/HandInputData/TrackedHand"
 import {PhotoCaptureController} from "./PhotoCaptureController"
@@ -282,6 +283,7 @@ export class SurfaceStandController extends BaseScriptComponent {
   private fightBtnBgMat: Material | null = null
   private fightBtnRimMat: Material | null = null
   private fightBtnText: Text | null = null
+  private fightBtnRetro: RetroButtonVisual | null = null
   private fightBtnCollider: ColliderComponent | null = null
   private fightBtnInteractable: Interactable | null = null
   private fightBtnHovered: boolean = false
@@ -3094,6 +3096,12 @@ export class SurfaceStandController extends BaseScriptComponent {
     btnRoot.enabled = false
     this.fightBtnRoot = btnRoot
 
+    if (RetroUI.instance) {
+      // the shared retro arcade button (same look as FIGHT/REMATCH/BACK and the mode menu)
+      this.fightBtnRetro = RetroUI.build(btnRoot, btnW, btnH, RETRO.primary, [this.fightButtonLabel || "FIGHT"], 17, "FightBtnRetro")
+      this.fightBtnText = this.fightBtnRetro.text
+      if (this.fightBtnText) this.fightBtnText.text = this.fightButtonLabel || "FIGHT"
+    } else {
     // Glowing CLASH Gold outer rim pill (#FFE082 / #F7B733)
     const rimObj = global.scene.createSceneObject("FightBtnRim")
     rimObj.setParent(btnRoot)
@@ -3142,6 +3150,7 @@ export class SurfaceStandController extends BaseScriptComponent {
       }
     }
     this.fightBtnText = txt
+    }
 
     // Collider + Interactable for hand ray / pinch / poke
     const collider = btnRoot.createComponent("Physics.ColliderComponent") as ColliderComponent
@@ -3250,6 +3259,10 @@ export class SurfaceStandController extends BaseScriptComponent {
     const h = this.fightBtnHoverAlpha
     const rimPulse = 0.78 + Math.sin(this.idleTime * 4.5) * 0.16
 
+    if (this.fightBtnRetro) {
+      this.fightBtnRetro.setPalette(RETRO.primary, a, h)
+      return
+    }
     if (this.fightBtnBgMat) {
       this.fightBtnBgMat.mainPass.baseColor = new vec4(
         0.88 + 0.10 * h,

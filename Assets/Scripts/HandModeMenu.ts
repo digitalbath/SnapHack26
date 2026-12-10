@@ -1,6 +1,7 @@
 import {IK} from "InteractionKit.lspkg/IK"
 import TrackedHand from "InteractionKit.lspkg/Providers/HandInputData/TrackedHand"
 import {InteractionModeManager} from "./InteractionModeManager"
+import {RETRO, RetroButtonVisual, RetroUI} from "./RetroUI"
 
 @component
 export class HandModeMenu extends BaseScriptComponent {
@@ -52,6 +53,7 @@ export class HandModeMenu extends BaseScriptComponent {
   private rightHand: TrackedHand | null = null
 
   private buttonMats: (Material | null)[] = []
+  private retro: (RetroButtonVisual | null)[] = []
   private isVisible: boolean = false
   private hideGraceTimer: number = 0
   private readonly hideGraceSec: number = 0.35
@@ -86,6 +88,8 @@ export class HandModeMenu extends BaseScriptComponent {
         this.buttonMats.push(null)
       }
     }
+
+    this.retroize()
 
     if (this.menuRoot) {
       this.menuRoot.enabled = false
@@ -263,6 +267,53 @@ export class HandModeMenu extends BaseScriptComponent {
     }
   }
 
+  /** The shared retro arcade buttons in place of the pill backgrounds; every label at one size that fits */
+  private retroize(): void {
+    if (!RetroUI.instance) return
+    const labels = this.buttonTexts.filter((t) => !!t).map((t) => t.text)
+    if (this.modeManager)
+      for (let i = 0; i < this.modeManager.getModeCount(); i++) {
+        const m: any = (this.modeManager as any).getModeLabel ? (this.modeManager as any).getModeLabel(i) : null
+        if (m) labels.push(m)
+      }
+    for (let i = 0; i < this.buttonBgVisuals.length; i++) {
+      const bg = this.buttonBgVisuals[i]
+      if (!bg || !bg.mesh) {
+        this.retro.push(null)
+        continue
+      }
+      const t = bg.getSceneObject().getTransform()
+      const sc = t.getLocalScale()
+      // the pill is authored flat and stood up by its transform: take its two largest scaled extents
+      const mn = bg.mesh.aabbMin,
+        mx = bg.mesh.aabbMax
+      const ext = [(mx.x - mn.x) * Math.abs(sc.x), (mx.y - mn.y) * Math.abs(sc.y), (mx.z - mn.z) * Math.abs(sc.z)].sort(
+        (a, b) => b - a
+      )
+      const w = ext[0]
+      const h = ext[1]
+      bg.enabled = false
+      const parent = bg.getSceneObject().getParent()
+      const rv = RetroUI.build(parent, w, h, RETRO.idle, [], 40, "RetroBtn_" + i)
+      const p = t.getLocalPosition()
+      rv.root.getTransform().setLocalPosition(p)
+      const txt = this.buttonTexts[i]
+      if (txt) {
+        RetroUI.styleLabel(txt, w, h, labels)
+        txt.setRenderOrder(46)
+        const tt = txt.getSceneObject().getTransform()
+        const tp = tt.getLocalPosition()
+        tt.setLocalPosition(new vec3(tp.x, tp.y, Math.max(tp.z, p.z + 0.1)))
+        rv.text = txt
+      }
+      this.retro.push(rv)
+    }
+    if (this.headerText && RetroUI.instance.font) {
+      this.headerText.font = RetroUI.instance.font
+      this.headerText.capitalizationOverride = CapitalizationOverride.AllUpper
+    }
+  }
+
   private refreshButtonVisuals(): void {
     if (!this.modeManager) {
       return
@@ -274,7 +325,11 @@ export class HandModeMenu extends BaseScriptComponent {
       const isSelected = i === activeIdx
       const isHovered = i === this.hoveredIndex
 
-      const mat = this.buttonMats[i]
+      const rv = this.retro[i]
+      if (rv) {
+        rv.setPalette(isSelected ? RETRO.selected : isHovered ? RETRO.hover : RETRO.idle)
+      }
+      const mat = rv ? null : this.buttonMats[i]
       if (mat) {
         if (isSelected) {
           mat.mainPass.baseColor = new vec4(0.16, 0.84, 1.0, 0.94)
@@ -285,7 +340,7 @@ export class HandModeMenu extends BaseScriptComponent {
         }
       }
 
-      const txt = this.buttonTexts[i]
+      const txt = rv ? null : this.buttonTexts[i]
       if (txt) {
         if (isSelected) {
           txt.textFill.color = new vec4(0.04, 0.08, 0.12, 1.0)

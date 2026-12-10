@@ -13,6 +13,7 @@
     - !<own> c36a9fb8-24f9-4a14-ab45-b29d49d78606
     - !<own> 77c4e7c9-d6ec-4c33-9571-7fd4401927d4
     - !<own> 18802084-b20e-41dc-87b6-99f4c278ecec
+    - !<own> 60ac45b8-a23a-4307-8abf-04b9f6cbc869
   layers: !<Layers/267ee9a7-aff2-4f9d-9a49-f71214747d03>
     userLayers:
       []
@@ -1747,6 +1748,21 @@
     - !<own> bc2664c2-8f51-40ee-8b42-1315e625b4ab
   Components:
     []
+- !<SceneObject/60ac45b8-a23a-4307-8abf-04b9f6cbc869>
+  PrefabRemaps:
+    []
+  Name: RetroUI
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Scale: {x: 1.000000, y: 1.000000, z: 1.000000}
+    HasSegmentScaleCompensation: false
+  Children:
+    []
+  Components:
+    - !<own> 97dd9464-3064-46d2-95df-e42843492430
 - !<SceneObject/619955b1-2c15-456c-b7d5-1e191386bc3a>
   PrefabRemaps:
     []
@@ -2704,6 +2720,23 @@
     []
   Components:
     - !<own> a9aef576-dceb-4926-b8bf-134f1c2e41c7
+- !<ScriptComponent/97dd9464-3064-46d2-95df-e42843492430>
+  PrefabRemaps:
+    []
+  Name: RetroUI
+  Enabled: true
+  ScriptAsset: !<reference> aefc3897-0cd0-4a34-9d10-f84ecdcb07ab
+  ScriptInputsDefault:
+    {}
+  ScriptTypesDefault:
+    {}
+  ScriptInputs:
+    "":
+      font: !<reference.Font> 02030ec4-006c-4116-89e2-e3315bd07976
+      solidMaterial: !<reference.Material> f9d6c034-e9dd-45cd-a24f-b1f993c2e411
+  ScriptTypes:
+    "":
+      {}
 - !<SceneObject/997d9bb0-547e-4604-9448-ae92042dd1cd>
   PrefabRemaps:
     []
