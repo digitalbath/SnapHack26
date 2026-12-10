@@ -61,8 +61,9 @@ export class TwoPinchPhotoGesture extends BaseScriptComponent {
   targetGuideAlpha: number = 0.28
 
   @input
+  @allowUndefined
   @hint("Optional outer-ring-only texture for the semi-transparent target guide circle")
-  targetGuideTexture!: Texture
+  targetGuideTexture?: Texture
 
   private leftHand: TrackedHand | null = null
   private rightHand: TrackedHand | null = null

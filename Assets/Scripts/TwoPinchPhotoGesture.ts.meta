@@ -36,7 +36,6 @@
     minFrameSizeCm: false
     minHoldTimeSec: false
     minVisualDiameterCm: false
-    modeManager: false
     photoCaptureController: false
     previewForwardOffsetCm: false
     smoothing: false
@@ -55,7 +54,6 @@
     []
   DefaultScriptInputs:
     - photoCaptureController: !<MappingBased.AssignableType_1> 00000000-0000-0000-0000-000000000000
-      modeManager: !<MappingBased.AssignableType_2> 00000000-0000-0000-0000-000000000000
       viewfinderFrame: !<reference.SceneObject> 00000000-0000-0000-0000-000000000000
       frameTickAudio: !<reference.AudioComponent> 00000000-0000-0000-0000-000000000000
       minVisualDiameterCm: !<float> 2.000000
@@ -75,7 +73,6 @@
       {}
   InputLines:
     - '// @input AssignableType_1 photoCaptureController {"hint":"PhotoCaptureController that takes the screenshot and plays shutter audio"}'
-    - '// @input AssignableType_2 modeManager {"hint":"Optional InteractionModeManager to pause framing when the hand menu is open"}'
     - '// @input SceneObject viewfinderFrame {"hint":"3D circular viewfinder SceneObject shown between the two pinches"}'
     - '// @input Component.AudioComponent frameTickAudio {"hint":"Optional AudioComponent for subtle lock-in tick when two-pinch framing starts"}'
     - '// @input float minVisualDiameterCm = 2 {"hint":"Minimum visual viewfinder diameter in cm while pulling hands apart (starts small and grows)"}'

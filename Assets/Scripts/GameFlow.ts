@@ -58,6 +58,28 @@ export class GameFlow extends BaseScriptComponent {
   @hint("Editor testing: the gesture that takes the demo captures")
   testCapture: TwoPinchPhotoGesture
 
+  @input
+  @hint("Show 3 demo models on the slots and creature when the stand rises, then pop them off one by one")
+  introDemoEnabled: boolean = true
+
+  @input
+  @hint("Seconds after the stand finishes rising before the first demo model pops off")
+  introHoldSec: number = 1.1
+
+  @input
+  @hint("Seconds between each demo model popping off (pop-pop-pop)")
+  introPopIntervalSec: number = 0.38
+
+  @input
+  @allowUndefined
+  @hint("Optional 3 demo meshes for the intro (leave empty to borrow from the rival creature)")
+  introDemoMeshes: RenderMesh[]
+
+  @input
+  @allowUndefined
+  @hint("Matching materials for Intro Demo Meshes")
+  introDemoMaterials: Material[]
+
   private slotCount = 3
   private ready: boolean[] = [false, false, false]
   /** bumps whenever a slot is cleared, so a mesh that arrives late for an old photo is dropped */
@@ -65,13 +87,19 @@ export class GameFlow extends BaseScriptComponent {
   private busy = 0
   private mounted = false
   private handedOver = false
+  private introPlayed = false
+  private introActive = false
+  private introTicket = 0
+  private introDemoSlots: boolean[] = [false, false, false]
 
   onAwake() {
     this.createEvent("OnStartEvent").bind(() => this.start())
   }
 
   private start() {
-    this.stand.onStandReady.push(() => this.mount())
+    this.stand.onStandEmerging.push(() => this.mount())
+    this.stand.onStandReady.push(() => this.onStandReady())
+    this.stand.onStandReset.push(() => this.cancelIntroDemo())
     this.stand.onSlotFilled.push((i, tex, crop) => this.make(i, tex, crop))
     this.stand.onSlotCleared.push((i) => this.clear(i))
     this.createEvent("UpdateEvent").bind(() => this.pulseCards())
@@ -83,7 +111,7 @@ export class GameFlow extends BaseScriptComponent {
     this.player.getSceneObject().enabled = false
   }
 
-  /** Stand the creature on the pedestal */
+  /** Stand the creature on the pedestal as it starts emerging */
   private mount() {
     if (this.mounted || this.handedOver) return
     const root = this.stand.getMountRoot()
@@ -96,7 +124,7 @@ export class GameFlow extends BaseScriptComponent {
     this.player.basePos = new vec3(0, this.stand.getPedestalTopY(), 0)
     this.player.yaw = (this.facingDeg * Math.PI) / 180
     // arrives with its intro, then walks on the spot while it's being built
-    this.playThenWalk(this.player.introClip)
+    this.playThenWalk(this.player.introClip, 0)
     if (this.stand.camera) this.player.lookAtObject = this.stand.camera.getSceneObject()
     if (this.statusText) {
       const so = this.statusText.getSceneObject()
@@ -105,7 +133,29 @@ export class GameFlow extends BaseScriptComponent {
       so.getTransform().setLocalRotation(quat.quatIdentity())
     }
     this.say("")
-    if (this.testScans > 0 && this.testCapture) this.testScan(this.testScans)
+    if (this.introDemoEnabled && !this.introPlayed) {
+      this.populateIntroDemo()
+    }
+  }
+
+  /** Called once the stand finishes rising out of the portal */
+  private onStandReady() {
+    if (!this.mounted) this.mount()
+    if (this.introActive) {
+      this.scheduleIntroDemoPops()
+    }
+    if (this.testScans > 0 && this.testCapture) {
+      const delay = this.introActive
+        ? this.introHoldSec + this.introPopIntervalSec * this.slotCount + 0.6
+        : 0
+      if (delay > 0) {
+        const t = this.createEvent("DelayedCallbackEvent")
+        t.bind(() => this.testScan(this.testScans))
+        t.reset(delay)
+      } else {
+        this.testScan(this.testScans)
+      }
+    }
     if (this.testScans > 0 && this.testCancelAfter > 0) {
       let done = false
       this.stand.onSlotFilled.push((i) => {
@@ -118,21 +168,92 @@ export class GameFlow extends BaseScriptComponent {
     }
   }
 
-  /** Play a clip once, then go back to walking on the spot (if still on the stand) */
+  private getIntroDemoPairs(): {mesh: RenderMesh; mat: Material}[] {
+    const out: {mesh: RenderMesh; mat: Material}[] = []
+    const customMeshes = this.introDemoMeshes || []
+    const customMats = this.introDemoMaterials || []
+    const customCount = Math.min(customMeshes.length, customMats.length)
+    for (let i = 0; i < customCount; i++) {
+      if (customMeshes[i] && customMats[i]) out.push({mesh: customMeshes[i], mat: customMats[i]})
+    }
+    if (out.length > 0) return out
+    const enemy = this.fight ? this.fight.enemy : null
+    if (enemy && enemy.partMeshes && enemy.partMaterials) {
+      const n = Math.min(enemy.partMeshes.length, enemy.partMaterials.length)
+      for (let i = 0; i < n; i++) {
+        if (enemy.partMeshes[i] && enemy.partMaterials[i]) {
+          out.push({mesh: enemy.partMeshes[i], mat: enemy.partMaterials[i]})
+        }
+      }
+    }
+    return out
+  }
+
+  private populateIntroDemo() {
+    const pairs = this.getIntroDemoPairs()
+    if (pairs.length === 0) return
+    this.introPlayed = true
+    this.introActive = true
+    this.introTicket++
+    for (let i = 0; i < this.slotCount; i++) {
+      const pair = pairs[i % pairs.length]
+      this.player.setSlotMesh(i, pair.mesh, pair.mat, false, true, true)
+      this.stand.showIntroDemoSlot(i, pair.mesh, pair.mat)
+      this.introDemoSlots[i] = true
+    }
+    print(`[GameFlow] Intro demo populated with ${this.slotCount} models (will strip to skeleton after emergence)`)
+  }
+
+  private scheduleIntroDemoPops() {
+    const my = this.introTicket
+    for (let i = 0; i < this.slotCount; i++) {
+      const slotIdx = i
+      const delay = Math.max(0.05, this.introHoldSec + slotIdx * this.introPopIntervalSec)
+      const ev = this.createEvent("DelayedCallbackEvent")
+      ev.bind(() => {
+        if (my !== this.introTicket || this.handedOver || !this.introDemoSlots[slotIdx]) return
+        this.introDemoSlots[slotIdx] = false
+        this.stand.popIntroDemoSlot(slotIdx)
+        // Strip straight to bare skeleton sticks without rebalancing onto remaining demo slots
+        this.player.setSlotMesh(slotIdx, null, null, false, false)
+        if (!this.introDemoSlots.some((v) => v)) {
+          this.introActive = false
+        }
+      })
+      ev.reset(delay)
+    }
+  }
+
+  private cancelIntroDemo() {
+    if (!this.introActive) return
+    this.introTicket++
+    this.introActive = false
+    this.stand.clearIntroDemoSlots()
+    for (let i = 0; i < this.slotCount; i++) {
+      if (!this.introDemoSlots[i]) continue
+      this.introDemoSlots[i] = false
+      this.player.setSlotMesh(i, null, null, false, false)
+    }
+  }
+
+  /** Play a clip once, then cross-fade smoothly into walking on the spot (if still on the stand) */
   private animTicket = 0
   private wasAll = false
-  private playThenWalk(clip: string) {
+  private playThenWalk(clip: string, startBlendSec?: number) {
     const my = ++this.animTicket
-    const len = this.player.play(clip, false)
+    const len = this.player.play(clip, false, 1, startBlendSec)
     if (len <= 0) {
       this.player.play(this.player.walkClip, true)
       return
     }
+    const blendSec = Math.min(0.6, len * 0.4)
     const t = this.createEvent("DelayedCallbackEvent")
     t.bind(() => {
-      if (my === this.animTicket && !this.handedOver) this.player.play(this.player.walkClip, true)
+      if (my === this.animTicket && !this.handedOver) {
+        this.player.play(this.player.walkClip, true, 1, blendSec)
+      }
     })
-    t.reset(len)
+    t.reset(Math.max(0.05, len - blendSec))
   }
 
   /** Editor testing: a demo capture now and then until n slots are filled */
@@ -149,6 +270,7 @@ export class GameFlow extends BaseScriptComponent {
 
   private async make(i: number, tex: Texture | null, crop: Rect) {
     if (i < 0 || i >= this.slotCount || this.handedOver) return
+    if (this.introActive) this.cancelIntroDemo()
     if (!tex) {
       print(`[GameFlow] slot ${i + 1}: no photo to make a mesh from`)
       return

@@ -34,6 +34,7 @@
     boneMesh: false
     danceClip: false
     deathClip: false
+    defaultBlendSec: false
     displayName: false
     eyeMesh: false
     eyePupil: false
@@ -92,6 +93,7 @@
       danceClip: "dance,dance_2"
       hitClip: hit
       deathClip: death
+      defaultBlendSec: 0.350000
   ScriptTypes:
     -
       {}
@@ -122,3 +124,4 @@
     - '// @input string danceClip = "dance,dance_2" {"hint":"Celebration: the winner dances, and it dances once when all its parts are on"}'
     - '// @input string hitClip = "hit"'
     - '// @input string deathClip = "death"'
+    - '// @input float defaultBlendSec = 0.35 {"hint":"Default cross-fade duration (seconds) when transitioning between animation clips"}'

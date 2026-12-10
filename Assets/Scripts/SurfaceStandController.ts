@@ -39,6 +39,9 @@ interface SlotVisual {
   /** The generated 3D model shown in the slot once it arrives (replaces the photo) */
   modelObj?: SceneObject | null
   modelAnim?: number
+  /** Intro demo model preview state (non-interactive, popped off sequentially after emergence) */
+  isIntroDemo?: boolean
+  demoPopElapsed?: number
   /** 12-segment CLASH Gold loading ring around the horizontal slot disc */
   loaderRoot: SceneObject
   loaderSegMats: Array<Material | null>
@@ -210,6 +213,8 @@ export class SurfaceStandController extends BaseScriptComponent {
   public onSlotFilled: ((index: number, tex: Texture | null, crop: Rect) => void)[] = []
   /** Called with the slot index when a slot is emptied (deleted or reset) */
   public onSlotCleared: ((index: number) => void)[] = []
+  /** Called when the stand begins emerging from a locked surface */
+  public onStandEmerging: (() => void)[] = []
   /** Called when the stand has been placed on a surface and is up */
   public onStandReady: (() => void)[] = []
   /** Called when the stand is reset back to FindSurface */
@@ -431,6 +436,11 @@ export class SurfaceStandController extends BaseScriptComponent {
       return
     }
     const slot = this.slots[index]
+    if (slot.isIntroDemo) {
+      slot.isIntroDemo = false
+      slot.demoPopElapsed = -1
+      this.removeSlotModel(slot)
+    }
     slot.filled = true
     slot.fillAnimElapsed = 0
     slot.hovered = false
@@ -536,6 +546,68 @@ export class SurfaceStandController extends BaseScriptComponent {
     if (this.slotFillAudio) this.slotFillAudio.play(1)
   }
 
+  /** Show a temporary non-interactive demo 3D model in a slot during stand intro */
+  public showIntroDemoSlot(index: number, mesh: RenderMesh, material: Material): void {
+    if (index < 0 || index >= this.slots.length) return
+    const slot = this.slots[index]
+    if (slot.filled) return
+    this.removeSlotModel(slot)
+    const o = global.scene.createSceneObject("IntroDemoSlotModel_" + index)
+    o.setParent(slot.root)
+    const holder = global.scene.createSceneObject("Mesh")
+    holder.setParent(o)
+    const v = holder.createComponent("Component.RenderMeshVisual") as RenderMeshVisual
+    v.mesh = mesh
+    v.mainMaterial = material
+    const hexDepth = 2.6 * this.standScale
+    const ext = mesh.aabbMax.sub(mesh.aabbMin)
+    const ctr = mesh.aabbMin.add(mesh.aabbMax).uniformScale(0.5)
+    const k = (15.0 * this.standScale) / Math.max(ext.x, ext.y, ext.z, 1e-4)
+    holder.getTransform().setLocalScale(vec3.one().uniformScale(k))
+    holder.getTransform().setLocalPosition(ctr.uniformScale(-k))
+    o.getTransform().setLocalPosition(new vec3(0, hexDepth * 0.5 + 1.4 * this.standScale + ext.y * k * 0.5, 0))
+    o.getTransform().setLocalScale(vec3.one())
+    slot.modelObj = o
+    slot.modelAnim = 1.0
+    slot.isIntroDemo = true
+    slot.demoPopElapsed = -1
+    slot.emptyCubeObj.enabled = false
+    slot.photoDiscObj.enabled = false
+    slot.filledOrbObj.enabled = false
+    slot.deleteIconObj.enabled = false
+    if (slot.loaderRoot) slot.loaderRoot.enabled = false
+    if (slot.collider) slot.collider.enabled = false
+    if (slot.interactable) slot.interactable.enabled = false
+  }
+
+  /** Pop an intro demo model out of its slot with a quick swell-and-snap animation */
+  public popIntroDemoSlot(index: number): void {
+    if (index < 0 || index >= this.slots.length) return
+    const slot = this.slots[index]
+    if (!slot.isIntroDemo || slot.filled) return
+    slot.demoPopElapsed = 0
+    if (this.slotDeleteAudio) {
+      if (this.slotDeleteAudio.isPlaying()) {
+        this.slotDeleteAudio.stop(false)
+      }
+      this.slotDeleteAudio.play(1)
+    }
+  }
+
+  /** Immediately remove any remaining intro demo models from unfilled slots */
+  public clearIntroDemoSlots(): void {
+    for (let i = 0; i < this.slots.length; i++) {
+      const slot = this.slots[i]
+      if (!slot.isIntroDemo) continue
+      slot.isIntroDemo = false
+      slot.demoPopElapsed = -1
+      if (!slot.filled) {
+        this.removeSlotModel(slot)
+        slot.emptyCubeObj.enabled = true
+      }
+    }
+  }
+
   /** Mark a filled slot as failed (e.g. 3D generation error) so its 12-segment ring warns in red */
   public setSlotError(index: number): void {
     if (index < 0 || index >= this.slots.length) return
@@ -612,6 +684,8 @@ export class SurfaceStandController extends BaseScriptComponent {
       const slot = this.slots[i]
       if (slot.filled) for (const cb of this.onSlotCleared) cb(i)
       slot.filled = false
+      slot.isIntroDemo = false
+      slot.demoPopElapsed = -1
       slot.hasPhotoTexture = false
       slot.hovered = false
       slot.hoverAlpha = 0
@@ -752,6 +826,12 @@ export class SurfaceStandController extends BaseScriptComponent {
       this.standRoot.enabled = true
       this.applyStandWorldTransform()
     }
+    if (this.standContentRoot) {
+      const tr = this.standContentRoot.getTransform()
+      tr.setLocalPosition(vec3.zero())
+      tr.setLocalScale(vec3.one())
+    }
+    for (const cb of this.onStandEmerging) cb()
     if (this.standContentRoot) {
       const tr = this.standContentRoot.getTransform()
       tr.setLocalPosition(vec3.zero())
@@ -1164,8 +1244,32 @@ export class SurfaceStandController extends BaseScriptComponent {
     for (let i = 0; i < this.slots.length; i++) {
       const slot = this.slots[i]
       if (!slot.filled) {
-        // Subtle breathing on the dark recessed empty socket so it clearly looks ready to receive an item
-        if (slot.emptyCubeMat) {
+        if (slot.isIntroDemo && slot.modelObj) {
+          const mt = slot.modelObj.getTransform()
+          if (slot.demoPopElapsed !== undefined && slot.demoPopElapsed >= 0) {
+            slot.demoPopElapsed += dt
+            const popDur = 0.24
+            const p = Math.min(1.0, slot.demoPopElapsed / popDur)
+            if (p >= 1.0) {
+              slot.isIntroDemo = false
+              slot.demoPopElapsed = -1
+              this.removeSlotModel(slot)
+              slot.emptyCubeObj.enabled = true
+            } else {
+              const s =
+                p < 0.35
+                  ? 1.0 + 0.26 * (p / 0.35)
+                  : Math.max(0.0001, 1.26 * (1.0 - Math.pow((p - 0.35) / 0.65, 2)))
+              mt.setLocalScale(vec3.one().uniformScale(s))
+              mt.setLocalRotation(quat.angleAxis(this.idleTime * 2.2 + i * 2.1, vec3.up()))
+            }
+          } else {
+            const breathe = 1.0 + Math.sin(this.idleTime * 3.2 + i) * 0.03
+            mt.setLocalScale(vec3.one().uniformScale(breathe))
+            mt.setLocalRotation(quat.angleAxis(this.idleTime * 0.9 + i * 2.1, vec3.up()))
+          }
+        } else if (slot.emptyCubeMat) {
+          // Subtle breathing on the dark recessed empty socket so it clearly looks ready to receive an item
           const pulse = 0.88 + Math.sin(this.idleTime * 2.2 + i * 0.9) * 0.06
           slot.emptyCubeMat.mainPass.baseColor = new vec4(0.05, 0.10, 0.19, pulse)
         }

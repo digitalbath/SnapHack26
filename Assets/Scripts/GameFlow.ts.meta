@@ -33,6 +33,11 @@
     facingDeg: false
     fight: false
     generator: false
+    introDemoEnabled: false
+    introDemoMaterials: false
+    introDemoMeshes: false
+    introHoldSec: false
+    introPopIntervalSec: false
     player: false
     stand: false
     statusText: false
@@ -60,6 +65,13 @@
       cutoutMaterial: !<reference.Material> 00000000-0000-0000-0000-000000000000
       testAutoFight: false
       testCapture: !<MappingBased.AssignableType_5> 00000000-0000-0000-0000-000000000000
+      introDemoEnabled: true
+      introHoldSec: 1.100000
+      introPopIntervalSec: 0.380000
+      introDemoMeshes: !<reference.RenderMesh[]>
+        []
+      introDemoMaterials: !<reference.Material[]>
+        []
   ScriptTypes:
     -
       {}
@@ -75,3 +87,8 @@
     - '// @input Asset.Material cutoutMaterial {"hint":"Unlit, two-sided, alpha-blended material with baseTex: the cut-out is shown on crossed planes with it until the 3D mesh arrives (empty = no stand-in)"}'
     - '// @input bool testAutoFight {"hint":"Editor testing: press Fight automatically once all slots have meshes"}'
     - '// @input AssignableType_5 testCapture {"hint":"Editor testing: the gesture that takes the demo captures"}'
+    - '// @input bool introDemoEnabled = true {"hint":"Show 3 demo models on the slots and creature when the stand rises, then pop them off one by one"}'
+    - '// @input float introHoldSec = 1.1 {"hint":"Seconds after the stand finishes rising before the first demo model pops off"}'
+    - '// @input float introPopIntervalSec = 0.38 {"hint":"Seconds between each demo model popping off (pop-pop-pop)"}'
+    - '// @input Asset.RenderMesh[] introDemoMeshes {"hint":"Optional 3 demo meshes for the intro (leave empty to borrow from the rival creature)"}'
+    - '// @input Asset.Material[] introDemoMaterials {"hint":"Matching materials for Intro Demo Meshes"}'
