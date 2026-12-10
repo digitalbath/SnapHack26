@@ -112,14 +112,22 @@ export class Creature extends BaseScriptComponent {
   boneMaterial: Material
 
   @input
-  @hint("Clip name keywords. Empty or not found: faked in code")
+  @hint("Clips by the end of their name; a comma list picks one at random each time. Empty or not found: faked in code")
   idleClip: string = "idle"
 
   @input
   walkClip: string = "walk"
 
   @input
-  attackClip: string = "attack"
+  attackClip: string = "attack,attack_2"
+
+  @input
+  @hint("Played when it first appears and when the fighters meet, before FIGHT!")
+  introClip: string = "intro"
+
+  @input
+  @hint("Celebration: the winner dances, and it dances once when all its parts are on")
+  danceClip: string = "dance,dance_2"
 
   @input
   hitClip: string = "hit"
@@ -175,12 +183,55 @@ export class Creature extends BaseScriptComponent {
 
   onAwake() {
     this.anim = this.rig.getComponent("Component.AnimationPlayer")
+    this.addMissingTips(this.rig)
     this.collectBones(this.rig)
     this.createEvent("OnStartEvent").bind(() => this.build())
     this.createEvent("UpdateEvent").bind(() => this.tick(getDeltaTime()))
   }
 
   // ---------- building ----------
+
+  /**
+   * Rigs exported without leaf bones (no "_end" tips) leave the last bone of each chain with no length.
+   * Add the tips back, at the T-rex rig's lengths (rig units, along the bone's +Y); unknown leaves get 60% of
+   * their parent bone.
+   */
+  private static readonly TIP_LENGTHS: {[bone: string]: number} = {
+    calf: 1.117,
+    tail3: 0.922,
+    hand: 0.874,
+    head: 1.864,
+    mouth: 1.171
+  }
+
+  private addMissingTips(o: SceneObject) {
+    for (let i = 0; i < o.getChildrenCount(); i++) {
+      const c = o.getChild(i)
+      if (c.name.indexOf("_end") >= 0) continue
+      if (!/^B_/.test(c.name)) {
+        this.addMissingTips(c) // e.g. the armature node: look inside
+        continue
+      }
+      let hasEnd = false,
+        hasBone = false
+      for (let k = 0; k < c.getChildrenCount(); k++) {
+        const n = c.getChild(k).name
+        if (n.indexOf("_end") >= 0) hasEnd = true
+        else if (/^B_/.test(n)) hasBone = true
+      }
+      if (!hasEnd) {
+        const key = Object.keys(Creature.TIP_LENGTHS).find((k) => new RegExp("_" + k + "(_[LR])?$").test(c.name))
+        let len = key ? Creature.TIP_LENGTHS[key] : 0
+        if (!len && !hasBone) len = c.getTransform().getLocalPosition().length * 0.6
+        if (len > 0 && !/root/i.test(c.name)) {
+          const tip = global.scene.createSceneObject(c.name + "_end")
+          tip.setParent(c)
+          tip.getTransform().setLocalPosition(new vec3(0, len, 0))
+        }
+      }
+      this.addMissingTips(c)
+    }
+  }
 
   private collectBones(o: SceneObject) {
     for (let i = 0; i < o.getChildrenCount(); i++) {
@@ -500,11 +551,20 @@ export class Creature extends BaseScriptComponent {
 
   // ---------- clips ----------
 
+  /** Clips whose name ends with one of the comma-separated keys ("attack" is not "attack_dance");
+   *  if none do, clips whose name contains one (older rigs) */
+  private findClips(keyword: string): AnimationClip[] {
+    if (!this.anim || !keyword) return []
+    const keys = keyword.toLowerCase().split(",").map((k) => k.trim()).filter((k) => k.length > 0)
+    const clips = this.anim.clips
+    let out = clips.filter((c) => keys.some((k) => c.name.toLowerCase().endsWith(k)))
+    if (out.length == 0) out = clips.filter((c) => keys.some((k) => c.name.toLowerCase().indexOf(k) >= 0))
+    return out
+  }
+
   private findClip(keyword: string): AnimationClip {
-    if (!this.anim || !keyword) return null
-    const k = keyword.toLowerCase()
-    for (const c of this.anim.clips) if (c.name.toLowerCase().indexOf(k) >= 0) return c
-    return null
+    const all = this.findClips(keyword)
+    return all.length ? all[Math.floor(Math.random() * all.length)] : null
   }
 
   hasClip(keyword: string): boolean {

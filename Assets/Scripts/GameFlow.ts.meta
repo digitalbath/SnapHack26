@@ -29,6 +29,7 @@
   ExportUid: 00000000-0000-0000-0000-000000000000
   PackagePolicy: CanBeUnpacked
   ScriptInputsHidden:
+    buttonFrontCm: false
     facingDeg: false
     fight: false
     generator: false
@@ -56,6 +57,7 @@
       testScans: !<float> 0.000000
       testAutoFight: false
       testCapture: !<MappingBased.AssignableType_5> 00000000-0000-0000-0000-000000000000
+      buttonFrontCm: !<float> 24.000000
   ScriptTypes:
     -
       {}
@@ -69,3 +71,4 @@
     - '// @input float testScans {"hint":"Editor testing: take this many demo captures automatically once the stand is up (costs Replicate credit!), 0 = off"}'
     - '// @input bool testAutoFight {"hint":"Editor testing: press Fight automatically once all slots have meshes"}'
     - '// @input AssignableType_5 testCapture {"hint":"Editor testing: the gesture that takes the demo captures"}'
+    - "// @input float buttonFrontCm = 24 {\"hint\":\"Fight button: how far in front of the platform's centre (cm, on your side)\"}"

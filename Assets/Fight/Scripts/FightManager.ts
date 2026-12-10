@@ -127,11 +127,17 @@ export class FightManager extends BaseScriptComponent {
   private nextAudio = 0
   private finishSaid = false
   private introT = 0
+  /** When the meet-up intro animation ends (intro time), -1 = they haven't met yet */
+  private introEnd = -1
   private gapOverride = -1
   /** Stand mode: the button press goes here until the player has been handed over (adoptPlayer) */
   onFightPressed: (() => void) | null = null
   /** Stand mode: the Back button was pressed; the fight has been stopped and the player is free to take back */
   onBackPressed: (() => void) | null = null
+  /** Stand mode: while building, the Fight button sits on the stand (this parent, at this local pose) */
+  private buttonParent: SceneObject = null
+  private buttonLocalPos = vec3.zero()
+  private buttonLocalRot = quat.quatIdentity()
   /** Bumped when a fight is abandoned, so its pending delayed calls do nothing */
   private session = 0
 
@@ -244,6 +250,7 @@ export class FightManager extends BaseScriptComponent {
   adoptPlayer(groundY: number) {
     if (!this.arena || !this.player) return
     this.placed = true
+    this.detachButton()
     const pt = this.player.getSceneObject().getTransform()
     const pos = pt.getWorldPosition()
     let f = this.player.facingWorld()
@@ -288,11 +295,11 @@ export class FightManager extends BaseScriptComponent {
     this.state = "intro"
     this.setStatus("ROUND 1")
     this.sfx("round_one")
-    this.after(0.6, () => this.sfx("roar", 0.7))
     this.introT = 0
+    this.introEnd = -1
   }
 
-  /** Intro: they walk in to meet; "FIGHT!" once they're face to face (and ROUND 1 has had its moment) */
+  /** Intro: they walk in to meet, both do their intro (roar) face to face, then "FIGHT!" */
   private walkIn(dt: number) {
     this.introT += dt
     let met = true
@@ -303,14 +310,21 @@ export class FightManager extends BaseScriptComponent {
       const dist = new vec3(to.x, 0, to.z).length
       c.yaw = Math.atan2(to.x, to.z)
       const reach = (c.frontCm * 0.9 + 4) * this.fightSpacing
-      if (dist > reach) {
+      if (dist > reach && this.introEnd < 0) {
         met = false
         if (c.clip != c.walkClip) c.play(c.walkClip, true)
         const step = Math.min(this.walkSpeedCm * 1.3 * dt, dist - reach)
         c.basePos = c.basePos.add(new vec3(to.x, 0, to.z).normalize().uniformScale(step))
-      } else if (c.clip != c.idleClip) c.play(c.idleClip, true)
+      } else if (this.introEnd < 0 && c.clip != c.idleClip) c.play(c.idleClip, true)
     }
-    if ((met && this.introT >= 2) || this.introT > 10) {
+    if (met && this.introEnd < 0) {
+      // face to face: both strike their intro pose
+      const len = Math.max(a.c.play(a.c.introClip, false), b.c.play(b.c.introClip, false))
+      this.sfx("roar", 0.8)
+      this.introEnd = Math.max(this.introT + Math.min(len, 4), 2)
+    }
+    if ((this.introEnd >= 0 && this.introT >= this.introEnd) || this.introT > 12) {
+      for (const f of this.fighters) f.c.play(f.c.idleClip, true)
       this.setStatus("FIGHT!")
       this.sfx("fight")
       this.state = "fighting"
@@ -418,14 +432,13 @@ export class FightManager extends BaseScriptComponent {
     this.after(0.5, () => this.sfx("body_fall"))
     print(`[Fight] over: ${winner.c.displayName} wins with ${winner.c.hp.toFixed(0)} hp`)
     this.after(1.6, () => {
-      winner.c.play(winner.c.attackClip, false, 1) // victory roar
+      winner.c.play(winner.c.danceClip, true) // victory dance, until the rematch
       this.sfx("roar")
       this.setStatus(flawless ? "FLAWLESS VICTORY" : won ? "YOU WIN!" : "YOU LOSE")
       this.sfx(flawless ? "flawless_victory" : won ? "you_win" : "you_lose")
     })
     if (!won) this.after(3.4, () => this.sfx("game_over"))
     this.after(4.2, () => {
-      winner.c.play(winner.c.idleClip, true)
       if (this.fightButtonText) this.fightButtonText.text = "REMATCH"
       this.showButton(true)
     })
@@ -464,8 +477,31 @@ export class FightManager extends BaseScriptComponent {
     else button.enabled = on
   }
 
-  /** Put the button in front of you, below eye level, facing you (moves its holder, never the button) */
+  /** Stand mode: keep the Fight button on the stand (local pose under parent) until the fight starts */
+  attachButton(parent: SceneObject, localPos: vec3, localRot: quat) {
+    this.buttonParent = parent
+    this.buttonLocalPos = localPos
+    this.buttonLocalRot = localRot
+  }
+
+  private detachButton() {
+    if (!this.fightButton) return
+    const holder = this.fightButton.getParent() || this.fightButton
+    if (holder.getParent()) holder.setParent(null)
+  }
+
+  /** Put the button on the stand while building, else in front of you, below eye level, facing you
+   *  (moves its holder, never the button) */
   private placeButton() {
+    if (this.buttonParent && !this.placed && this.fightButton) {
+      const holder = this.fightButton.getParent() || this.fightButton
+      if (holder.getParent() !== this.buttonParent) holder.setParent(this.buttonParent)
+      const t = holder.getTransform()
+      t.setLocalPosition(this.buttonLocalPos)
+      t.setLocalRotation(this.buttonLocalRot)
+      return
+    }
+    this.detachButton()
     this.placeHolder(this.fightButton, 0)
   }
 

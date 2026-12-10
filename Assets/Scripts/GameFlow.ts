@@ -54,6 +54,10 @@ export class GameFlow extends BaseScriptComponent {
   /** bumps whenever a slot is cleared, so a mesh that arrives late for an old photo is dropped */
   private ticket: number[] = [0, 0, 0]
   private busy = 0
+  @input
+  @hint("Fight button: how far in front of the platform's centre (cm, on your side)")
+  buttonFrontCm: number = 24
+
   private mounted = false
   private handedOver = false
 
@@ -85,8 +89,8 @@ export class GameFlow extends BaseScriptComponent {
     this.player.build()
     this.player.basePos = new vec3(0, this.stand.getPedestalTopY(), 0)
     this.player.yaw = (this.facingDeg * Math.PI) / 180
-    // walk on the spot while it's being built
-    this.player.play(this.player.walkClip, true)
+    // arrives with its intro, then walks on the spot while it's being built
+    this.playThenWalk(this.player.introClip)
     if (this.stand.camera) this.player.lookAtObject = this.stand.camera.getSceneObject()
     if (this.statusText) {
       const so = this.statusText.getSceneObject()
@@ -94,8 +98,27 @@ export class GameFlow extends BaseScriptComponent {
       so.getTransform().setLocalPosition(new vec3(0, 100, 0))
       so.getTransform().setLocalRotation(quat.quatIdentity())
     }
+    // the Fight button sits just in front of the platform, on your side (stand +z faces you), tilted back
+    this.fight.attachButton(root, new vec3(0, 6, this.buttonFrontCm), quat.angleAxis(-0.45, vec3.right()))
     this.say("Frame 3 objects to build your fighter")
     if (this.testScans > 0 && this.testCapture) this.testScan(this.testScans)
+  }
+
+  /** Play a clip once, then go back to walking on the spot (if still on the stand) */
+  private animTicket = 0
+  private wasAll = false
+  private playThenWalk(clip: string) {
+    const my = ++this.animTicket
+    const len = this.player.play(clip, false)
+    if (len <= 0) {
+      this.player.play(this.player.walkClip, true)
+      return
+    }
+    const t = this.createEvent("DelayedCallbackEvent")
+    t.bind(() => {
+      if (my === this.animTicket && !this.handedOver) this.player.play(this.player.walkClip, true)
+    })
+    t.reset(len)
   }
 
   /** Editor testing: a demo capture now and then until n slots are filled */
@@ -148,6 +171,9 @@ export class GameFlow extends BaseScriptComponent {
   private updateButton() {
     const n = this.ready.filter((r) => r).length
     const all = n == this.slotCount
+    // just got its last part: a little dance
+    if (all && !this.wasAll && this.mounted && !this.handedOver) this.playThenWalk(this.player.danceClip)
+    this.wasAll = all
     this.stand.setFightButtonReady(all)
     this.fight.showFightButton(false)
     if (all && this.testAutoFight) {
@@ -160,7 +186,6 @@ export class GameFlow extends BaseScriptComponent {
     else if (this.mounted) this.say(`Frame ${this.slotCount - n} more object${this.slotCount - n == 1 ? "" : "s"}`)
   }
 
-  /** Fight pressed: hand the creature to the arena, animate the stand away, then start the walk-in */
   /** From the fight back to building: the stand grows back and the creature walks onto it again */
   private backToStand() {
     if (!this.handedOver) return
@@ -178,7 +203,9 @@ export class GameFlow extends BaseScriptComponent {
     })
   }
 
+  /** Fight pressed: hand the creature to the arena, animate the stand away, then start the walk-in */
   private toFight() {
+    this.animTicket++
     if (this.handedOver) return
     this.handedOver = true
     this.say("")

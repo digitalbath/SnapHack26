@@ -29,7 +29,11 @@
   ExportUid: 00000000-0000-0000-0000-000000000000
   PackagePolicy: CanBeUnpacked
   ScriptInputsHidden:
+    engine: false
     gltfMaterial: false
+    sf3dForeground: false
+    sf3dTexture: false
+    sf3dVertices: false
     skipCutout: false
     trellisSimplify: false
     trellisTexture: false
@@ -44,6 +48,10 @@
     []
   DefaultScriptInputs:
     - gltfMaterial: !<reference.Material> 00000000-0000-0000-0000-000000000000
+      engine: sf3d
+      sf3dVertices: !<float> 4000.000000
+      sf3dTexture: !<float> 1024.000000
+      sf3dForeground: 0.850000
       trellisVersion: e8f6c45206993f297372f5436b90350817bd9b4a0d52d2a76df50c1c8afa2b3c
       trellisTexture: !<float> 1024.000000
       trellisSimplify: 0.950000
@@ -53,6 +61,10 @@
       {}
   InputLines:
     - '// @input Asset.Material gltfMaterial {"hint":"Template material for the GLB: an unlit glTF material (ENABLE_GLTF_LIGHTING off), or the meshes come out near black"}'
+    - "// @input string engine = \"sf3d\" {\"hint\":\"Engine: 'sf3d' = Stable Fast 3D via Comfy (fast, one call), 'replicate' = Nano Banana cut-out + TRELLIS\"}"
+    - "// @input float sf3dVertices = 4000 {\"hint\":\"Stable Fast 3D: target vertex count (remeshed; -1 = the model's own, much bigger file)\"}"
+    - '// @input float sf3dTexture = 1024 {"hint":"Stable Fast 3D: texture size (512 / 1024 / 2048)"}'
+    - '// @input float sf3dForeground = 0.85 {"hint":"Stable Fast 3D: how much of the image the object should fill (0.1-1)"}'
     - '// @input string trellisVersion = "e8f6c45206993f297372f5436b90350817bd9b4a0d52d2a76df50c1c8afa2b3c" {"hint":"TRELLIS model version (firtoz/trellis)"}'
     - '// @input float trellisTexture = 1024 {"hint":"TRELLIS texture size (512 / 1024 / 2048)"}'
     - '// @input float trellisSimplify = 0.95 {"hint":"TRELLIS mesh simplification (0.9-0.98, higher = fewer faces)"}'

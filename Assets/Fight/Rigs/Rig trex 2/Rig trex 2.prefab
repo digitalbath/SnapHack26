@@ -1,0 +1,355 @@
+- !<ObjectPrefab/e3b2a9ed-6aa9-447a-8bee-c729574d8993>
+  PackagePath: ""
+  objects:
+    - !<own> 401c4400-f964-4944-bd18-13377aa61b41
+  LazyLoading: false
+  RetainAssets: true
+  PreviewEnvironment: !<reference> 00000000-0000-0000-0000-000000000000
+- !<SceneObject/19e26a89-5581-48d6-b9cc-31599c4fd092>
+  PrefabRemaps:
+    []
+  Name: Armature_Trex
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Rotation: {x: -90.000000, y: -0.000000, z: 0.000000}
+    Scale: {x: 100.000000, y: 100.000000, z: 100.000000}
+    HasSegmentScaleCompensation: false
+  Children:
+    - !<own> 419de89a-33ab-45c9-9ecd-06f43838d8db
+  Components:
+    []
+- !<SceneObject/1a7e68fc-8a39-4f00-9c84-e580480bc9bc>
+  PrefabRemaps:
+    []
+  Name: B_trex_thigh_R
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: 0.000000, y: 1.984978, z: 0.000000}
+    Rotation: {x: 77.687065, y: -38.510365, z: 59.267860}
+    Scale: {x: 1.000000, y: 1.000000, z: 1.000000}
+    HasSegmentScaleCompensation: false
+  Children:
+    - !<own> 3980fa2a-e876-4980-b4fd-bd33cab26ed0
+  Components:
+    []
+- !<SceneObject/3758ab88-626f-48da-b9d7-15505b021af2>
+  PrefabRemaps:
+    []
+  Name: B_trex_tail3
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: -0.000000, y: 1.053803, z: 0.000000}
+    Rotation: {x: 18.898005, y: 0.000000, z: 0.000000}
+    Scale: {x: 1.000000, y: 1.000000, z: 1.000000}
+    HasSegmentScaleCompensation: false
+  Children:
+    []
+  Components:
+    []
+- !<SceneObject/3980fa2a-e876-4980-b4fd-bd33cab26ed0>
+  PrefabRemaps:
+    []
+  Name: B_trex_calf_R
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: 0.000000, y: 2.027833, z: 0.000000}
+    Rotation: {x: 40.536194, y: -13.797928, z: 36.283009}
+    Scale: {x: 1.000000, y: 1.000000, z: 1.000000}
+    HasSegmentScaleCompensation: false
+  Children:
+    []
+  Components:
+    []
+- !<SceneObject/3b9ef553-1eb5-4c90-8c42-0e08e3055378>
+  PrefabRemaps:
+    []
+  Name: B_trex_tail2
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: -0.000000, y: 1.277597, z: -0.000000}
+    Rotation: {x: 13.410870, y: 0.000000, z: 0.000000}
+    Scale: {x: 1.000000, y: 1.000000, z: 1.000000}
+    HasSegmentScaleCompensation: false
+  Children:
+    - !<own> 3758ab88-626f-48da-b9d7-15505b021af2
+  Components:
+    []
+- !<SceneObject/401c4400-f964-4944-bd18-13377aa61b41>
+  PrefabRemaps:
+    - 19e26a89-5581-48d6-b9cc-31599c4fd092: 19e26a89-5581-48d6-4633-cea663b02f6d
+    - 1a7e68fc-8a39-4f00-9c84-e580480bc9bc: 1a7e68fc-8a39-4f00-637b-1a7fb7f43643
+    - 3758ab88-626f-48da-b9d7-15505b021af2: 3758ab88-626f-48da-4628-eaafa4fde50d
+    - 3980fa2a-e876-4980-b4fd-bd33cab26ed0: 3980fa2a-e876-4980-4b02-42cc354d912f
+    - 3b9ef553-1eb5-4c90-8c42-0e08e3055378: 3b9ef553-1eb5-4c90-73bd-f1f71cfaac87
+    - 401c4400-f964-4944-bd18-13377aa61b41: 401c4400-f964-4944-42e7-ecc88559e4be
+    - 41567f68-ad0d-44c8-be45-f5401bfb8a01: 41567f68-ad0d-44c8-41ba-0abfe40475fe
+    - 419de89a-33ab-45c9-9ecd-06f43838d8db: 419de89a-33ab-45c9-6132-f90bc7c72724
+    - 75d448fd-1ede-4574-b546-0a8b3af682a2: 75d448fd-1ede-4574-4ab9-f574c5097d5d
+    - 855b6e37-988e-4395-af1b-98de2486e154: 855b6e37-988e-4395-50e4-6721db791eab
+    - 973631c9-b69e-4e48-a375-a5ad9b3e0e5f: 973631c9-b69e-4e48-5c8a-5a5264c1f1a0
+    - a1ed0f1d-57a5-46ec-8469-f6a688c4badb: a1ed0f1d-57a5-46ec-7b96-0959773b4524
+    - a4fb1f69-7b95-4c88-8235-48e4ec98eac4: a4fb1f69-7b95-4c88-7dca-b71b1367153b
+    - ae0aebd5-7d63-49b8-bc47-7b23e21a544a: ae0aebd5-7d63-49b8-43b8-84dc1de5abb5
+    - ec9007e0-836a-49f7-9c84-e2786d61f65c: ec9007e0-836a-49f7-637b-1d87929e09a3
+    - ece56b74-d231-46e3-94c1-594e181e64ea: ece56b74-d231-46e3-6b3e-a6b1e7e19b15
+    - f7ee9e9b-52d7-4aa0-8e1f-f65e64163cb4: f7ee9e9b-52d7-4aa0-71e0-09a19be9c34b
+  Name: Rig trex 2
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Scale: {x: 1.000000, y: 1.000000, z: 1.000000}
+    HasSegmentScaleCompensation: false
+  Children:
+    - !<own> 19e26a89-5581-48d6-b9cc-31599c4fd092
+  Components:
+    - !<own> f7ee9e9b-52d7-4aa0-8e1f-f65e64163cb4
+- !<SceneObject/41567f68-ad0d-44c8-be45-f5401bfb8a01>
+  PrefabRemaps:
+    []
+  Name: B_trex_mouth
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: 0.000000, y: 1.192048, z: 0.000000}
+    Rotation: {x: 103.280479, y: -0.000050, z: 0.000040}
+    Scale: {x: 1.000000, y: 1.000000, z: 1.000000}
+    HasSegmentScaleCompensation: false
+  Children:
+    []
+  Components:
+    []
+- !<SceneObject/419de89a-33ab-45c9-9ecd-06f43838d8db>
+  PrefabRemaps:
+    []
+  Name: B_trex_root
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Rotation: {x: 90.000000, y: -0.000000, z: 0.000000}
+    Scale: {x: 1.000000, y: 1.000000, z: 1.000000}
+    HasSegmentScaleCompensation: false
+  Children:
+    - !<own> a1ed0f1d-57a5-46ec-8469-f6a688c4badb
+    - !<own> ece56b74-d231-46e3-94c1-594e181e64ea
+    - !<own> 855b6e37-988e-4395-af1b-98de2486e154
+    - !<own> 1a7e68fc-8a39-4f00-9c84-e580480bc9bc
+  Components:
+    []
+- !<SceneObject/75d448fd-1ede-4574-b546-0a8b3af682a2>
+  PrefabRemaps:
+    []
+  Name: B_trex_calf_L
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: -0.000000, y: 2.027833, z: 0.000000}
+    Rotation: {x: 40.536194, y: 13.797928, z: -36.283009}
+    Scale: {x: 1.000000, y: 1.000000, z: 1.000000}
+    HasSegmentScaleCompensation: false
+  Children:
+    []
+  Components:
+    []
+- !<SceneObject/855b6e37-988e-4395-af1b-98de2486e154>
+  PrefabRemaps:
+    []
+  Name: B_trex_tail1
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: 0.000000, y: 1.984978, z: 0.000000}
+    Rotation: {x: -118.318054, y: -35.303864, z: -2.161187}
+    Scale: {x: 1.000000, y: 1.000000, z: 1.000000}
+    HasSegmentScaleCompensation: false
+  Children:
+    - !<own> 3b9ef553-1eb5-4c90-8c42-0e08e3055378
+  Components:
+    []
+- !<SceneObject/973631c9-b69e-4e48-a375-a5ad9b3e0e5f>
+  PrefabRemaps:
+    []
+  Name: B_trex_neck
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: -0.000000, y: 2.475353, z: 0.000000}
+    Rotation: {x: -49.850643, y: -0.000015, z: -0.000030}
+    Scale: {x: 1.000000, y: 1.000000, z: 1.000000}
+    HasSegmentScaleCompensation: false
+  Children:
+    - !<own> ae0aebd5-7d63-49b8-bc47-7b23e21a544a
+    - !<own> 41567f68-ad0d-44c8-be45-f5401bfb8a01
+  Components:
+    []
+- !<SceneObject/a1ed0f1d-57a5-46ec-8469-f6a688c4badb>
+  PrefabRemaps:
+    []
+  Name: B_trex_body
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: 0.000000, y: 1.984978, z: 0.000000}
+    Rotation: {x: 53.154003, y: -15.646907, z: 1.594926}
+    Scale: {x: 1.000000, y: 1.000000, z: 1.000000}
+    HasSegmentScaleCompensation: false
+  Children:
+    - !<own> 973631c9-b69e-4e48-a375-a5ad9b3e0e5f
+    - !<own> ec9007e0-836a-49f7-9c84-e2786d61f65c
+    - !<own> a4fb1f69-7b95-4c88-8235-48e4ec98eac4
+  Components:
+    []
+- !<SceneObject/a4fb1f69-7b95-4c88-8235-48e4ec98eac4>
+  PrefabRemaps:
+    []
+  Name: B_trex_hand_R
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: -0.000000, y: 2.475353, z: 0.000000}
+    Rotation: {x: 11.758512, y: 2.309318, z: 59.629280}
+    Scale: {x: 1.000000, y: 1.000000, z: 1.000000}
+    HasSegmentScaleCompensation: false
+  Children:
+    []
+  Components:
+    []
+- !<SceneObject/ae0aebd5-7d63-49b8-bc47-7b23e21a544a>
+  PrefabRemaps:
+    []
+  Name: B_trex_head
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: 0.000000, y: 1.192048, z: 0.000000}
+    Rotation: {x: 81.950012, y: -0.000027, z: 0.000096}
+    Scale: {x: 1.000000, y: 1.000000, z: 1.000000}
+    HasSegmentScaleCompensation: false
+  Children:
+    []
+  Components:
+    []
+- !<SceneObject/ec9007e0-836a-49f7-9c84-e2786d61f65c>
+  PrefabRemaps:
+    []
+  Name: B_trex_hand_L
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: -0.000000, y: 2.475353, z: 0.000000}
+    Rotation: {x: 4.838496, y: 2.306731, z: -53.038292}
+    Scale: {x: 1.000000, y: 1.000000, z: 1.000000}
+    HasSegmentScaleCompensation: false
+  Children:
+    []
+  Components:
+    []
+- !<SceneObject/ece56b74-d231-46e3-94c1-594e181e64ea>
+  PrefabRemaps:
+    []
+  Name: B_trex_thigh_L
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: 0.000000, y: 1.984978, z: 0.000000}
+    Rotation: {x: 77.687065, y: 38.510365, z: -59.267860}
+    Scale: {x: 1.000000, y: 1.000000, z: 1.000000}
+    HasSegmentScaleCompensation: false
+  Children:
+    - !<own> 75d448fd-1ede-4574-b546-0a8b3af682a2
+  Components:
+    []
+- !<AnimationPlayer/f7ee9e9b-52d7-4aa0-8e1f-f65e64163cb4>
+  PrefabRemaps:
+    []
+  Name: component_0
+  Enabled: true
+  Autoplay: true
+  ClipRangeType: Frames
+  AnimationClips:
+    - !<AnimationClip>
+      AnimationAsset: !<reference> 2dcd2bb7-37b1-4b45-bdce-1d455a376a34
+      Name: Armature_Trex|A_trex_attack
+      Weight: 1.000000
+      PlaybackSpeed: 1.000000
+      Begin: 0.000000
+      End: 2.000000
+      Offset: 0.000000
+      Reversed: false
+      Disabled: false
+      BlendMode: Default
+      ScaleMode: Multiply
+      PlaybackMode: Loop
+    - !<AnimationClip>
+      AnimationAsset: !<reference> 67a1797e-e7a2-4326-a40e-98929945dcc9
+      Name: Armature_Trex|A_trex_attack_2
+      Weight: 1.000000
+      PlaybackSpeed: 1.000000
+      Begin: 0.000000
+      End: 2.000000
+      Offset: 0.000000
+      Reversed: false
+      Disabled: false
+      BlendMode: Default
+      ScaleMode: Multiply
+      PlaybackMode: Loop
+    - !<AnimationClip>
+      AnimationAsset: !<reference> 2eef1a06-d5c6-4118-a55e-e6f9d2682725
+      Name: Armature_Trex|A_trex_attack_dance
+      Weight: 1.000000
+      PlaybackSpeed: 1.000000
+      Begin: 0.000000
+      End: 2.000000
+      Offset: 0.000000
+      Reversed: false
+      Disabled: false
+      BlendMode: Default
+      ScaleMode: Multiply
+      PlaybackMode: Loop
+    - !<AnimationClip>
+      AnimationAsset: !<reference> 1234f8ef-bfdf-4aa0-8411-e9ffc6e31059
+      Name: Armature_Trex|A_trex_attack_dance_2
+      Weight: 1.000000
+      PlaybackSpeed: 1.000000
+      Begin: 0.000000
+      End: 2.000000
+      Offset: 0.000000
+      Reversed: false
+      Disabled: false
+      BlendMode: Default
+      ScaleMode: Multiply
+      PlaybackMode: Loop
+    - !<AnimationClip>
+      AnimationAsset: !<reference> f06d3e8a-dd24-4553-90f3-607f0693d27f
+      Name: Armature_Trex|A_trex_intro
+      Weight: 1.000000
+      PlaybackSpeed: 1.000000
+      Begin: 0.000000
+      End: 4.000000
+      Offset: 0.000000
+      Reversed: false
+      Disabled: false
+      BlendMode: Default
+      ScaleMode: Multiply
+      PlaybackMode: Loop
+    - !<AnimationClip>
+      AnimationAsset: !<reference> f0279f49-71eb-42ff-90cc-8351e2633a76
+      Name: Armature_Trex|A_trex_walk
+      Weight: 1.000000
+      PlaybackSpeed: 1.000000
+      Begin: 0.000000
+      End: 2.000000
+      Offset: 0.000000
+      Reversed: false
+      Disabled: false
+      BlendMode: Default
+      ScaleMode: Multiply
+      PlaybackMode: Loop
