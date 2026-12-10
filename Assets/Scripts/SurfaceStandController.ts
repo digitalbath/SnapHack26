@@ -1,4 +1,5 @@
 import {Interactable, TargetingVisual} from "InteractionKit.lspkg/Components/Interaction/Interactable/Interactable"
+import {RETRO, RetroButtonVisual, RetroUI} from "./RetroUI"
 import {IK} from "InteractionKit.lspkg/IK"
 import TrackedHand from "InteractionKit.lspkg/Providers/HandInputData/TrackedHand"
 import {PhotoCaptureController} from "./PhotoCaptureController"
@@ -277,6 +278,7 @@ export class SurfaceStandController extends BaseScriptComponent {
   private slotsFullBgMat: Material | null = null
   private slotsFullRimMat: Material | null = null
   private slotsFullText: Text | null = null
+  private slotsFullRetro: RetroButtonVisual | null = null
   private slotsFullRemainingSec: number = 0
   private slotsFullPopElapsed: number = 0
   private slotsFullPos: vec3 = vec3.zero()
@@ -288,6 +290,7 @@ export class SurfaceStandController extends BaseScriptComponent {
   private fightBtnBgMat: Material | null = null
   private fightBtnRimMat: Material | null = null
   private fightBtnText: Text | null = null
+  private fightBtnRetro: RetroButtonVisual | null = null
   private fightBtnCollider: ColliderComponent | null = null
   private fightBtnInteractable: Interactable | null = null
   private fightBtnHovered: boolean = false
@@ -3065,6 +3068,15 @@ export class SurfaceStandController extends BaseScriptComponent {
     const pillW = 24.0
     const pillH = 7.2
 
+    if (RetroUI.instance) {
+      // the shared HUD look, drawn over everything like before
+      this.slotsFullRetro = RetroUI.build(root, pillW, pillH, RETRO.warning, [this.slotsFullMessage || "Slots full"], 129, "SlotsFullHUD", true)
+      this.slotsFullText = this.slotsFullRetro.text
+      if (this.slotsFullText) this.slotsFullText.text = this.slotsFullMessage || "Slots full"
+      this.slotsFullRetro.setPalette(RETRO.warning, 0)
+      return
+    }
+
     // Outer glowing coral-red rim pill
     const rimObj = global.scene.createSceneObject("SlotsFullNoticeRim")
     rimObj.setParent(root)
@@ -3184,6 +3196,10 @@ export class SurfaceStandController extends BaseScriptComponent {
     const popScale = inT < 1.0 ? 0.84 + 0.16 * inT + Math.sin(inT * Math.PI) * 0.08 : 1.0
     rootTr.setLocalScale(new vec3(popScale, popScale, 1.0))
 
+    if (this.slotsFullRetro) {
+      this.slotsFullRetro.setPalette(RETRO.warning, alpha)
+      return
+    }
     if (this.slotsFullBgMat) {
       this.slotsFullBgMat.mainPass.baseColor = new vec4(0.11, 0.04, 0.07, 0.88 * alpha)
     }
@@ -3209,6 +3225,21 @@ export class SurfaceStandController extends BaseScriptComponent {
     btnRoot.enabled = false
     this.fightBtnRoot = btnRoot
 
+    if (RetroUI.instance) {
+      // the shared retro arcade button (same look as FIGHT/REMATCH/BACK and the mode menu)
+      // same size and text size as the floating FIGHT/REMATCH and BACK buttons
+      this.fightBtnRetro = RetroUI.build(
+        btnRoot,
+        RETRO.buttonW,
+        RETRO.buttonH,
+        RETRO.primary,
+        RETRO.buttonLabels.concat([this.fightButtonLabel || "FIGHT"]),
+        17,
+        "FightBtnRetro"
+      )
+      this.fightBtnText = this.fightBtnRetro.text
+      if (this.fightBtnText) this.fightBtnText.text = this.fightButtonLabel || "FIGHT"
+    } else {
     // Glowing CLASH Gold outer rim pill (#FFE082 / #F7B733)
     const rimObj = global.scene.createSceneObject("FightBtnRim")
     rimObj.setParent(btnRoot)
@@ -3257,11 +3288,14 @@ export class SurfaceStandController extends BaseScriptComponent {
       }
     }
     this.fightBtnText = txt
+    }
 
     // Collider + Interactable for hand ray / pinch / poke
     const collider = btnRoot.createComponent("Physics.ColliderComponent") as ColliderComponent
     const boxShape = Shape.createBoxShape()
-    boxShape.size = new vec3(btnW * 1.1, btnH * 1.25, Math.max(10.0, 8.0 * s))
+    const hitW = this.fightBtnRetro ? RETRO.buttonW : btnW
+    const hitH = this.fightBtnRetro ? RETRO.buttonH : btnH
+    boxShape.size = new vec3(hitW * 1.1, hitH * 1.25, Math.max(10.0, 8.0 * s))
     collider.fitVisual = false
     collider.intangible = true
     collider.shape = boxShape
@@ -3365,6 +3399,10 @@ export class SurfaceStandController extends BaseScriptComponent {
     const h = this.fightBtnHoverAlpha
     const rimPulse = 0.78 + Math.sin(this.idleTime * 4.5) * 0.16
 
+    if (this.fightBtnRetro) {
+      this.fightBtnRetro.setPalette(RETRO.primary, a, h)
+      return
+    }
     if (this.fightBtnBgMat) {
       this.fightBtnBgMat.mainPass.baseColor = new vec4(
         0.88 + 0.10 * h,

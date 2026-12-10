@@ -1,0 +1,50 @@
+- !<AssetImportMetadata/a9696137-1c62-48b9-a3a3-f4aeaa985b0a>
+  ImportedAssetIds:
+    TypeScriptAsset: !<reference> aefc3897-0cd0-4a34-9d10-f84ecdcb07ab
+  ImporterName: TypeScriptAssetImporter
+  PrimaryAsset: !<reference> aefc3897-0cd0-4a34-9d10-f84ecdcb07ab
+  PackageType: NotAPackage
+  LegacyPackagePolicy: ~
+  ExtraData:
+    {}
+  AssetDataMap:
+    TypeScriptAsset: !<own> 88e399f3-4313-4e65-94e7-3e53cdad4d86
+  DependentFiles:
+    []
+  ImporterSettings: !<AssetImporterSettings>
+    {}
+  CompressionSettings: !<own> 00000000-0000-0000-0000-000000000000
+- !<TypeScriptAssetData/88e399f3-4313-4e65-94e7-3e53cdad4d86>
+  SvgIcon: ""
+  SetupScript:
+    code: ""
+  Description: ""
+  VersionMajor: 0
+  VersionMinor: 0
+  VersionPatch: 0
+  VersionPrerelease: ""
+  UpdateOrder: 0
+  RunInEditor: false
+  ComponentUid: 209591d5-a28a-4305-99f3-39a9207f10f7
+  ExportUid: 00000000-0000-0000-0000-000000000000
+  PackagePolicy: CanBeUnpacked
+  ScriptInputsHidden:
+    font: false
+    solidMaterial: false
+  ScriptTypesHidden:
+    {}
+  ReadMe: !<reference> 00000000-0000-0000-0000-000000000000
+  DeclarationFile: !<reference> 00000000-0000-0000-0000-000000000000
+  Tags:
+    []
+  Attachments:
+    []
+  DefaultScriptInputs:
+    - font: !<reference.Font> 00000000-0000-0000-0000-000000000000
+      solidMaterial: !<reference.Material> 00000000-0000-0000-0000-000000000000
+  ScriptTypes:
+    -
+      {}
+  InputLines:
+    - '// @input Asset.Font font {"hint":"The font for every button label (Science Gothic)"}'
+    - '// @input Asset.Material solidMaterial {"hint":"Plain unlit colour material (baseColor) to clone for the button panels, e.g. StandUnlitMat"}'
