@@ -32,6 +32,7 @@
     camera: false
     emergeDurationSec: false
     enableOffscreenIndicator: false
+    fightButtonLabel: false
     followDistanceCm: false
     followSpeed: false
     hideSkeleton: false
@@ -46,6 +47,8 @@
     sideOffsetCm: false
     slotDeleteAudio: false
     slotFillAudio: false
+    slotsFullMessage: false
+    slotsFullNoticeDurationSec: false
     standEmergeAudio: false
     standScale: false
     surfaceConfirmHoldSec: false
@@ -80,6 +83,9 @@
       indicatorEdgeMargin: 0.800000
       indicatorDepthCm: !<float> 85.000000
       indicatorSizeCm: 3.600000
+      slotsFullMessage: Slots full
+      slotsFullNoticeDurationSec: 1.900000
+      fightButtonLabel: FIGHT
   ScriptTypes:
     -
       {}
@@ -105,3 +111,6 @@
     - '// @input float indicatorEdgeMargin = 0.8 {"hint":"How close to the FOV edge the indicator sits (0.5 - 0.92; 0.80 stays safely inside Spectacles rounded corners)"}'
     - '// @input float indicatorDepthCm = 85 {"hint":"Distance in cm in front of the camera where the FOV edge indicator is rendered"}'
     - '// @input float indicatorSizeCm = 3.6 {"hint":"Diameter in cm of the FOV edge indicator circle"}'
+    - '// @input string slotsFullMessage = "Slots full" {"hint":"Short message shown in front of the user if they try to take a screenshot when all slots are full"}'
+    - "// @input float slotsFullNoticeDurationSec = 1.9 {\"hint\":\"How many seconds to display the 'Slots full' notice in front of the user\"}"
+    - '// @input string fightButtonLabel = "FIGHT" {"hint":"Label displayed on the Fight button when all slots are ready"}'

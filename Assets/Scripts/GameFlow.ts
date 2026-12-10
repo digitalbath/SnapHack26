@@ -100,7 +100,7 @@ export class GameFlow extends BaseScriptComponent {
     }
     // the Fight button sits just in front of the platform, on your side (stand +z faces you), tilted back
     this.fight.attachButton(root, new vec3(0, 6, this.buttonFrontCm), quat.angleAxis(-0.45, vec3.right()))
-    this.say("Frame 3 objects to build your fighter")
+    this.say("")
     if (this.testScans > 0 && this.testCapture) this.testScan(this.testScans)
   }
 
@@ -153,7 +153,10 @@ export class GameFlow extends BaseScriptComponent {
       this.ready[i] = true
     } catch (e) {
       print(`[GameFlow] slot ${i + 1}: mesh failed: ${e}`)
-      if (my === this.ticket[i]) this.say("That one didn't work - delete it and try again")
+      if (my === this.ticket[i]) {
+        this.stand.setSlotError(i)
+        this.say("That one didn't work - delete it and try again")
+      }
     } finally {
       this.busy--
       this.updateButton()
@@ -183,7 +186,8 @@ export class GameFlow extends BaseScriptComponent {
     }
     if (all) this.say("")
     else if (this.busy > 0) this.say(`Making a mesh... (${n}/${this.slotCount})`)
-    else if (this.mounted) this.say(`Frame ${this.slotCount - n} more object${this.slotCount - n == 1 ? "" : "s"}`)
+    else if (this.mounted && n > 0) this.say(`Frame ${this.slotCount - n} more object${this.slotCount - n == 1 ? "" : "s"}`)
+    else this.say("")
   }
 
   /** From the fight back to building: the stand grows back and the creature walks onto it again */

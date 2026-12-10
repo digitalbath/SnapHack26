@@ -918,6 +918,9 @@
     indicatorEdgeMargin: true
     indicatorDepthCm: true
     indicatorSizeCm: true
+    slotsFullMessage: true
+    slotsFullNoticeDurationSec: true
+    fightButtonLabel: true
   ScriptTypesDefault:
     {}
   ScriptInputs:
@@ -943,6 +946,9 @@
       indicatorEdgeMargin: 0.800000
       indicatorDepthCm: !<float> 85.000000
       indicatorSizeCm: 3.600000
+      slotsFullMessage: Slots full
+      slotsFullNoticeDurationSec: 1.900000
+      fightButtonLabel: FIGHT
   ScriptTypes:
     "":
       {}

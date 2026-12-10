@@ -91,3 +91,11 @@ The Preview Panel shows live runtime transforms; the Scene Panel shows authored 
 Verify assumptions early — a quick prototype can save hours of debugging a plan built on wrong foundations. Build incrementally: confirm each layer renders before adding the next.
 
 <!-- END Lens Studio managed AGENTS block -->
+
+## Git Workflow (Arman)
+
+- **Working branch:** Always work on `arman-combined` (tracks `origin/arman-combined`).
+- **Pulling updates:** Pull/merge upstream updates from `origin/combined` into `arman-combined` (`git pull origin combined`), never push directly to `combined` unless explicitly asked.
+- **Pushing changes:** Commit and push work to `origin/arman-combined` (`git push`).
+- **Scene/meta handling:** Before pulling/merging, stash any unstaged Lens Studio metadata edits if needed, and after merging check that Lens Studio did not revert incoming `.meta` files from `origin/combined`.
+

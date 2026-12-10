@@ -204,6 +204,7 @@ export class PhotoCaptureController extends BaseScriptComponent {
   private generateListeners: GenerateCallback[] = []
   private captureBlockedChecker: (() => boolean) | null = null
   private captureBlockedNotifier: (() => void) | null = null
+  private tutorialCaptureInterceptor: (() => boolean) | null = null
 
   onAwake(): void {
     this.createEvent("OnStartEvent").bind(() => this.onStart())
@@ -524,6 +525,14 @@ export class PhotoCaptureController extends BaseScriptComponent {
     this.captureBlockedNotifier = onBlocked || null
   }
 
+  /**
+   * Optional interceptor for a practice/tutorial capture. When it returns true,
+   * shutter audio plays and the capture is consumed without spawning an orb or filling a slot.
+   */
+  public setTutorialCaptureInterceptor(interceptor: (() => boolean) | null): void {
+    this.tutorialCaptureInterceptor = interceptor
+  }
+
   public isCaptureBlocked(): boolean {
     return this.captureBlockedChecker ? this.captureBlockedChecker() : false
   }
@@ -560,6 +569,14 @@ export class PhotoCaptureController extends BaseScriptComponent {
       return false
     }
     this.lastCaptureTime = now
+
+    if (this.tutorialCaptureInterceptor && this.tutorialCaptureInterceptor()) {
+      if (this.shutterAudio) {
+        this.shutterAudio.play(1)
+      }
+      print("[PhotoCaptureController] Tutorial practice screenshot consumed (not sent to slots)")
+      return true
+    }
 
     const effectiveCrop = cropRect ? cropRect : Rect.create(-1, 1, -1, 1)
     const shape: CaptureShape = placement && placement.shape ? placement.shape : "rect"

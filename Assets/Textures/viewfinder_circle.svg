@@ -9,25 +9,20 @@
     </filter>
   </defs>
 
-  <!-- Subtle translucent circular fill + solid guide ring -->
-  <circle cx="256" cy="256" r="214" fill="#38BDF8" fill-opacity="0.08" stroke="#7DD3FC" stroke-opacity="0.65" stroke-width="5"/>
+  <!-- Subtle translucent golden circular fill + solid guide ring (CLASH Gold) -->
+  <circle cx="256" cy="256" r="214" fill="#F7B733" fill-opacity="0.09" stroke="#FFD66B" stroke-opacity="0.72" stroke-width="5"/>
 
   <!-- Glowing circular arc brackets (2 symmetric arcs aligned with left & right pinches) -->
-  <g fill="none" stroke="#38BDF8" stroke-width="14" stroke-linecap="round" filter="url(#glow)">
+  <g fill="none" stroke="#F7B733" stroke-width="14" stroke-linecap="round" filter="url(#glow)">
     <!-- Right arc (right pinch) -->
     <path d="M 460 190 A 214 214 0 0 1 460 322"/>
     <!-- Left arc (left pinch) -->
     <path d="M 52 322 A 214 214 0 0 1 52 190"/>
   </g>
 
-  <!-- Crisp white inner highlights on the 2 arcs -->
-  <g fill="none" stroke="#E0F2FE" stroke-width="5" stroke-linecap="round">
+  <!-- Crisp bright-gold inner highlights on the 2 arcs -->
+  <g fill="none" stroke="#FFF1B8" stroke-width="5" stroke-linecap="round">
     <path d="M 461 194 A 214 214 0 0 1 461 318"/>
     <path d="M 51 318 A 214 214 0 0 1 51 194"/>
-  </g>
-
-  <!-- Center Ring (empty inside) -->
-  <g transform="translate(256, 256)" fill="none" filter="url(#glow)">
-    <circle cx="0" cy="0" r="44" stroke="#7DD3FC" stroke-width="6"/>
   </g>
 </svg>

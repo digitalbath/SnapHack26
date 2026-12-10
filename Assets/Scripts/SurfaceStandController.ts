@@ -39,6 +39,14 @@ interface SlotVisual {
   /** The generated 3D model shown in the slot once it arrives (replaces the photo) */
   modelObj?: SceneObject | null
   modelAnim?: number
+  /** 12-segment CLASH Gold loading ring around the horizontal slot disc */
+  loaderRoot: SceneObject
+  loaderSegMats: Array<Material | null>
+  isLoading: boolean
+  loadingElapsed: number
+  loadingProgress: number
+  loadingDoneElapsed: number
+  loadingFailed: boolean
 }
 
 @component
@@ -196,6 +204,8 @@ export class SurfaceStandController extends BaseScriptComponent {
   public onSlotCleared: ((index: number) => void)[] = []
   /** Called when the stand has been placed on a surface and is up */
   public onStandReady: (() => void)[] = []
+  /** Called when the stand is reset back to FindSurface */
+  public onStandReset: (() => void)[] = []
   private dismissT = 0
   private dismissDone: (() => void) | null = null
   private fightReadyOverride: boolean | null = null
@@ -209,7 +219,9 @@ export class SurfaceStandController extends BaseScriptComponent {
   private hexPrismMesh: RenderMesh | null = null
   private pointerArrowMesh: RenderMesh | null = null
   private xyQuadMesh: RenderMesh | null = null
+  private loaderSegMesh: RenderMesh | null = null
   private readonly slotDiscSegments: number = 48
+  private readonly slotLoaderSegmentCount: number = 12
   private lastSlotDeleteTime: number = -10
 
   // Off-screen FOV edge indicator
@@ -378,7 +390,12 @@ export class SurfaceStandController extends BaseScriptComponent {
 
   public getSlotWorldPosition(index: number): vec3 {
     if (index >= 0 && index < this.slots.length) {
-      return this.slots[index].root.getTransform().getWorldPosition()
+      // Target the vertical photo hover position directly above the horizontal slot disc
+      const hexDepth = 2.6 * this.standScale
+      return this.slots[index].root
+        .getTransform()
+        .getWorldTransform()
+        .multiplyPoint(new vec3(0, hexDepth * 0.5 + 10.0 * this.standScale, 0))
     }
     return this.getSkeletonChestWorldPosition()
   }
@@ -399,6 +416,14 @@ export class SurfaceStandController extends BaseScriptComponent {
     slot.fillAnimElapsed = 0
     slot.hovered = false
     slot.hoverAlpha = 0
+    slot.isLoading = true
+    slot.loadingElapsed = 0
+    slot.loadingProgress = 0
+    slot.loadingDoneElapsed = 99
+    slot.loadingFailed = false
+    if (slot.loaderRoot) {
+      slot.loaderRoot.enabled = true
+    }
 
     slot.emptyCubeObj.enabled = false
 
@@ -472,19 +497,33 @@ export class SurfaceStandController extends BaseScriptComponent {
     const v = holder.createComponent("Component.RenderMeshVisual") as RenderMeshVisual
     v.mesh = mesh
     v.mainMaterial = material
-    // centre the mesh on the slot and fit it inside the slot frame
+    // centre the mesh on the horizontal slot disc and fit it cleanly on top of the platform
+    const hexDepth = 2.6 * this.standScale
     const ext = mesh.aabbMax.sub(mesh.aabbMin)
     const ctr = mesh.aabbMin.add(mesh.aabbMax).uniformScale(0.5)
     const k = (15.0 * this.standScale) / Math.max(ext.x, ext.y, ext.z, 1e-4)
     holder.getTransform().setLocalScale(vec3.one().uniformScale(k))
     holder.getTransform().setLocalPosition(ctr.uniformScale(-k))
-    o.getTransform().setLocalPosition(new vec3(0, 0, 2.6 * this.standScale + ext.z * k * 0.5))
+    o.getTransform().setLocalPosition(new vec3(0, hexDepth * 0.5 + 1.4 * this.standScale + ext.y * k * 0.5, 0))
     o.getTransform().setLocalScale(vec3.zero())
     slot.modelObj = o
     slot.modelAnim = 0
+    slot.isLoading = false
+    slot.loadingProgress = 1.0
+    slot.loadingDoneElapsed = 0
+    slot.loadingFailed = false
     slot.photoDiscObj.enabled = false
     slot.filledOrbObj.enabled = false
     if (this.slotFillAudio) this.slotFillAudio.play(1)
+  }
+
+  /** Mark a filled slot as failed (e.g. 3D generation error) so its 12-segment ring warns in red */
+  public setSlotError(index: number): void {
+    if (index < 0 || index >= this.slots.length) return
+    const slot = this.slots[index]
+    if (!slot.filled) return
+    slot.isLoading = false
+    slot.loadingFailed = true
   }
 
   private removeSlotModel(slot: SlotVisual): void {
@@ -505,6 +544,14 @@ export class SurfaceStandController extends BaseScriptComponent {
     slot.hovered = false
     slot.hoverAlpha = 0
     slot.fillAnimElapsed = 0
+    slot.isLoading = false
+    slot.loadingElapsed = 0
+    slot.loadingProgress = 0
+    slot.loadingDoneElapsed = 99
+    slot.loadingFailed = false
+    if (slot.loaderRoot) {
+      slot.loaderRoot.enabled = false
+    }
 
     slot.emptyCubeObj.enabled = true
     slot.filledOrbObj.enabled = false
@@ -550,6 +597,14 @@ export class SurfaceStandController extends BaseScriptComponent {
       slot.hovered = false
       slot.hoverAlpha = 0
       slot.fillAnimElapsed = 0
+      slot.isLoading = false
+      slot.loadingElapsed = 0
+      slot.loadingProgress = 0
+      slot.loadingDoneElapsed = 99
+      slot.loadingFailed = false
+      if (slot.loaderRoot) {
+        slot.loaderRoot.enabled = false
+      }
       slot.emptyCubeObj.enabled = true
       slot.filledOrbObj.enabled = false
       slot.photoDiscObj.enabled = false
@@ -577,6 +632,7 @@ export class SurfaceStandController extends BaseScriptComponent {
     this.activeFlightTargetSlotIdx = null
     this.hideOrbGuideLine()
     this.resetSlots()
+    for (const cb of this.onStandReset) cb()
     this.enterFindSurfacePhase()
   }
 
@@ -621,7 +677,8 @@ export class SurfaceStandController extends BaseScriptComponent {
       this.finderRoot.enabled = true
     }
     if (this.finderCircleObj) {
-      this.finderCircleObj.getTransform().setLocalScale(new vec3(44.0, 1.0, 44.0))
+      const baseDiam = 56.0 * this.standScale
+      this.finderCircleObj.getTransform().setLocalScale(new vec3(baseDiam, 1.0, baseDiam))
     }
     this.hideLookDownCue(true)
     if (this.standRoot) {
@@ -909,10 +966,10 @@ export class SurfaceStandController extends BaseScriptComponent {
       }
     }
 
-    // Gentle pulse and subtle opacity feedback on the single circle
+    // Gentle pulse and subtle opacity feedback on the surface finder hexagon
     const pulse = 1.0 + Math.sin(this.idleTime * 3.0) * 0.03
     if (this.finderCircleObj) {
-      const diameter = 44.0 * pulse
+      const diameter = 56.0 * this.standScale * pulse
       this.finderCircleObj.getTransform().setLocalScale(new vec3(diameter, 1.0, diameter))
     }
     if (this.finderCircleMat) {
@@ -1027,11 +1084,10 @@ export class SurfaceStandController extends BaseScriptComponent {
       tr.setLocalScale(new vec3(sXZ, sY, sXZ))
     }
 
-    // Keep the "find a flat surface" circle glowing as an open portal under the emerging pedestal,
+    // Keep the "find a flat surface" hexagon glowing as an open portal under the emerging pedestal,
     // then fade it out smoothly once the pedestal has fully emerged (t > 0.72)
     if (this.finderCircleObj) {
-      const targetDiscDiam = 44.0 * this.standScale
-      const discDiam = 44.0 + (targetDiscDiam - 44.0) * baseEase
+      const discDiam = 56.0 * this.standScale
       this.finderCircleObj.getTransform().setLocalScale(new vec3(discDiam, 1.0, discDiam))
     }
     if (this.finderCircleMat) {
@@ -1101,7 +1157,7 @@ export class SurfaceStandController extends BaseScriptComponent {
         const breathe = 1.0 + Math.sin(this.idleTime * 3.2 + i) * 0.03
 
         if (slot.modelObj) {
-          // pop in, then turn slowly
+          // pop in, then turn slowly on top of the horizontal platform
           slot.modelAnim = (slot.modelAnim || 0) + dt
           const pt = Math.min(1.0, slot.modelAnim / 0.4)
           const pop = pt < 1.0 ? Math.sin(pt * Math.PI * 0.5) * (1.0 + Math.sin(pt * Math.PI) * 0.25) : 1.0
@@ -1109,11 +1165,65 @@ export class SurfaceStandController extends BaseScriptComponent {
           mt.setLocalScale(vec3.one().uniformScale(Math.max(0.0001, pop * breathe)))
           mt.setLocalRotation(quat.angleAxis(this.idleTime * 0.9 + i * 2.1, vec3.up()))
         } else if (slot.hasPhotoTexture) {
-          const photoDiam = 17.6 * this.standScale * overshoot * breathe
+          const photoDiam = 15.6 * this.standScale * overshoot * breathe
           slot.photoDiscObj.getTransform().setLocalScale(new vec3(photoDiam, photoDiam, 1.0))
         } else {
           const orbSize = 11.2 * this.standScale * overshoot * breathe
           slot.filledOrbObj.getTransform().setLocalScale(new vec3(orbSize, orbSize, orbSize))
+        }
+
+        // Update 12-segment CLASH Gold loading ring around the horizontal slot disc
+        if (slot.loaderRoot && slot.loaderRoot.enabled) {
+          const segCount = slot.loaderSegMats.length
+          if (slot.loadingFailed) {
+            const errPulse = 0.52 + 0.36 * Math.sin(this.idleTime * 6.0)
+            for (let k = 0; k < segCount; k++) {
+              const sm = slot.loaderSegMats[k]
+              if (sm) {
+                sm.mainPass.baseColor = new vec4(1.0, 0.30, 0.26, errPulse)
+              }
+            }
+          } else if (slot.isLoading) {
+            slot.loadingElapsed += dt
+            // Fast climb to ~50% in the first 2.2s, then slow asymptotic crawl toward 92% until GLB arrives
+            if (slot.loadingElapsed <= 2.2) {
+              const u = slot.loadingElapsed / 2.2
+              slot.loadingProgress = 0.5 * (1.0 - (1.0 - u) * (1.0 - u))
+            } else {
+              slot.loadingProgress = 0.5 + 0.42 * (1.0 - Math.exp(-(slot.loadingElapsed - 2.2) / 14.0))
+            }
+            const litFloat = slot.loadingProgress * segCount
+            const fullSegs = Math.floor(litFloat)
+            const activePulse = 0.55 + 0.45 * Math.sin(this.idleTime * 7.5)
+            for (let k = 0; k < segCount; k++) {
+              const sm = slot.loaderSegMats[k]
+              if (!sm) continue
+              if (k < fullSegs) {
+                // Completed segment: solid CLASH Gold (#F7B733)
+                sm.mainPass.baseColor = new vec4(0.97, 0.72, 0.20, 0.95)
+              } else if (k === fullSegs) {
+                // Active leading segment: pulsing Highlight Gold (#FFE082)
+                sm.mainPass.baseColor = new vec4(1.0, 0.88, 0.51, activePulse)
+              } else {
+                // Remaining track segment: subtle REALITY Blue
+                sm.mainPass.baseColor = new vec4(0.22, 0.74, 0.97, 0.24)
+              }
+            }
+          } else {
+            // 3D model ready: bright CLASH Gold completion flash, then settle into steady golden ready rim
+            slot.loadingDoneElapsed += dt
+            const flashT = Math.max(0.0, 1.0 - slot.loadingDoneElapsed / 0.65)
+            const r = 0.97 + 0.03 * flashT
+            const g = 0.72 + 0.22 * flashT
+            const b = 0.20 + 0.45 * flashT
+            const a = 0.58 + 0.42 * flashT
+            for (let k = 0; k < segCount; k++) {
+              const sm = slot.loaderSegMats[k]
+              if (sm) {
+                sm.mainPass.baseColor = new vec4(r, g, b, a)
+              }
+            }
+          }
         }
 
         // Smooth hover feedback & delete icon pop-in when aiming hand at a filled slot
@@ -1146,7 +1256,8 @@ export class SurfaceStandController extends BaseScriptComponent {
         }
 
         if (slot.hasPhotoTexture && slot.photoDiscMat) {
-          const tint = 1.0 - 0.32 * slot.hoverAlpha
+          const loadPulse = slot.isLoading ? 0.84 + 0.10 * Math.sin(this.idleTime * 4.2 + i) : 1.0
+          const tint = loadPulse * (1.0 - 0.32 * slot.hoverAlpha)
           slot.photoDiscMat.mainPass.baseColor = new vec4(tint, tint, tint, 1.0)
         }
       }
@@ -1518,13 +1629,14 @@ export class SurfaceStandController extends BaseScriptComponent {
     root.setParent(this.getSceneObject())
     this.finderRoot = root
 
-    // Simple single flat circle on the detected surface
+    // Flat hexagon matching the hexagonal platform base shape and footprint
+    const baseDiam = 56.0 * this.standScale
     const circleObj = global.scene.createSceneObject("FlatSurfaceCircle")
     circleObj.setParent(root)
     circleObj.getTransform().setLocalPosition(new vec3(0, 0.3, 0))
-    circleObj.getTransform().setLocalScale(new vec3(44.0, 1.0, 44.0))
+    circleObj.getTransform().setLocalScale(new vec3(baseDiam, 1.0, baseDiam))
     const circleVisual = circleObj.createComponent("Component.RenderMeshVisual") as RenderMeshVisual
-    circleVisual.mesh = this.flatDiscMesh!
+    circleVisual.mesh = this.createFlatDiscMesh(6)
     this.finderCircleMat = this.cloneUnlitMaterial(new vec4(0.96, 0.96, 0.94, 0.68))
     if (this.finderCircleMat) {
       circleVisual.mainMaterial = this.finderCircleMat
@@ -1653,44 +1765,51 @@ export class SurfaceStandController extends BaseScriptComponent {
     root.setParent(this.getSceneObject())
     root.enabled = false
     this.standRoot = root
-
-    // Ground portal ring that stays flush on y = groundY
-    const portalObj = global.scene.createSceneObject("StandPortalRing")
-    portalObj.setParent(root)
-    portalObj.getTransform().setLocalPosition(new vec3(0, 0.4, 0))
-    portalObj.getTransform().setLocalScale(new vec3(62.0 * this.standScale, 1.0, 62.0 * this.standScale))
-    const portalVisual = portalObj.createComponent("Component.RenderMeshVisual") as RenderMeshVisual
-    portalVisual.mesh = this.flatRingMesh!
-    this.portalRingMat = this.cloneUnlitMaterial(new vec4(0.45, 0.88, 1.0, 0.55))
-    if (this.portalRingMat) {
-      portalVisual.mainMaterial = this.portalRingMat
-    }
-    this.portalRingObj = portalObj
+    this.portalRingObj = null
+    this.portalRingMat = null
 
     // Content container that rises smoothly out of the floor during Emerging
     const contentRoot = global.scene.createSceneObject("StandContentRoot")
     contentRoot.setParent(root)
     this.standContentRoot = contentRoot
 
-    // Circular pedestal base (sits at y = 0..4 cm)
+    // Hexagonal pedestal base (Hex Pad, sits at y = 0..4 cm)
     const pedestalMat = this.clonePbrMaterial(new vec4(0.18, 0.24, 0.34, 1.0), 0.35, 0.45)
-    const pedestalRimMat = this.cloneUnlitMaterial(new vec4(0.42, 0.85, 1.0, 0.75))
+    const pedestalRimMat = this.cloneUnlitMaterial(new vec4(0.42, 0.85, 1.0, 0.82))
+    const pedestalInnerWellMat = this.cloneUnlitMaterial(new vec4(0.06, 0.11, 0.20, 0.95))
+    const pedestalInnerTrimMat = this.cloneUnlitMaterial(new vec4(0.42, 0.85, 1.0, 0.42))
 
     this.createMeshPart(
       contentRoot,
       "StandPedestalBase",
-      this.unitCylinderMesh!,
+      this.createFlatHexCylinderMesh(6),
       pedestalMat,
       new vec3(0, 2.0 * this.standScale, 0),
-      new vec3(44.0 * this.standScale, 4.0 * this.standScale, 44.0 * this.standScale)
+      new vec3(56.0 * this.standScale, 4.0 * this.standScale, 56.0 * this.standScale)
+    )
+    this.createMeshPart(
+      contentRoot,
+      "StandPedestalInnerHex",
+      this.createFlatDiscMesh(6),
+      pedestalInnerWellMat,
+      new vec3(0, 4.08 * this.standScale, 0),
+      new vec3(41.5 * this.standScale, 1.0, 41.5 * this.standScale)
+    )
+    this.createMeshPart(
+      contentRoot,
+      "StandPedestalInnerTrim",
+      this.createFlatRingMesh(6, 0.95, 1.0),
+      pedestalInnerTrimMat,
+      new vec3(0, 4.14 * this.standScale, 0),
+      new vec3(42.0 * this.standScale, 1.0, 42.0 * this.standScale)
     )
     this.createMeshPart(
       contentRoot,
       "StandPedestalTopRing",
-      this.flatRingMesh!,
+      this.createFlatRingMesh(6, 0.90, 1.0),
       pedestalRimMat,
       new vec3(0, 4.2 * this.standScale, 0),
-      new vec3(42.0 * this.standScale, 1.0, 42.0 * this.standScale)
+      new vec3(54.2 * this.standScale, 1.0, 54.2 * this.standScale)
     )
 
     // Human Skeleton Rig (or just an empty anchor when a creature rig stands here instead)
@@ -1820,16 +1939,20 @@ export class SurfaceStandController extends BaseScriptComponent {
     const slotY = 92.0 * this.standScale
     const hexDiameter = 22.0 * this.standScale
     const hexDepth = 2.6 * this.standScale
-    const emptyWellDiameter = 14.2 * this.standScale
+    const emptyWellDiameter = 17.2 * this.standScale
+    const loaderDiameter = 21.8 * this.standScale
+    const horizontalRot = quat.fromEulerAngles(-Math.PI * 0.5, 0, 0)
+    const verticalPhotoCenterY = hexDepth * 0.5 + 10.0 * this.standScale
 
     for (let i = 0; i < 3; i++) {
       const slotRoot = global.scene.createSceneObject("EmptySlot_" + i)
       slotRoot.setParent(parent)
       slotRoot.getTransform().setLocalPosition(new vec3(slotXs[i], slotY, 0))
 
-      // Solid circular backing medallion (remains solid underneath filled items of any shape)
+      // Strictly horizontal circular backing platform (XZ plane)
       const hexObj = global.scene.createSceneObject("SlotHexFrame_" + i)
       hexObj.setParent(slotRoot)
+      hexObj.getTransform().setLocalRotation(horizontalRot)
       hexObj.getTransform().setLocalScale(new vec3(hexDiameter, hexDiameter, hexDepth))
       const hexVisual = hexObj.createComponent("Component.RenderMeshVisual") as RenderMeshVisual
       hexVisual.mesh = this.hexPrismMesh!
@@ -1838,10 +1961,11 @@ export class SurfaceStandController extends BaseScriptComponent {
         hexVisual.mainMaterial = hexMat
       }
 
-      // Dark recessed circular empty socket (hidden automatically once an item is placed in the slot)
+      // Dark recessed horizontal circular empty socket on top of the platform
       const cubeObj = global.scene.createSceneObject("SlotEmptyWell_" + i)
       cubeObj.setParent(slotRoot)
-      cubeObj.getTransform().setLocalPosition(new vec3(0, 0, hexDepth * 0.54))
+      cubeObj.getTransform().setLocalPosition(new vec3(0, hexDepth * 0.54, 0))
+      cubeObj.getTransform().setLocalRotation(horizontalRot)
       cubeObj.getTransform().setLocalScale(new vec3(emptyWellDiameter, emptyWellDiameter, 1.0))
       const cubeVisual = cubeObj.createComponent("Component.RenderMeshVisual") as RenderMeshVisual
       cubeVisual.mesh = this.createXYCircleDiscBuilder(this.slotDiscSegments).getMesh()
@@ -1851,10 +1975,33 @@ export class SurfaceStandController extends BaseScriptComponent {
         cubeVisual.mainMaterial = cubeMat
       }
 
+      // 12-segment CLASH Gold loading ring lying horizontally around the outer edge of the disc
+      const loaderRoot = global.scene.createSceneObject("SlotLoaderRing_" + i)
+      loaderRoot.setParent(slotRoot)
+      loaderRoot.getTransform().setLocalPosition(new vec3(0, hexDepth * 0.56, 0))
+      loaderRoot.getTransform().setLocalScale(new vec3(loaderDiameter, 1.0, loaderDiameter))
+      loaderRoot.enabled = false
+      const loaderSegMats: Array<Material | null> = []
+      const segStep = (Math.PI * 2.0) / this.slotLoaderSegmentCount
+      for (let k = 0; k < this.slotLoaderSegmentCount; k++) {
+        const segObj = global.scene.createSceneObject("SlotLoaderSeg_" + i + "_" + k)
+        segObj.setParent(loaderRoot)
+        // Start at the front-center (+Z) and fill clockwise when viewed from above
+        segObj.getTransform().setLocalRotation(quat.fromEulerAngles(0, Math.PI * 0.5 - k * segStep, 0))
+        const segVisual = segObj.createComponent("Component.RenderMeshVisual") as RenderMeshVisual
+        segVisual.mesh = this.loaderSegMesh!
+        segVisual.setRenderOrder(14)
+        const segMat = this.cloneUnlitMaterial(new vec4(0.22, 0.74, 0.97, 0.24))
+        if (segMat) {
+          segVisual.mainMaterial = segMat
+        }
+        loaderSegMats.push(segMat)
+      }
+
       // Glowing filled orb core (fallback when no screenshot texture is present)
       const orbObj = global.scene.createSceneObject("SlotFilledOrb_" + i)
       orbObj.setParent(slotRoot)
-      orbObj.getTransform().setLocalPosition(new vec3(0, 0, hexDepth * 0.9))
+      orbObj.getTransform().setLocalPosition(new vec3(0, hexDepth * 0.5 + 7.5 * this.standScale, 0))
       orbObj.getTransform().setLocalScale(new vec3(11.2 * this.standScale, 11.2 * this.standScale, 11.2 * this.standScale))
       orbObj.enabled = false
       const orbVisual = orbObj.createComponent("Component.RenderMeshVisual") as RenderMeshVisual
@@ -1864,11 +2011,11 @@ export class SurfaceStandController extends BaseScriptComponent {
         orbVisual.mainMaterial = orbMat
       }
 
-      // Circular screenshot disc facing +Z inside the circular slot frame
+      // Vertical circular screenshot disc hovering above the horizontal platform (facing +Z toward player)
       const photoObj = global.scene.createSceneObject("SlotPhotoDisc_" + i)
       photoObj.setParent(slotRoot)
-      photoObj.getTransform().setLocalPosition(new vec3(0, 0, hexDepth * 0.78))
-      photoObj.getTransform().setLocalScale(new vec3(17.6 * this.standScale, 17.6 * this.standScale, 1.0))
+      photoObj.getTransform().setLocalPosition(new vec3(0, verticalPhotoCenterY, 0))
+      photoObj.getTransform().setLocalScale(new vec3(15.6 * this.standScale, 15.6 * this.standScale, 1.0))
       photoObj.enabled = false
       const photoDiscBuilder = this.createXYCircleDiscBuilder(this.slotDiscSegments)
       const photoVisual = photoObj.createComponent("Component.RenderMeshVisual") as RenderMeshVisual
@@ -1888,10 +2035,10 @@ export class SurfaceStandController extends BaseScriptComponent {
         photoVisual.mainMaterial = photoMat
       }
 
-      // Delete icon shown when aiming hand at a filled slot to pinch-delete
+      // Delete icon shown vertically in front of the photo/model when aiming hand at a filled slot
       const delObj = global.scene.createSceneObject("SlotDeleteIcon_" + i)
       delObj.setParent(slotRoot)
-      delObj.getTransform().setLocalPosition(new vec3(0, 0, hexDepth * 1.45))
+      delObj.getTransform().setLocalPosition(new vec3(0, verticalPhotoCenterY, 4.5 * this.standScale))
       delObj.getTransform().setLocalScale(new vec3(9.4 * this.standScale, 9.4 * this.standScale, 1.0))
       delObj.enabled = false
       const delVisual = delObj.createComponent("Component.RenderMeshVisual") as RenderMeshVisual
@@ -1934,7 +2081,14 @@ export class SurfaceStandController extends BaseScriptComponent {
         hasPhotoTexture: false,
         hovered: false,
         hoverAlpha: 0,
-        fillAnimElapsed: 0
+        fillAnimElapsed: 0,
+        loaderRoot: loaderRoot,
+        loaderSegMats: loaderSegMats,
+        isLoading: false,
+        loadingElapsed: 0,
+        loadingProgress: 0,
+        loadingDoneElapsed: 99,
+        loadingFailed: false
       })
     }
   }
@@ -1949,7 +2103,8 @@ export class SurfaceStandController extends BaseScriptComponent {
 
     const slotCollider = slot.root.createComponent("Physics.ColliderComponent") as ColliderComponent
     const boxShape = Shape.createBoxShape()
-    boxShape.size = new vec3(hexDiameter * 1.15, hexDiameter * 1.15, Math.max(8.0, hexDepth * 4.0))
+    // Generous volume covering both the horizontal disc and the vertical photo/3D model hovering above it
+    boxShape.size = new vec3(hexDiameter * 1.15, hexDiameter * 1.45, hexDiameter * 1.15)
     slotCollider.fitVisual = false
     slotCollider.intangible = true
     slotCollider.shape = boxShape
@@ -2074,12 +2229,15 @@ export class SurfaceStandController extends BaseScriptComponent {
     this.unitBoxMesh = this.createUnitBoxMesh()
     this.unitSphereMesh = this.createUnitSphereMesh(18, 12)
     this.unitCylinderMesh = this.createUnitCylinderMesh(14)
-    this.flatDiscMesh = this.createFlatDiscMesh(48)
-    this.flatRingMesh = this.createFlatRingMesh(48, 0.84, 1.0)
+    this.flatDiscMesh = this.createFlatDiscMesh(64)
+    this.flatRingMesh = this.createFlatRingMesh(64, 0.84, 1.0)
     this.hexPrismMesh = this.createHexPrismMesh()
     this.pointerArrowMesh = this.createPointerArrowMesh()
     this.downChevronMesh = this.createDownChevronMesh()
     this.xyQuadMesh = this.createCenteredXYQuadMesh()
+    const segSpan = (Math.PI * 2.0) / this.slotLoaderSegmentCount - 0.14
+    // Match the exact rim band of the empty slot (17.2 / 21.8 ≈ 0.789)
+    this.loaderSegMesh = this.createFlatArcSegmentMesh(6, 17.2 / 21.8, 1.0, -segSpan * 0.5, segSpan * 0.5)
   }
 
   private createCenteredXYQuadMesh(): RenderMesh {
@@ -2294,6 +2452,72 @@ export class SurfaceStandController extends BaseScriptComponent {
     return builder.getMesh()
   }
 
+  /**
+   * Flat-shaded vertical N-gon prism (e.g. 6-sided Hex Pad) with crisp faceted side walls.
+   */
+  private createFlatHexCylinderMesh(sides: number): RenderMesh {
+    const builder = new MeshBuilder([
+      {name: "position", components: 3},
+      {name: "normal", components: 3},
+      {name: "texture0", components: 2}
+    ])
+    builder.topology = MeshTopology.Triangles
+    builder.indexType = MeshIndexType.UInt16
+
+    const verts: number[] = []
+    const indices: number[] = []
+    const r = 0.5
+    const h = 0.5
+
+    // Faceted side walls
+    for (let i = 0; i < sides; i++) {
+      const a0 = (i / sides) * Math.PI * 2.0
+      const a1 = ((i + 1) / sides) * Math.PI * 2.0
+      const am = (a0 + a1) * 0.5
+      const nx = Math.cos(am)
+      const nz = Math.sin(am)
+      const x0 = Math.cos(a0) * r
+      const z0 = Math.sin(a0) * r
+      const x1 = Math.cos(a1) * r
+      const z1 = Math.sin(a1) * r
+      const b = verts.length / 8
+      verts.push(x0, -h, z0, nx, 0, nz, 0, 0)
+      verts.push(x0, h, z0, nx, 0, nz, 0, 1)
+      verts.push(x1, -h, z1, nx, 0, nz, 1, 0)
+      verts.push(x1, h, z1, nx, 0, nz, 1, 1)
+      indices.push(b, b + 1, b + 2, b + 2, b + 1, b + 3)
+    }
+
+    // Top cap
+    const topCenterIdx = verts.length / 8
+    verts.push(0, h, 0, 0, 1, 0, 0.5, 0.5)
+    for (let i = 0; i < sides; i++) {
+      const a = (i / sides) * Math.PI * 2.0
+      verts.push(Math.cos(a) * r, h, Math.sin(a) * r, 0, 1, 0, 0.5 + 0.5 * Math.cos(a), 0.5 + 0.5 * Math.sin(a))
+    }
+    for (let i = 0; i < sides; i++) {
+      const next = (i + 1) % sides
+      indices.push(topCenterIdx, topCenterIdx + 1 + next, topCenterIdx + 1 + i)
+    }
+
+    // Bottom cap
+    const botCenterIdx = verts.length / 8
+    verts.push(0, -h, 0, 0, -1, 0, 0.5, 0.5)
+    for (let i = 0; i < sides; i++) {
+      const a = (i / sides) * Math.PI * 2.0
+      verts.push(Math.cos(a) * r, -h, Math.sin(a) * r, 0, -1, 0, 0.5 + 0.5 * Math.cos(a), 0.5 + 0.5 * Math.sin(a))
+    }
+    for (let i = 0; i < sides; i++) {
+      const next = (i + 1) % sides
+      indices.push(botCenterIdx, botCenterIdx + 1 + i, botCenterIdx + 1 + next)
+    }
+
+    builder.appendVerticesInterleaved(verts)
+    builder.appendIndices(indices)
+    builder.updateMesh()
+    return builder.getMesh()
+  }
+
   private createFlatDiscMesh(segments: number): RenderMesh {
     const builder = new MeshBuilder([
       {name: "position", components: 3},
@@ -2343,6 +2567,45 @@ export class SurfaceStandController extends BaseScriptComponent {
       verts.push(c * rOut, 0, s * rOut, 0, 1, 0, u, 1)
     }
     for (let i = 0; i < segments; i++) {
+      const b = i * 2
+      indices.push(b, b + 2, b + 1, b + 1, b + 2, b + 3)
+    }
+
+    builder.appendVerticesInterleaved(verts)
+    builder.appendIndices(indices)
+    builder.updateMesh()
+    return builder.getMesh()
+  }
+
+  private createFlatArcSegmentMesh(
+    subSegments: number,
+    innerFrac: number,
+    outerFrac: number,
+    startAngle: number,
+    endAngle: number
+  ): RenderMesh {
+    const builder = new MeshBuilder([
+      {name: "position", components: 3},
+      {name: "normal", components: 3},
+      {name: "texture0", components: 2}
+    ])
+    builder.topology = MeshTopology.Triangles
+    builder.indexType = MeshIndexType.UInt16
+
+    const verts: number[] = []
+    const indices: number[] = []
+    const rIn = 0.5 * innerFrac
+    const rOut = 0.5 * outerFrac
+
+    for (let i = 0; i <= subSegments; i++) {
+      const u = i / subSegments
+      const a = startAngle + u * (endAngle - startAngle)
+      const c = Math.cos(a)
+      const s = Math.sin(a)
+      verts.push(c * rIn, 0, s * rIn, 0, 1, 0, u, 0)
+      verts.push(c * rOut, 0, s * rOut, 0, 1, 0, u, 1)
+    }
+    for (let i = 0; i < subSegments; i++) {
       const b = i * 2
       indices.push(b, b + 2, b + 1, b + 1, b + 2, b + 3)
     }
@@ -2630,7 +2893,7 @@ export class SurfaceStandController extends BaseScriptComponent {
     const s = this.standScale
     const btnW = 36.0 * s
     const btnH = 12.6 * s
-    const btnY = 118.0 * s
+    const btnY = 124.0 * s
     const btnZ = 2.5 * s
 
     const btnRoot = global.scene.createSceneObject("StandFightButton")
@@ -2640,25 +2903,25 @@ export class SurfaceStandController extends BaseScriptComponent {
     btnRoot.enabled = false
     this.fightBtnRoot = btnRoot
 
-    // Glowing fiery outer rim pill
+    // Glowing CLASH Gold outer rim pill (#FFE082 / #F7B733)
     const rimObj = global.scene.createSceneObject("FightBtnRim")
     rimObj.setParent(btnRoot)
     rimObj.getTransform().setLocalPosition(new vec3(0, 0, -0.15))
     const rimVisual = rimObj.createComponent("Component.RenderMeshVisual") as RenderMeshVisual
     rimVisual.mesh = this.createRoundedPillMesh(btnW + 2.2 * s, btnH + 2.2 * s, 14)
     rimVisual.setRenderOrder(17)
-    this.fightBtnRimMat = this.cloneUnlitMaterial(new vec4(1.0, 0.58, 0.20, 0.90))
+    this.fightBtnRimMat = this.cloneUnlitMaterial(new vec4(1.0, 0.86, 0.42, 0.92))
     if (this.fightBtnRimMat) {
       rimVisual.mainMaterial = this.fightBtnRimMat
     }
 
-    // Primary crimson-orange pill body
+    // Primary CLASH Gold-Amber pill body
     const bgObj = global.scene.createSceneObject("FightBtnBg")
     bgObj.setParent(btnRoot)
     const bgVisual = bgObj.createComponent("Component.RenderMeshVisual") as RenderMeshVisual
     bgVisual.mesh = this.createRoundedPillMesh(btnW, btnH, 14)
     bgVisual.setRenderOrder(18)
-    this.fightBtnBgMat = this.cloneUnlitMaterial(new vec4(0.90, 0.20, 0.16, 0.96))
+    this.fightBtnBgMat = this.cloneUnlitMaterial(new vec4(0.88, 0.56, 0.12, 0.96))
     if (this.fightBtnBgMat) {
       bgVisual.mainMaterial = this.fightBtnBgMat
     }
@@ -2678,13 +2941,13 @@ export class SurfaceStandController extends BaseScriptComponent {
     txt.depthTest = true
     txt.setRenderOrder(20)
     if (txt.textFill) {
-      txt.textFill.color = new vec4(1.0, 0.98, 0.96, 1.0)
+      txt.textFill.color = new vec4(1.0, 0.99, 0.94, 1.0)
     }
     if (txt.dropshadowSettings) {
       txt.dropshadowSettings.enabled = true
       txt.dropshadowSettings.offset = new vec2(0.0, -0.3)
       if (txt.dropshadowSettings.fill) {
-        txt.dropshadowSettings.fill.color = new vec4(0.15, 0.02, 0.02, 0.72)
+        txt.dropshadowSettings.fill.color = new vec4(0.24, 0.11, 0.02, 0.82)
       }
     }
     this.fightBtnText = txt
@@ -2798,22 +3061,22 @@ export class SurfaceStandController extends BaseScriptComponent {
 
     if (this.fightBtnBgMat) {
       this.fightBtnBgMat.mainPass.baseColor = new vec4(
-        0.90 + 0.10 * h,
-        0.20 + 0.18 * h,
-        0.16 + 0.08 * h,
+        0.88 + 0.10 * h,
+        0.56 + 0.16 * h,
+        0.12 + 0.10 * h,
         0.96 * a
       )
     }
     if (this.fightBtnRimMat) {
       this.fightBtnRimMat.mainPass.baseColor = new vec4(
         1.0,
-        0.58 + 0.25 * h,
-        0.20 + 0.25 * h,
+        0.86 + 0.09 * h,
+        0.42 + 0.30 * h,
         Math.min(1.0, (rimPulse + 0.2 * h) * a)
       )
     }
     if (this.fightBtnText && this.fightBtnText.textFill) {
-      this.fightBtnText.textFill.color = new vec4(1.0, 0.98, 0.96, a)
+      this.fightBtnText.textFill.color = new vec4(1.0, 0.99, 0.94, a)
     }
   }
 

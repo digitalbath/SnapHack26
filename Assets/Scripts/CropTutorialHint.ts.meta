@@ -1,0 +1,71 @@
+- !<AssetImportMetadata/51f5b6dd-7613-4dc9-9468-d74e503cc93f>
+  ImportedAssetIds:
+    TypeScriptAsset: !<reference> 99902533-b5d2-4758-990c-395b9ea166d8
+  ImporterName: TypeScriptAssetImporter
+  PrimaryAsset: !<reference> 99902533-b5d2-4758-990c-395b9ea166d8
+  PackageType: NotAPackage
+  LegacyPackagePolicy: ~
+  ExtraData:
+    {}
+  AssetDataMap:
+    TypeScriptAsset: !<own> 72300749-38db-4eae-bade-cb9326b569da
+  DependentFiles:
+    []
+  ImporterSettings: !<AssetImporterSettings>
+    {}
+  CompressionSettings: !<own> 00000000-0000-0000-0000-000000000000
+- !<TypeScriptAssetData/72300749-38db-4eae-bade-cb9326b569da>
+  SvgIcon: ""
+  SetupScript:
+    code: ""
+  Description: ""
+  VersionMajor: 0
+  VersionMinor: 0
+  VersionPatch: 0
+  VersionPrerelease: ""
+  UpdateOrder: 0
+  RunInEditor: false
+  ComponentUid: 42097910-c558-42f6-9ae2-527425596127
+  ExportUid: 00000000-0000-0000-0000-000000000000
+  PackagePolicy: CanBeUnpacked
+  ScriptInputsHidden:
+    camera: false
+    donePromptText: false
+    doneVerticalOffsetCm: false
+    hudDepthCm: false
+    photoCaptureController: false
+    promptDurationSec: false
+    stand: false
+    startDelaySec: false
+    unlitBaseMaterial: false
+  ScriptTypesHidden:
+    {}
+  ReadMe: !<reference> 00000000-0000-0000-0000-000000000000
+  DeclarationFile: !<reference> 00000000-0000-0000-0000-000000000000
+  Tags:
+    []
+  Attachments:
+    []
+  DefaultScriptInputs:
+    - camera: !<reference.Camera> 00000000-0000-0000-0000-000000000000
+      stand: !<MappingBased.AssignableType_1> 00000000-0000-0000-0000-000000000000
+      photoCaptureController: !<MappingBased.AssignableType_2> 00000000-0000-0000-0000-000000000000
+      unlitBaseMaterial: !<reference.Material> 00000000-0000-0000-0000-000000000000
+      donePromptText: Capture objects!
+      startDelaySec: 0.450000
+      hudDepthCm: !<float> 78.000000
+      doneVerticalOffsetCm: 11.500000
+      promptDurationSec: !<float> 2.000000
+  ScriptTypes:
+    -
+      {}
+  InputLines:
+    - '// @input Component.Camera camera {"hint":"Main scene camera"}'
+    - '// @input AssignableType_1 stand {"hint":"SurfaceStandController whose onStandReady triggers the prompt"}'
+    - '// @input AssignableType_2 photoCaptureController {"hint":"Optional PhotoCaptureController (kept for scene compatibility; no capture interception)"}'
+    - '// @input Asset.Material unlitBaseMaterial {"hint":"Base Unlit material cloned for the prompt banner"}'
+    - '// @input string donePromptText = "Capture objects!" {"hint":"Short prompt text shown when the stand is ready"}'
+    - '// @input float startDelaySec = 0.45 {"hint":"Seconds to wait after the stand + creature appear before showing the prompt"}'
+    - '// @input float hudDepthCm = 78 {"hint":"Distance in cm in front of the camera where the prompt floats"}'
+    - '// @input float doneVerticalOffsetCm = 2 {"hint":"Vertical offset in cm for the prompt banner"}'
+    - '// @input float promptDurationSec = 2.5 {"hint":"How long (seconds) the prompt banner stays visible"}'
