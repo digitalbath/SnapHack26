@@ -98,4 +98,3 @@ Verify assumptions early — a quick prototype can save hours of debugging a pla
 - **Pulling updates:** Pull/merge upstream updates from `origin/combined` into `arman-combined` (`git pull origin combined`), never push directly to `combined` unless explicitly asked.
 - **Pushing changes:** Commit and push work to `origin/arman-combined` (`git push`).
 - **Scene/meta handling:** Before pulling/merging, stash any unstaged Lens Studio metadata edits if needed, and after merging check that Lens Studio did not revert incoming `.meta` files from `origin/combined`.
-

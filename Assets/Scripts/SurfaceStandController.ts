@@ -104,8 +104,8 @@ export class SurfaceStandController extends BaseScriptComponent {
   sideOffsetCm: number = 48.0
 
   @input
-  @hint("Leash radius in cm (150 = 1.5m): inside this circle the stand stays completely still; walking beyond it pulls the stand along")
-  leashRadiusCm: number = 150.0
+  @hint("Leash radius in cm (200 = 2.0m): inside this circle the stand stays completely still; walking beyond it pulls the stand along")
+  leashRadiusCm: number = 200.0
 
   @input
   @hint("How smoothly the stand follows once you walk beyond the leash radius (Y stays strictly locked to ground)")
@@ -259,6 +259,8 @@ export class SurfaceStandController extends BaseScriptComponent {
   private pendingOrbTexture: Texture | null = null
   private pendingOrbCropRect: Rect = Rect.create(-1, 1, -1, 1)
   private activeFlightTargetSlotIdx: number | null = null
+  private activeFlightTexture: Texture | null = null
+  private activeFlightCropRect: Rect = Rect.create(-1, 1, -1, 1)
   private orbGuideLineObj: SceneObject | null = null
   private orbGuideLineMat: Material | null = null
   private orbGuideRibbonBuilder: MeshBuilder | null = null
@@ -333,6 +335,7 @@ export class SurfaceStandController extends BaseScriptComponent {
         () => this.areAllSlotsOccupied(),
         () => this.showSlotsFullNotice()
       )
+      this.photoCaptureController.setBeforeCaptureHook(() => this.flushPendingOrbToSlotNow())
     }
 
     this.enterFindSurfacePhase()
@@ -733,6 +736,7 @@ export class SurfaceStandController extends BaseScriptComponent {
     this.orbFlyTimer = 0
     this.orbReadySoundPlayed = false
     this.activeFlightTargetSlotIdx = null
+    this.activeFlightTexture = null
     this.hideOrbGuideLine()
     this.resetSlots()
     for (const cb of this.onStandReset) cb()
@@ -750,6 +754,44 @@ export class SurfaceStandController extends BaseScriptComponent {
         this.orbFlyTimer.toFixed(1) +
         "s"
     )
+  }
+
+  /**
+   * Called right before a new screenshot is captured: if the previous screenshot is still waiting
+   * or mid-flight to a slot, commit it to its slot immediately so it is never overwritten or lost.
+   */
+  private flushPendingOrbToSlotNow(): void {
+    if (this.activeFlightTargetSlotIdx !== null) {
+      const slotIdx = this.activeFlightTargetSlotIdx
+      const tex = this.activeFlightTexture
+      const crop = this.activeFlightCropRect
+      this.activeFlightTargetSlotIdx = null
+      this.activeFlightTexture = null
+      this.hideOrbGuideLine()
+      if (slotIdx >= 0 && slotIdx < this.slots.length && !this.slots[slotIdx].filled) {
+        print("[SurfaceStandController] New capture started -> committing in-flight screenshot to Slot " + (slotIdx + 1))
+        this.fillSlot(slotIdx, tex, crop)
+      }
+      return
+    }
+    if (this.orbFlyPending) {
+      this.orbFlyPending = false
+      this.orbFlyTimer = 0
+      this.orbReadySoundPlayed = false
+      this.hideOrbGuideLine()
+      const nextSlotIdx = this.getNextEmptySlotIndex()
+      const tex =
+        (this.photoCaptureController ? this.photoCaptureController.getLastCapturedTexture() : null) ||
+        this.pendingOrbTexture
+      const crop =
+        (this.photoCaptureController ? this.photoCaptureController.getLastCropRect() : null) ||
+        this.pendingOrbCropRect
+      this.pendingOrbTexture = null
+      if (nextSlotIdx !== -1) {
+        print("[SurfaceStandController] New capture started -> committing pending screenshot to Slot " + (nextSlotIdx + 1))
+        this.fillSlot(nextSlotIdx, tex, crop)
+      }
+    }
   }
 
   private onTap(): void {
@@ -1466,22 +1508,27 @@ export class SurfaceStandController extends BaseScriptComponent {
 
     if (nextSlotIdx !== -1) {
       this.activeFlightTargetSlotIdx = nextSlotIdx
+      this.activeFlightTexture = capturedTex
+      this.activeFlightCropRect = capturedCrop
       print("[SurfaceStandController] Launching screenshot -> Slot " + (nextSlotIdx + 1))
       this.photoCaptureController.launchOrbToTarget(
         () => this.getSlotWorldPosition(nextSlotIdx),
         () => {
           this.activeFlightTargetSlotIdx = null
+          this.activeFlightTexture = null
           this.hideOrbGuideLine()
           this.fillSlot(nextSlotIdx, capturedTex, capturedCrop)
         }
       )
     } else {
       this.activeFlightTargetSlotIdx = -1
+      this.activeFlightTexture = null
       print("[SurfaceStandController] All 3 slots filled -> launching orb to skeleton center")
       this.photoCaptureController.launchOrbToTarget(
         () => this.getSkeletonChestWorldPosition(),
         () => {
           this.activeFlightTargetSlotIdx = null
+          this.activeFlightTexture = null
           this.hideOrbGuideLine()
           this.skeletonPulseElapsed = 0
           if (this.slotFillAudio) {

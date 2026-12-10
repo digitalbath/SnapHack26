@@ -106,7 +106,7 @@
     - '// @input float orbAutoFlyDelaySec = 2 {"hint":"Seconds after an orb is created before it automatically flies into the next unfilled slot"}'
     - '// @input float followDistanceCm = 120 {"hint":"Initial forward distance in cm from the user when the stand emerges"}'
     - '// @input float sideOffsetCm = 48 {"hint":"Initial horizontal side offset in cm so the stand is NOT directly in front of you (+ = right, - = left)"}'
-    - '// @input float leashRadiusCm = 150 {"hint":"Leash radius in cm (150 = 1.5m): inside this circle the stand stays completely still; walking beyond it pulls the stand along"}'
+    - '// @input float leashRadiusCm = 200 {"hint":"Leash radius in cm (200 = 2.0m): inside this circle the stand stays completely still; walking beyond it pulls the stand along"}'
     - '// @input float followSpeed = 3 {"hint":"How smoothly the stand follows once you walk beyond the leash radius (Y stays strictly locked to ground)"}'
     - '// @input float standScale = 0.82 {"hint":"Overall scale multiplier for the human skeleton stand and 3 slots"}'
     - '// @input float surfaceConfirmHoldSec = 1.1 {"hint":"Seconds to hold steady on a detected flat surface before locking in automatically"}'

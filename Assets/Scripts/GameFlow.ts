@@ -101,10 +101,31 @@ export class GameFlow extends BaseScriptComponent {
   private handedOver = false
   private introPlayed = false
   private introActive = false
+  private introFinished = false
   private introTicket = 0
   private introDemoSlots: boolean[] = [false, false, false]
   private introRoarDriving = false
   private introRoarPopTimes: number[] = [2.76, 3.0, 3.24]
+
+  /** Listeners notified once the post-emergence item-loss intro animation finishes (or immediately if disabled). */
+  public onIntroFinished: Array<() => void> = []
+
+  public hasIntroFinished(): boolean {
+    return this.introFinished
+  }
+
+  private notifyIntroFinished() {
+    if (this.introFinished) return
+    this.introFinished = true
+    print("[GameFlow] Intro animation finished -> notifying listeners")
+    for (const cb of this.onIntroFinished) {
+      try {
+        cb()
+      } catch (e) {
+        print(`[GameFlow] onIntroFinished listener error: ${e}`)
+      }
+    }
+  }
 
   onAwake() {
     this.createEvent("OnStartEvent").bind(() => this.start())
@@ -164,6 +185,8 @@ export class GameFlow extends BaseScriptComponent {
     if (!this.mounted) this.mount()
     if (this.introActive) {
       this.scheduleIntroDemoPops()
+    } else {
+      this.notifyIntroFinished()
     }
     if (this.testScans > 0 && this.testCapture) {
       const delay = this.introActive ? 6.8 : 0
@@ -236,6 +259,7 @@ export class GameFlow extends BaseScriptComponent {
       if (len <= 0) {
         this.cancelIntroDemo()
         this.player.play(this.player.walkClip, true)
+        this.notifyIntroFinished()
         return
       }
       const slowStart = Math.max(0.1, this.introRoarSlowStartSec)
@@ -300,12 +324,14 @@ export class GameFlow extends BaseScriptComponent {
       this.introRoarDriving = false
       this.stand.setFollowLocked(false)
       this.player.play(this.player.walkClip, true, 1, 0.65)
+      this.notifyIntroFinished()
     }
   }
 
   private cancelIntroDemo() {
     this.introRoarDriving = false
     this.stand.setFollowLocked(false)
+    this.introFinished = false
     if (!this.introActive) return
     this.introTicket++
     this.introActive = false

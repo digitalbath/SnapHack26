@@ -30,8 +30,13 @@
   PackagePolicy: CanBeUnpacked
   ScriptInputsHidden:
     camera: false
+    checkmarkDurationSec: false
     donePromptText: false
     doneVerticalOffsetCm: false
+    gameFlow: false
+    handSignController: false
+    handSignScale: false
+    handSignVerticalOffsetCm: false
     hudDepthCm: false
     photoCaptureController: false
     promptDurationSec: false
@@ -49,23 +54,33 @@
   DefaultScriptInputs:
     - camera: !<reference.Camera> 00000000-0000-0000-0000-000000000000
       stand: !<MappingBased.AssignableType_1> 00000000-0000-0000-0000-000000000000
-      photoCaptureController: !<MappingBased.AssignableType_2> 00000000-0000-0000-0000-000000000000
+      gameFlow: !<MappingBased.AssignableType_2> 00000000-0000-0000-0000-000000000000
+      photoCaptureController: !<MappingBased.AssignableType_3> 00000000-0000-0000-0000-000000000000
+      handSignController: !<MappingBased.AssignableType_4> 00000000-0000-0000-0000-000000000000
       unlitBaseMaterial: !<reference.Material> 00000000-0000-0000-0000-000000000000
       donePromptText: Capture objects!
       startDelaySec: 0.450000
       hudDepthCm: !<float> 78.000000
+      handSignScale: !<float> 24.000000
+      handSignVerticalOffsetCm: !<float> -2.000000
       doneVerticalOffsetCm: 11.500000
+      checkmarkDurationSec: 1.150000
       promptDurationSec: !<float> 2.000000
   ScriptTypes:
     -
       {}
   InputLines:
     - '// @input Component.Camera camera {"hint":"Main scene camera"}'
-    - '// @input AssignableType_1 stand {"hint":"SurfaceStandController whose onStandReady triggers the prompt"}'
-    - '// @input AssignableType_2 photoCaptureController {"hint":"Optional PhotoCaptureController (kept for scene compatibility; no capture interception)"}'
+    - '// @input AssignableType_1 stand {"hint":"SurfaceStandController used for stand state and reset events"}'
+    - '// @input AssignableType_2 gameFlow {"hint":"GameFlow whose onIntroFinished fires after the creature loses its intro items (falls back to stand.onStandReady)"}'
+    - '// @input AssignableType_3 photoCaptureController {"hint":"PhotoCaptureController whose capture is intercepted once during the hand-sign practice gesture"}'
+    - "// @input AssignableType_4 handSignController {\"hint\":\"HandSignVisibilityController on the 'hand sign 1' prefab shown as the capture gesture instruction\"}"
     - '// @input Asset.Material unlitBaseMaterial {"hint":"Base Unlit material cloned for the prompt banner"}'
-    - '// @input string donePromptText = "Capture 3 objects\nto build a creature" {"hint":"Short prompt text shown when the stand is ready"}'
-    - '// @input float startDelaySec = 0.45 {"hint":"Seconds to wait after the stand + creature appear before showing the prompt"}'
-    - '// @input float hudDepthCm = 78 {"hint":"Distance in cm in front of the camera where the prompt floats"}'
+    - '// @input string donePromptText = "Capture real objects!" {"hint":"Short prompt text shown after the user completes the hand-sign gesture"}'
+    - '// @input float startDelaySec = 0.35 {"hint":"Seconds to wait after the intro item-loss animation ends before showing the hand sign"}'
+    - '// @input float hudDepthCm = 78 {"hint":"Distance in cm in front of the camera where the hand sign and prompt float"}'
+    - '// @input float handSignScale = 24 {"hint":"Uniform scale applied to the hand sign 3D instruction when shown"}'
+    - '// @input float handSignVerticalOffsetCm = -2 {"hint":"Vertical offset in cm for the hand sign instruction"}'
     - '// @input float doneVerticalOffsetCm = 2 {"hint":"Vertical offset in cm for the prompt banner"}'
-    - '// @input float promptDurationSec = 3 {"hint":"How long (seconds) the prompt banner stays visible"}'
+    - '// @input float checkmarkDurationSec = 1.15 {"hint":"How long (seconds) the green checkmark stays visible before showing the prompt text"}'
+    - '// @input float promptDurationSec = 3.2 {"hint":"How long (seconds) the prompt banner stays visible"}'
