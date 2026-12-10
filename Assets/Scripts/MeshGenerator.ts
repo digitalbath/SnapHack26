@@ -377,9 +377,17 @@ export class MeshGenerator extends BaseScriptComponent {
       "25": ks("8", 43, 12, 1, "normal", "24", ["24", 2]),
       "26": {class_type: "VaeDecodeTextureTrellis", inputs: {samples: ["25", 0], vae: ["10", 0], shape_subdivides: ["23", 1]}},
       // low-poly for Spectacles, texture baked from the voxels
+      // TRELLIS.2's raw surface has double shells: rebuild one closed mesh first, or decimating tears holes in it
+      "40": {
+        class_type: "RemeshMesh",
+        inputs: {
+          mesh: ["23", 0], resolution: 512, sign_mode: "solid", "sign_mode.fill": 20.0, "sign_mode.qef": false, band: 1.0,
+          project_back: 0.0, fix_poles: false, smooth_iters: 20, drop_small_components: 0.01, precluster_max_verts: 20000000
+        }
+      },
       "27": {
         class_type: "DecimateMesh",
-        inputs: {mesh: ["23", 0], target_face_count: Math.round(this.comfyFaces), placement_mode: "midpoint"}
+        inputs: {mesh: ["40", 0], target_face_count: Math.round(this.comfyFaces), placement_mode: "midpoint"}
       },
       "28": {class_type: "MeshSmoothNormals", inputs: {mesh: ["27", 0], crease_angle: 180}},
       "29": {class_type: "UnwrapMesh", inputs: {mesh: ["28", 0], segmenter: "pec", resolution: tex, padding: 1, weld_distance: 0.0002}},
