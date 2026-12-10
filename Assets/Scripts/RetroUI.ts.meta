@@ -46,5 +46,5 @@
     -
       {}
   InputLines:
-    - '// @input Asset.Font font {"hint":"The pixel font for every button label (Silkscreen)"}'
-    - '// @input Asset.Material solidMaterial {"hint":"Plain unlit colour material (baseColor) to clone for the button blocks, e.g. StandUnlitMat"}'
+    - '// @input Asset.Font font {"hint":"The font for every button label (Science Gothic)"}'
+    - '// @input Asset.Material solidMaterial {"hint":"Plain unlit colour material (baseColor) to clone for the button panels, e.g. StandUnlitMat"}'

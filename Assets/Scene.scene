@@ -2426,7 +2426,7 @@
     {}
   ScriptInputs:
     "":
-      font: !<reference.Font> 02030ec4-006c-4116-89e2-e3315bd07976
+      font: !<reference.Font> e5d2f1fb-01df-4fcf-b974-15c5ae695f2c
       solidMaterial: !<reference.Material> f9d6c034-e9dd-45cd-a24f-b1f993c2e411
   ScriptTypes:
     "":
