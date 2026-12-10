@@ -1446,6 +1446,7 @@
   ScriptInputsDefault:
     comfyFaces: true
     comfyTexture: true
+    comfyBackupAfter: true
     comfyJobTimeout: true
     sf3dVertices: true
     sf3dTexture: true
@@ -1462,6 +1463,7 @@
       engine: comfy
       comfyFaces: !<float> 8000.000000
       comfyTexture: !<float> 1024.000000
+      comfyBackupAfter: !<float> 110.000000
       comfyJobTimeout: !<float> 150.000000
       sf3dVertices: !<float> 4000.000000
       sf3dTexture: !<float> 1024.000000

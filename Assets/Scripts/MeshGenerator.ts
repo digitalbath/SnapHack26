@@ -51,8 +51,12 @@ export class MeshGenerator extends BaseScriptComponent {
   comfyTexture: number = 1024
 
   @input
-  @hint("Comfy: seconds before a job counts as stuck and is sent again (once). Normal jobs take 35-75 s")
-  comfyJobTimeout: number = 150
+  @hint("Comfy: if a job isn't done after this many seconds, send a second copy and take whichever finishes first (normal: 35-75 s)")
+  comfyBackupAfter: number = 110
+
+  @input
+  @hint("Comfy: give up on a scan after this many seconds")
+  comfyJobTimeout: number = 420
 
   @input
   @hint("Stable Fast 3D: target vertex count (remeshed; -1 = the model's own, much bigger file)")
@@ -217,15 +221,50 @@ export class MeshGenerator extends BaseScriptComponent {
     })
     const image = up.subfolder ? up.subfolder + "/" + up.name : up.name
 
-    // 2-3. submit the workflow and wait; a job that hangs on Comfy's side is cancelled and sent again once
+    // 2-3. submit and wait. Now and then Comfy puts a job on a cold server that first loads the models (can take
+    // minutes), so after comfyBackupAfter s a second copy goes in; whichever finishes first wins, the other is cancelled.
+    const jobs: string[] = [await this.comfySubmit(image, key, auth, tag, t0)]
+    const seen: {[id: string]: string} = {}
     let id = ""
-    for (let attempt = 0; ; attempt++) {
-      id = await this.comfySubmit(image, key, auth, tag, t0)
-      if (await this.comfyWait(id, auth, tag, t0, this.comfyJobTimeout)) break
-      this.comfyJson("/api/queue", {method: "POST", headers: {...auth, "Content-Type": "application/json"}, body: JSON.stringify({delete: [id]})}, true)
-      if (attempt >= 1) throw `Comfy job ${id} didn't finish in ${this.comfyJobTimeout} s`
-      print(`[MeshGenerator]${tag} Comfy job ${id} stuck after ${this.comfyJobTimeout} s, sending it again`)
+    let backupSent = false
+    const start = getTime()
+    while (!id) {
+      if (getTime() - start > this.comfyJobTimeout) throw `Comfy didn't finish in ${this.comfyJobTimeout} s`
+      await this.sleep(2)
+      for (const j of jobs.slice()) {
+        const st = await this.comfyJson(`/api/job/${j}/status`, {method: "GET", headers: auth}, true)
+        if (!st) continue
+        if (st.status !== seen[j]) {
+          seen[j] = st.status
+          if (st.status !== "success")
+            print(`[MeshGenerator]${tag} Comfy job ${j.substring(0, 8)} ${st.status} at ${(getTime() - t0).toFixed(0)} s`)
+        }
+        if (st.status === "success" || st.status === "completed") {
+          id = j
+          break
+        }
+        if (st.status === "error" || st.status === "failed" || st.status === "cancelled") {
+          jobs.splice(jobs.indexOf(j), 1)
+          if (jobs.length == 0 && backupSent) throw "Comfy job " + st.status + ": " + JSON.stringify(st).substring(0, 300)
+          if (jobs.length == 0) {
+            jobs.push(await this.comfySubmit(image, key, auth, tag, t0))
+            backupSent = true
+          }
+        }
+      }
+      if (!id && !backupSent && getTime() - start > this.comfyBackupAfter) {
+        print(`[MeshGenerator]${tag} Comfy job slow (${this.comfyBackupAfter} s), sending a backup copy`)
+        jobs.push(await this.comfySubmit(image, key, auth, tag, t0))
+        backupSent = true
+      }
     }
+    for (const j of jobs)
+      if (j !== id)
+        this.comfyJson(
+          "/api/queue",
+          {method: "POST", headers: {...auth, "Content-Type": "application/json"}, body: JSON.stringify({delete: [j]})},
+          true
+        )
 
     // 4. find and download the GLB
     let hist = await this.comfyJson(`/api/history_v2/${id}`, {method: "GET", headers: auth})
@@ -233,13 +272,14 @@ export class MeshGenerator extends BaseScriptComponent {
     const files = hist && hist.outputs && hist.outputs["32"] && hist.outputs["32"]["3d"]
     if (!files || !files.length) throw "Comfy job has no GLB: " + JSON.stringify(hist).substring(0, 300)
     const f = files[0]
-    const view =
-      `${COMFY}/api/view?filename=${encodeURIComponent(f.filename)}` +
-      `&subfolder=${encodeURIComponent(f.subfolder || "")}&type=${f.type || "output"}`
-    // the view link redirects to a signed storage URL: follow it by hand so the key isn't sent there
-    let res: any = await this.internet.fetch(view, {method: "GET", headers: auth, redirect: "manual"} as any)
-    const loc = res.headers && res.headers.get ? res.headers.get("location") || res.headers.get("Location") : null
-    if (res.status >= 300 && res.status < 400 && loc) res = await this.internet.fetch(loc, {method: "GET"} as any)
+    // ask for the signed storage link as JSON (redirect=false), then fetch it without the key
+    const view = await this.comfyJson(
+      `/api/view?filename=${encodeURIComponent(f.filename)}` +
+        `&subfolder=${encodeURIComponent(f.subfolder || "")}&type=${f.type || "output"}&redirect=false`,
+      {method: "GET", headers: auth}
+    )
+    if (!view || !view.url) throw "Comfy gave no GLB link: " + JSON.stringify(view).substring(0, 200)
+    const res: any = await this.withTimeout(this.internet.fetch(view.url, {method: "GET"} as any), 60, "GLB download timed out")
     if (res.status !== 200) throw `Comfy GLB download ${res.status}`
     const glb = await res.bytes()
     const tNet = getTime() - t0
@@ -264,25 +304,6 @@ export class MeshGenerator extends BaseScriptComponent {
     if (!job.prompt_id) throw "Comfy gave no job id: " + JSON.stringify(job).substring(0, 200)
     print(`[MeshGenerator]${tag} Comfy job ${job.prompt_id} submitted at ${(getTime() - t0).toFixed(1)} s`)
     return job.prompt_id
-  }
-
-  /** true when the job succeeded, false when it ran past maxSeconds; throws when it failed */
-  private async comfyWait(id: string, auth: any, tag: string, t0: number, maxSeconds: number): Promise<boolean> {
-    const start = getTime()
-    let status = ""
-    while (getTime() - start < maxSeconds) {
-      await this.sleep(2)
-      const st = await this.comfyJson(`/api/job/${id}/status`, {method: "GET", headers: auth}, true)
-      if (!st) continue
-      if (st.status !== status) {
-        status = st.status
-        if (status !== "success") print(`[MeshGenerator]${tag} Comfy job ${status} at ${(getTime() - t0).toFixed(0)} s`)
-      }
-      if (status === "success" || status === "completed") return true
-      if (status === "error" || status === "failed" || status === "cancelled")
-        throw "Comfy job " + status + ": " + JSON.stringify(st).substring(0, 300)
-    }
-    return false
   }
 
   /** JSON from a Comfy Cloud call, with a few retries on 429 / 5xx. soft: return null instead of throwing */
