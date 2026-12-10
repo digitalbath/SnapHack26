@@ -95,6 +95,21 @@ export class MeshGenerator extends BaseScriptComponent {
    * Make a mesh from the part of the photo inside crop (-1..1 on both axes, like PhotoCaptureController's).
    * Resolves with the GLB's meshes (usually one).
    */
+  private runGen: {[tag: string]: number} = {}
+  private runJobs: {[tag: string]: string[]} = {}
+
+  /** Stop the scan running under this tag (e.g. its photo was deleted): its Comfy jobs are cancelled so they
+   * stop costing money and free a job place. The generate() call for it then throws "cancelled". */
+  cancel(tag: string) {
+    this.runGen[tag] = (this.runGen[tag] || 0) + 1
+    const jobs = this.runJobs[tag] || []
+    delete this.runJobs[tag]
+    if (jobs.length) {
+      print(`[MeshGenerator]${tag} cancelling Comfy job(s) ${jobs.map((j) => j.substring(0, 8)).join(", ")}`)
+      this.comfyCancel(jobs)
+    }
+  }
+
   async generate(photo: Texture, crop: Rect, tag: string = ""): Promise<GeneratedPart[]> {
     if (this.engine === "sf3d") return this.generateSf3d(photo, crop, tag)
     if (this.engine === "comfy") return this.generateComfy(photo, crop, tag)
@@ -203,6 +218,8 @@ export class MeshGenerator extends BaseScriptComponent {
     const auth = {Authorization: "Bearer " + key}
     const t0 = getTime()
 
+    const myGen = this.runGen[tag] || 0
+    const live = () => (this.runGen[tag] || 0) === myGen
     // 1. upload the square crop
     const jpeg = Base64.decode(await this.cropJpeg(photo, crop, 768, 640))
     const boundary = "----lens" + Math.floor(Math.random() * 1e12)
@@ -223,16 +240,24 @@ export class MeshGenerator extends BaseScriptComponent {
 
     // 2-3. submit and wait. Now and then Comfy puts a job on a cold server that first loads the models (can take
     // minutes), so after comfyBackupAfter s a second copy goes in; whichever finishes first wins, the other is cancelled.
-    const jobs: string[] = [await this.comfySubmit(image, key, auth, tag, t0)]
+    if (!live()) throw "cancelled"
+    const jobs: string[] = []
+    this.runJobs[tag] = jobs
+    jobs.push(await this.comfySubmit(image, key, auth, tag, t0))
     const seen: {[id: string]: string} = {}
     let id = ""
     let backupSent = false
     const start = getTime()
     while (!id) {
+      if (!live()) {
+        this.comfyCancel(jobs) // a job submitted while cancel() ran
+        throw "cancelled"
+      }
       if (getTime() - start > this.comfyJobTimeout) throw `Comfy didn't finish in ${this.comfyJobTimeout} s`
       await this.sleep(2)
       for (const j of jobs.slice()) {
         const st = await this.comfyJson(`/api/job/${j}/status`, {method: "GET", headers: auth}, true)
+        if (!live()) break // deleted meanwhile: the check at the top of the loop cancels and stops
         if (!st) continue
         if (st.status !== seen[j]) {
           seen[j] = st.status
@@ -252,19 +277,15 @@ export class MeshGenerator extends BaseScriptComponent {
           }
         }
       }
-      if (!id && !backupSent && getTime() - start > this.comfyBackupAfter) {
+      if (!id && live() && !backupSent && getTime() - start > this.comfyBackupAfter) {
         print(`[MeshGenerator]${tag} Comfy job slow (${this.comfyBackupAfter} s), sending a backup copy`)
         jobs.push(await this.comfySubmit(image, key, auth, tag, t0))
         backupSent = true
       }
     }
-    for (const j of jobs)
-      if (j !== id)
-        this.comfyJson(
-          "/api/queue",
-          {method: "POST", headers: {...auth, "Content-Type": "application/json"}, body: JSON.stringify({delete: [j]})},
-          true
-        )
+    if (this.runJobs[tag] === jobs) delete this.runJobs[tag]
+    this.comfyCancel(jobs.filter((j) => j !== id))
+    if (!live()) throw "cancelled"
 
     // 4. find and download the GLB
     let hist = await this.comfyJson(`/api/history_v2/${id}`, {method: "GET", headers: auth})
@@ -293,6 +314,19 @@ export class MeshGenerator extends BaseScriptComponent {
     )
     if (parts.length == 0) throw "the GLB had no mesh"
     return parts
+  }
+
+  private comfyCancel(jobs: string[]) {
+    if (!jobs.length) return
+    this.comfyJson(
+      "/api/queue",
+      {
+        method: "POST",
+        headers: {Authorization: "Bearer " + GATEWAY_TOKENS.comfyUI, "Content-Type": "application/json"},
+        body: JSON.stringify({delete: jobs})
+      },
+      true
+    )
   }
 
   private async comfySubmit(image: string, key: string, auth: any, tag: string, t0: number): Promise<string> {

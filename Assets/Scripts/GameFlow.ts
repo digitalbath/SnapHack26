@@ -41,6 +41,10 @@ export class GameFlow extends BaseScriptComponent {
   testScans: number = 0
 
   @input
+  @hint("Editor testing: delete slot 1 this many seconds after its test capture (checks the scan is cancelled), 0 = off")
+  testCancelAfter: number = 0
+
+  @input
   @hint("Editor testing: press Fight automatically once all slots have meshes")
   testAutoFight: boolean = false
 
@@ -96,6 +100,16 @@ export class GameFlow extends BaseScriptComponent {
     }
     this.say("Frame 3 objects to build your fighter")
     if (this.testScans > 0 && this.testCapture) this.testScan(this.testScans)
+    if (this.testScans > 0 && this.testCancelAfter > 0) {
+      let done = false
+      this.stand.onSlotFilled.push((i) => {
+        if (i !== 0 || done) return
+        done = true
+        const t = this.createEvent("DelayedCallbackEvent")
+        t.bind(() => this.stand.clearSlot(0))
+        t.reset(this.testCancelAfter)
+      })
+    }
   }
 
   /** Play a clip once, then go back to walking on the spot (if still on the stand) */
@@ -146,6 +160,7 @@ export class GameFlow extends BaseScriptComponent {
       this.stand.showSlotModel(i, parts[0].mesh, parts[0].material)
       this.ready[i] = true
     } catch (e) {
+      if (e === "cancelled") return
       print(`[GameFlow] slot ${i + 1}: mesh failed: ${e}`)
       if (my === this.ticket[i]) this.say("That one didn't work - delete it and try again")
     } finally {
@@ -157,6 +172,7 @@ export class GameFlow extends BaseScriptComponent {
   private clear(i: number) {
     if (i < 0 || i >= this.slotCount || this.handedOver) return
     this.ticket[i]++
+    this.generator.cancel(` slot ${i + 1}`) // stop its Comfy job: frees a job place and stops the cost
     this.ready[i] = false
     this.player.setSlotMesh(i, null, null)
     this.updateButton()

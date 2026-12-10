@@ -36,6 +36,7 @@
     stand: false
     statusText: false
     testAutoFight: false
+    testCancelAfter: false
     testCapture: false
     testScans: false
   ScriptTypesHidden:
@@ -54,6 +55,7 @@
       facingDeg: !<float> -90.000000
       statusText: !<reference.Text> 00000000-0000-0000-0000-000000000000
       testScans: !<float> 0.000000
+      testCancelAfter: !<float> 0.000000
       testAutoFight: false
       testCapture: !<MappingBased.AssignableType_5> 00000000-0000-0000-0000-000000000000
   ScriptTypes:
@@ -67,5 +69,6 @@
     - '// @input float facingDeg = -90 {"hint":"Which way the creature faces on the stand, in degrees around up (0 = towards you, 90 = to your right as you face the stand)"}'
     - "// @input Component.Text statusText {\"hint\":\"Optional text above the stand for progress ('Making a mesh...')\"}"
     - '// @input float testScans {"hint":"Editor testing: take this many demo captures automatically once the stand is up (costs Replicate credit!), 0 = off"}'
+    - '// @input float testCancelAfter {"hint":"Editor testing: delete slot 1 this many seconds after its test capture (checks the scan is cancelled), 0 = off"}'
     - '// @input bool testAutoFight {"hint":"Editor testing: press Fight automatically once all slots have meshes"}'
     - '// @input AssignableType_5 testCapture {"hint":"Editor testing: the gesture that takes the demo captures"}'

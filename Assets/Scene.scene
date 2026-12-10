@@ -3597,6 +3597,7 @@
   ScriptInputsDefault:
     facingDeg: true
     testScans: true
+    testCancelAfter: true
     testAutoFight: true
   ScriptTypesDefault:
     {}
@@ -3609,6 +3610,7 @@
       facingDeg: !<float> -90.000000
       statusText: !<reference.Text> eeb0cceb-881d-4eb1-8837-7123f215217e
       testScans: !<float> 0.000000
+      testCancelAfter: !<float> 0.000000
       testAutoFight: false
       testCapture: !<MappingBased.AssignableType_5> 5174a53f-c4d1-43b1-97e8-3418a474c54b
   ScriptTypes:
