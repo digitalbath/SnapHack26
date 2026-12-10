@@ -209,15 +209,12 @@ export class PhotoCaptureController extends BaseScriptComponent {
   onAwake(): void {
     this.createEvent("OnStartEvent").bind(() => this.onStart())
     this.createEvent("UpdateEvent").bind(() => this.onUpdate())
-    this.createEvent("TapEvent").bind((eventData: TapEvent) => this.onScreenTap(eventData))
   }
 
   private onStart(): void {
     const handInputData = IK.HandInputData
     this.leftHand = handInputData.getHand("left")
     this.rightHand = handInputData.getHand("right")
-
-    this.setupDeleteButtonInteraction()
 
     if (this.previewRoot) {
       this.previewRoot.enabled = false
@@ -244,11 +241,13 @@ export class PhotoCaptureController extends BaseScriptComponent {
     }
 
     if (this.deleteBtnVisual) {
-      this.deleteBtnBaseRot = this.deleteBtnVisual.getSceneObject().getTransform().getLocalRotation()
+      const delObj = this.deleteBtnVisual.getSceneObject()
+      this.deleteBtnBaseRot = delObj.getTransform().getLocalRotation()
       if (this.deleteBtnVisual.mainMaterial) {
         this.deleteBtnMat = this.deleteBtnVisual.mainMaterial.clone()
         this.deleteBtnVisual.mainMaterial = this.deleteBtnMat
       }
+      delObj.enabled = false
     }
 
     if (this.generateBtnVisual && this.generateBtnVisual.mainMaterial) {
@@ -442,6 +441,7 @@ export class PhotoCaptureController extends BaseScriptComponent {
     }
     this.isOrbFlying = true
     this.orbFlightElapsed = 0
+    this.setFlashAlpha(0.0)
     this.stopOrbAudio(true)
     if (this.orbFlyAudio) {
       if (this.orbFlyAudio.isPlaying()) {
@@ -829,23 +829,19 @@ export class PhotoCaptureController extends BaseScriptComponent {
       bgTr.setLocalPosition(new vec3(0, 0, 0))
       bgTr.setLocalScale(new vec3(cardDiameter, 1, cardDiameter))
 
-      // Place smaller circular Delete button ABOVE the orb, slightly overlapping the top rim; hide Generate (auto-starts)
+      // Delete icon above the just-captured screenshot is disabled (items can be deleted from slots instead)
       this.currentBtnDiameter = Math.max(3.2, Math.min(5.2, diameter * 0.26))
       this.deleteBtnBaseY = diameter * 0.5 + this.currentBtnDiameter * 0.20
       this.deleteBtnBaseZ = diameter * 0.32
 
       if (this.deleteBtnVisual) {
         const delObj = this.deleteBtnVisual.getSceneObject()
-        delObj.enabled = interactive
-        const delTr = delObj.getTransform()
-        delTr.setLocalPosition(new vec3(0, this.deleteBtnBaseY, this.deleteBtnBaseZ))
-        delTr.setLocalRotation(this.deleteBtnBaseRot)
-        delTr.setLocalScale(new vec3(this.currentBtnDiameter, 1, this.currentBtnDiameter))
+        delObj.enabled = false
         if (this.deleteCollider) {
-          this.deleteCollider.enabled = interactive
+          this.deleteCollider.enabled = false
         }
         if (this.deleteInteractable) {
-          this.deleteInteractable.enabled = interactive
+          this.deleteInteractable.enabled = false
         }
         this.isDeleteInteractableHovered = false
       }
@@ -951,10 +947,10 @@ export class PhotoCaptureController extends BaseScriptComponent {
     this.previewElapsed += dt
 
     // 1. Flash fade-out
-    if (this.previewElapsed <= this.flashDuration) {
+    if (this.previewElapsed < this.flashDuration) {
       const t = this.previewElapsed / this.flashDuration
       this.setFlashAlpha((1.0 - t) * (1.0 - t) * 0.95)
-    } else if (!this.isGenerating) {
+    } else {
       this.setFlashAlpha(0.0)
     }
 
@@ -1359,7 +1355,7 @@ export class PhotoCaptureController extends BaseScriptComponent {
     }
 
     if (this.orbOutlineObj && this.orbOutlineMat) {
-      this.orbOutlineObj.enabled = true
+      this.orbOutlineObj.enabled = !this.keepScreenshotVisible
       this.orbOutlineMat.mainPass.baseColor = new vec4(0.0, 0.0, -1.0, 0.0)
     }
 
@@ -1437,13 +1433,7 @@ export class PhotoCaptureController extends BaseScriptComponent {
     }
 
     if (this.deleteBtnVisual) {
-      const delObj = this.deleteBtnVisual.getSceneObject()
-      delObj.enabled = true
-      const delFade = Math.min(1.0, this.generateElapsed / 0.28)
-      const delTr = delObj.getTransform()
-      delTr.setLocalPosition(new vec3(0, this.deleteBtnBaseY + bobY, this.deleteBtnBaseZ))
-      delTr.setLocalRotation(this.deleteBtnBaseRot)
-      this.refreshActionButtonVisuals(delFade)
+      this.deleteBtnVisual.getSceneObject().enabled = false
     }
 
     if (!this.keepScreenshotVisible && this.orbVisual && this.orbMat) {
@@ -1549,15 +1539,19 @@ export class PhotoCaptureController extends BaseScriptComponent {
     const rootScale = this.previewRoot ? this.previewRoot.getTransform().getLocalScale().x : 1.0
 
     if (this.orbOutlineObj && this.orbOutlineMat) {
-      this.orbOutlineObj.enabled = outlineAlpha > 0.01
-      // Hug the orb's own silhouette edge flush as a minimalist rim loader (no detached gap)
-      const ringSize = orbDiameter * 1.05
-      const ringPos = orbWorldPos.add(toCam.uniformScale(orbDiameter * 0.16 * rootScale))
-      const tr = this.orbOutlineObj.getTransform()
-      tr.setWorldPosition(ringPos)
-      tr.setWorldRotation(faceRot)
-      tr.setLocalScale(new vec3(ringSize, ringSize, 1.0))
-      this.orbOutlineMat.mainPass.baseColor = new vec4(1.0, 0.0, outlineSpeedMode, outlineAlpha)
+      if (this.keepScreenshotVisible) {
+        this.orbOutlineObj.enabled = false
+      } else {
+        this.orbOutlineObj.enabled = outlineAlpha > 0.01
+        // Hug the orb's own silhouette edge flush as a minimalist rim loader (no detached gap)
+        const ringSize = orbDiameter * 1.05
+        const ringPos = orbWorldPos.add(toCam.uniformScale(orbDiameter * 0.16 * rootScale))
+        const tr = this.orbOutlineObj.getTransform()
+        tr.setWorldPosition(ringPos)
+        tr.setWorldRotation(faceRot)
+        tr.setLocalScale(new vec3(ringSize, ringSize, 1.0))
+        this.orbOutlineMat.mainPass.baseColor = new vec4(1.0, 0.0, outlineSpeedMode, outlineAlpha)
+      }
     }
 
     if (this.orbTextObj) {
@@ -1782,11 +1776,14 @@ export class PhotoCaptureController extends BaseScriptComponent {
   }
 
   private setFlashAlpha(alpha: number): void {
+    const clamped = Math.max(0, Math.min(1, alpha))
     if (this.flashMat) {
-      this.flashMat.mainPass.baseColor = new vec4(1, 1, 1, Math.max(0, Math.min(1, alpha)))
+      this.flashMat.mainPass.baseColor = new vec4(1, 1, 1, clamped)
     }
     if (this.flashVisual) {
-      this.flashVisual.enabled = alpha > 0.01
+      const visible = clamped > 0.01
+      this.flashVisual.enabled = visible
+      this.flashVisual.getSceneObject().enabled = visible
     }
   }
 

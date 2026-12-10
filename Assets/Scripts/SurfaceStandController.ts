@@ -254,6 +254,17 @@ export class SurfaceStandController extends BaseScriptComponent {
   private activeFlightTargetSlotIdx: number | null = null
   private orbGuideLineObj: SceneObject | null = null
   private orbGuideLineMat: Material | null = null
+  private orbGuideRibbonBuilder: MeshBuilder | null = null
+  private readonly orbGuideRibbonSegs: number = 16
+  private orbGuideMotes: Array<{
+    obj: SceneObject
+    mat: Material | null
+    phaseOffset: number
+    swirlAngle: number
+    swirlRadius: number
+    sizeMul: number
+    isWarm: boolean
+  }> = []
 
   // Floating "Slots full" HUD notice shown in front of the user when capture is blocked
   private slotsFullNoticeRoot: SceneObject | null = null
@@ -1364,17 +1375,88 @@ export class SurfaceStandController extends BaseScriptComponent {
   }
 
   private buildOrbGuideLine(): void {
-    const lineObj = global.scene.createSceneObject("OrbTargetGuideLine")
-    lineObj.setParent(this.getSceneObject())
-    lineObj.enabled = false
+    const root = global.scene.createSceneObject("OrbTargetGuideLine")
+    root.setParent(this.getSceneObject())
+    root.enabled = false
+    this.orbGuideLineObj = root
 
-    const rmv = lineObj.createComponent("Component.RenderMeshVisual") as RenderMeshVisual
-    rmv.mesh = this.unitCylinderMesh!
-    this.orbGuideLineMat = this.cloneUnlitMaterial(new vec4(0.62, 0.94, 1.0, 0.65))
-    if (this.orbGuideLineMat) {
-      rmv.mainMaterial = this.orbGuideLineMat
+    // 1. Sleek tapered curved energy ribbon (single draw call, camera-facing billboard strip)
+    const segs = this.orbGuideRibbonSegs
+    const b = new MeshBuilder([
+      {name: "position", components: 3},
+      {name: "normal", components: 3},
+      {name: "texture0", components: 2}
+    ])
+    b.topology = MeshTopology.Triangles
+    b.indexType = MeshIndexType.UInt16
+
+    const initVerts: number[] = []
+    for (let i = 0; i <= segs; i++) {
+      const u = i / segs
+      initVerts.push(0, 0, 0, 0, 1, 0, u, 0)
+      initVerts.push(0, 0, 0, 0, 1, 0, u, 1)
     }
-    this.orbGuideLineObj = lineObj
+    const indices: number[] = []
+    for (let i = 0; i < segs; i++) {
+      const base = i * 2
+      indices.push(base, base + 1, base + 2)
+      indices.push(base + 1, base + 3, base + 2)
+    }
+    b.appendVerticesInterleaved(initVerts)
+    b.appendIndices(indices)
+    b.updateMesh()
+    this.orbGuideRibbonBuilder = b
+
+    const ribbonObj = global.scene.createSceneObject("OrbGuideRibbon")
+    ribbonObj.setParent(root)
+    const ribbonRmv = ribbonObj.createComponent("Component.RenderMeshVisual") as RenderMeshVisual
+    ribbonRmv.mesh = b.getMesh()
+    ribbonRmv.setRenderOrder(18)
+    this.orbGuideLineMat = this.cloneAdditiveGuideMaterial(new vec4(0.42, 0.88, 1.0, 0.28))
+    if (this.orbGuideLineMat) {
+      ribbonRmv.mainMaterial = this.orbGuideLineMat
+    }
+
+    // 2. Lightweight pre-allocated flowing energy motes along the same curved arc
+    this.orbGuideMotes = []
+    const moteCount = 10
+    for (let i = 0; i < moteCount; i++) {
+      const moteObj = global.scene.createSceneObject("OrbGuideMote_" + i)
+      moteObj.setParent(root)
+      const rmv = moteObj.createComponent("Component.RenderMeshVisual") as RenderMeshVisual
+      rmv.mesh = this.unitSphereMesh!
+      rmv.setRenderOrder(19)
+      const isWarm = i % 3 === 0
+      const baseCol = isWarm ? new vec4(1.0, 0.92, 0.68, 0.85) : new vec4(0.55, 0.95, 1.0, 0.85)
+      const mat = this.cloneAdditiveGuideMaterial(baseCol)
+      if (mat) {
+        rmv.mainMaterial = mat
+      }
+      this.orbGuideMotes.push({
+        obj: moteObj,
+        mat,
+        phaseOffset: i / moteCount,
+        swirlAngle: i * 2.39996, // golden angle distribution
+        swirlRadius: 0.45 + (i % 3) * 0.25,
+        sizeMul: 0.78 + ((i * 37) % 10) * 0.045,
+        isWarm
+      })
+    }
+  }
+
+  private cloneAdditiveGuideMaterial(color: vec4): Material | null {
+    const m = this.cloneUnlitMaterial(color)
+    if (!m) {
+      return null
+    }
+    try {
+      m.mainPass.blendMode = BlendMode.Add
+      m.mainPass.depthWrite = false
+      m.mainPass.twoSided = true
+    } catch (_e) {
+      // Ignore if material doesn't expose optional pass flags
+    }
+    return m
   }
 
   private updateOrbGuideLine(startPos: vec3, endPos: vec3, thicknessCm: number, alpha: number): void {
@@ -1383,22 +1465,123 @@ export class SurfaceStandController extends BaseScriptComponent {
     }
     const delta = endPos.sub(startPos)
     const len = delta.length
-    if (len < 2.0) {
+    if (len < 3.0) {
       this.orbGuideLineObj.enabled = false
       return
     }
 
-    const mid = startPos.add(endPos).uniformScale(0.5)
-    const dir = delta.uniformScale(1.0 / len)
-
+    const clampedAlpha = Math.max(0.0, Math.min(1.0, alpha))
     this.orbGuideLineObj.enabled = true
-    const tr = this.orbGuideLineObj.getTransform()
-    tr.setWorldPosition(mid)
-    tr.setWorldRotation(quat.rotationFromTo(vec3.up(), dir))
-    tr.setLocalScale(new vec3(thicknessCm, len, thicknessCm))
+    // Keep container at world origin so ribbon vertices & motes work directly in world space
+    const rootTr = this.orbGuideLineObj.getTransform()
+    rootTr.setWorldPosition(vec3.zero())
+    rootTr.setWorldRotation(quat.quatIdentity())
+    rootTr.setLocalScale(vec3.one())
+
+    // Gentle upward quadratic Bezier arc matching the screenshot's flight trajectory
+    const arcHeight = Math.min(14.0, Math.max(3.5, len * 0.16))
+    const ctrlPos = new vec3(
+      (startPos.x + endPos.x) * 0.5,
+      (startPos.y + endPos.y) * 0.5 + arcHeight,
+      (startPos.z + endPos.z) * 0.5
+    )
+
+    const camPos = this.camera ? this.camera.getSceneObject().getTransform().getWorldPosition() : new vec3(0, 0, 100)
+
+    // 1. Update tapered camera-facing curved ribbon in-place
+    if (this.orbGuideRibbonBuilder) {
+      const segs = this.orbGuideRibbonSegs
+      const peakHalfW = Math.max(0.08, thicknessCm * 0.32)
+      for (let i = 0; i <= segs; i++) {
+        const t = i / segs
+        const inv = 1.0 - t
+        const px = inv * inv * startPos.x + 2.0 * inv * t * ctrlPos.x + t * t * endPos.x
+        const py = inv * inv * startPos.y + 2.0 * inv * t * ctrlPos.y + t * t * endPos.y
+        const pz = inv * inv * startPos.z + 2.0 * inv * t * ctrlPos.z + t * t * endPos.z
+
+        // Quadratic Bezier derivative (tangent)
+        const tx = 2.0 * inv * (ctrlPos.x - startPos.x) + 2.0 * t * (endPos.x - ctrlPos.x)
+        const ty = 2.0 * inv * (ctrlPos.y - startPos.y) + 2.0 * t * (endPos.y - ctrlPos.y)
+        const tz = 2.0 * inv * (ctrlPos.z - startPos.z) + 2.0 * t * (endPos.z - ctrlPos.z)
+        const tan = new vec3(tx, ty, tz)
+        const tanLen = tan.length
+        const tanDir = tanLen > 0.0001 ? tan.uniformScale(1.0 / tanLen) : vec3.up()
+
+        const toCam = new vec3(camPos.x - px, camPos.y - py, camPos.z - pz)
+        let side = tanDir.cross(toCam)
+        if (side.lengthSquared > 0.0001) {
+          side = side.normalize()
+        } else {
+          side = vec3.right()
+        }
+
+        // Smooth taper to 0 at both ends so the thread blends gracefully into screenshot & slot
+        const taper = Math.pow(Math.sin(t * Math.PI), 0.75)
+        const halfW = peakHalfW * taper
+
+        const lx = px - side.x * halfW
+        const ly = py - side.y * halfW
+        const lz = pz - side.z * halfW
+        const rx = px + side.x * halfW
+        const ry = py + side.y * halfW
+        const rz = pz + side.z * halfW
+
+        this.orbGuideRibbonBuilder.setVertexInterleaved(i * 2, [lx, ly, lz, 0, 1, 0, t, 0])
+        this.orbGuideRibbonBuilder.setVertexInterleaved(i * 2 + 1, [rx, ry, rz, 0, 1, 0, t, 1])
+      }
+      this.orbGuideRibbonBuilder.updateMesh()
+    }
 
     if (this.orbGuideLineMat) {
-      this.orbGuideLineMat.mainPass.baseColor = new vec4(0.62, 0.94, 1.0, Math.max(0.0, Math.min(1.0, alpha)))
+      const shimmer = 0.22 + 0.08 * Math.sin(this.idleTime * 5.2)
+      this.orbGuideLineMat.mainPass.baseColor = new vec4(0.42, 0.88, 1.0, shimmer * clampedAlpha)
+    }
+
+    // 2. Stream lightweight luminous motes along the Bezier arc
+    const flowSpeed = 0.78
+    for (let i = 0; i < this.orbGuideMotes.length; i++) {
+      const m = this.orbGuideMotes[i]
+      const u = (m.phaseOffset + this.idleTime * flowSpeed) % 1.0
+      const inv = 1.0 - u
+
+      const px = inv * inv * startPos.x + 2.0 * inv * u * ctrlPos.x + u * u * endPos.x
+      const py = inv * inv * startPos.y + 2.0 * inv * u * ctrlPos.y + u * u * endPos.y
+      const pz = inv * inv * startPos.z + 2.0 * inv * u * ctrlPos.z + u * u * endPos.z
+
+      const tx = 2.0 * inv * (ctrlPos.x - startPos.x) + 2.0 * u * (endPos.x - ctrlPos.x)
+      const ty = 2.0 * inv * (ctrlPos.y - startPos.y) + 2.0 * u * (endPos.y - ctrlPos.y)
+      const tz = 2.0 * inv * (ctrlPos.z - startPos.z) + 2.0 * u * (endPos.z - ctrlPos.z)
+      const tan = new vec3(tx, ty, tz)
+      const tanLen = tan.length
+      const tanDir = tanLen > 0.0001 ? tan.uniformScale(1.0 / tanLen) : vec3.up()
+
+      // Orthonormal basis perpendicular to tangent for subtle organic drift
+      const refUp = Math.abs(tanDir.y) < 0.95 ? vec3.up() : vec3.right()
+      const perpA = tanDir.cross(refUp).normalize()
+      const perpB = tanDir.cross(perpA).normalize()
+
+      const env = Math.sin(u * Math.PI)
+      const ang = m.swirlAngle + u * 5.2 + this.idleTime * 2.4
+      const swirlR = m.swirlRadius * env
+      const ox = (perpA.x * Math.cos(ang) + perpB.x * Math.sin(ang)) * swirlR
+      const oy = (perpA.y * Math.cos(ang) + perpB.y * Math.sin(ang)) * swirlR
+      const oz = (perpA.z * Math.cos(ang) + perpB.z * Math.sin(ang)) * swirlR
+
+      const moteW = (0.20 + 0.14 * env) * m.sizeMul
+      const moteL = (0.65 + 0.75 * env) * m.sizeMul
+      const moteTr = m.obj.getTransform()
+      moteTr.setWorldPosition(new vec3(px + ox, py + oy, pz + oz))
+      moteTr.setWorldRotation(quat.rotationFromTo(vec3.up(), tanDir))
+      moteTr.setLocalScale(new vec3(moteW, moteL, moteW))
+
+      if (m.mat) {
+        const moteAlpha = Math.pow(env, 0.7) * 0.85 * clampedAlpha
+        if (m.isWarm) {
+          m.mat.mainPass.baseColor = new vec4(1.0, 0.90, 0.62, moteAlpha)
+        } else {
+          m.mat.mainPass.baseColor = new vec4(0.55, 0.95, 1.0, moteAlpha)
+        }
+      }
     }
   }
 
