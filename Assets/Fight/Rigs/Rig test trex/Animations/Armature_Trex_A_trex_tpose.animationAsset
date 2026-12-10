@@ -1,0 +1,108 @@
+- !<AnimationAsset/d5064651-cfbd-4437-8b9e-bfd870ce6c67>
+  PackagePath: Animations/Armature_Trex_A_trex_tpose
+  AnimationPropertiesLayers:
+    {}
+  AnimationCurvePropertiesLayers:
+    B_trex_body:
+      properties:
+        - Rotation:
+            - W:
+                keyFrames:
+                  - [0.000000, 0.833965]
+                  - [0.033333, 0.833965]
+            - X:
+                keyFrames:
+                  - [0.000000, 0.551818]
+                  - [0.033333, 0.551818]
+            - Y:
+                keyFrames:
+                  - [0.000000, 0.000000]
+                  - [0.033333, 0.000000]
+            - Z:
+                keyFrames:
+                  - [0.000000, 0.000000]
+                  - [0.033333, 0.000000]
+    B_trex_hand_L:
+      properties:
+        []
+    B_trex_hand_R:
+      properties:
+        []
+    B_trex_head:
+      properties:
+        []
+    B_trex_mouth:
+      properties:
+        []
+    B_trex_neck:
+      properties:
+        []
+    B_trex_tail1:
+      properties:
+        - Rotation:
+            - W:
+                keyFrames:
+                  - [0.000000, 0.723508]
+                  - [0.033333, 0.723508]
+            - X:
+                keyFrames:
+                  - [0.000000, -0.690316]
+                  - [0.033333, -0.690316]
+            - Y:
+                keyFrames:
+                  - [0.000000, -0.000000]
+                  - [0.033333, -0.000000]
+            - Z:
+                keyFrames:
+                  - [0.000000, -0.000000]
+                  - [0.033333, -0.000000]
+    B_trex_tail2:
+      properties:
+        - Rotation:
+            - W:
+                keyFrames:
+                  - [0.000000, 0.999723]
+                  - [0.033333, 0.999723]
+            - X:
+                keyFrames:
+                  - [0.000000, -0.023530]
+                  - [0.033333, -0.023530]
+            - Y:
+                keyFrames:
+                  - [0.000000, -0.000000]
+                  - [0.033333, -0.000000]
+            - Z:
+                keyFrames:
+                  - [0.000000, 0.000000]
+                  - [0.033333, 0.000000]
+    B_trex_tail3:
+      properties:
+        - Rotation:
+            - W:
+                keyFrames:
+                  - [0.000000, 0.999992]
+                  - [0.033333, 0.999992]
+            - X:
+                keyFrames:
+                  - [0.000000, -0.003898]
+                  - [0.033333, -0.003898]
+            - Y:
+                keyFrames:
+                  - [0.000000, 0.000000]
+                  - [0.033333, 0.000000]
+            - Z:
+                keyFrames:
+                  - [0.000000, 0.000000]
+                  - [0.033333, 0.000000]
+    B_trex_thigh_L:
+      properties:
+        []
+    B_trex_thigh_R:
+      properties:
+        []
+  Events:
+    - time: -340282346638528859811704183484516925440.000000
+      value: BEGIN
+    - time: 340282346638528859811704183484516925440.000000
+      value: END
+  RotationMode: Quaternion

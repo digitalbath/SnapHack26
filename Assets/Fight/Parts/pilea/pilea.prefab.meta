@@ -1,0 +1,116 @@
+- !<AssetImportMetadata/2b08adc0-5965-4b77-9050-ce6fa8977e9a>
+  ImportedAssetIds:
+    ObjectPrefab: !<reference> 72f43c01-a4ce-484a-b920-8095f3e995d5
+  ImporterName: ObjectPrefabImporter
+  PrimaryAsset: !<reference> 72f43c01-a4ce-484a-b920-8095f3e995d5
+  PackageType: NotAPackage
+  LegacyPackagePolicy: ~
+  ExtraData:
+    {}
+  AssetDataMap:
+    ObjectPrefab: !<own> 106d6179-2cd4-4bbf-87dc-5528ca90d45b
+  DependentFiles:
+    []
+  ImporterSettings: !<AssetImporterSettings>
+    {}
+  CompressionSettings: !<own> 00000000-0000-0000-0000-000000000000
+- !<ObjectPrefabAssetData/106d6179-2cd4-4bbf-87dc-5528ca90d45b>
+  Prototype: !<ObjectOwner/ee93eade-6bdf-4759-855b-3d91157de8f4>
+    PackagePath: ""
+    objects:
+      - !<own> fbc33162-a679-4f07-4ed3-5c0e8c617930
+- !<SceneObject/212e6dec-3cb4-49b5-44d2-160e656d49ef>
+  PrefabRemaps:
+    []
+  Name: Scene
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Scale: {x: 1.000000, y: 1.000000, z: 1.000000}
+    HasSegmentScaleCompensation: false
+  Children:
+    - !<own> b7f10a2a-666f-4cfa-5b72-5c0edd01928d
+  Components:
+    []
+- !<SceneObject/2752ec7b-043f-4409-69fb-9f38f7e83a3e>
+  PrefabRemaps:
+    []
+  Name: Scenes
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Scale: {x: 1.000000, y: 1.000000, z: 1.000000}
+    HasSegmentScaleCompensation: false
+  Children:
+    - !<own> 212e6dec-3cb4-49b5-44d2-160e656d49ef
+  Components:
+    []
+- !<SceneObject/894002fe-f986-4c46-43bd-2177bca596dd>
+  PrefabRemaps:
+    []
+  Name: geometry_0
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Scale: {x: 1.000000, y: 1.000000, z: 1.000000}
+    HasSegmentScaleCompensation: false
+  Children:
+    []
+  Components:
+    - !<own> f5ced09e-8219-4df9-466e-ad6cd568d12e
+- !<SceneObject/b7f10a2a-666f-4cfa-5b72-5c0edd01928d>
+  PrefabRemaps:
+    []
+  Name: world
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Scale: {x: 1.000000, y: 1.000000, z: 1.000000}
+    HasSegmentScaleCompensation: false
+  Children:
+    - !<own> 894002fe-f986-4c46-43bd-2177bca596dd
+  Components:
+    []
+- !<RenderMeshVisual/f5ced09e-8219-4df9-466e-ad6cd568d12e>
+  PrefabRemaps:
+    []
+  Name: geometry_0
+  Enabled: true
+  RenderOrder: 0
+  StretchMode: Stretch
+  VerticalAlignment: Center
+  HorizontalAlignment: Center
+  MeshShadowMode: None
+  ShadowColor: {x: 1.000000, y: 1.000000, z: 1.000000, w: 1.000000}
+  ShadowDensity: 1.000000
+  Materials:
+    - !<reference> a91a53cc-1f71-461d-937d-7e9923fd5c82
+  Mesh: !<reference> 09fcef19-9db8-468c-a97f-b9572cad4dc4
+  Skin: !<reference> 00000000-0000-0000-0000-000000000000
+  BlendShapesEnabled: true
+  BlendNormals: false
+  BlendShapes:
+    {}
+- !<SceneObject/fbc33162-a679-4f07-4ed3-5c0e8c617930>
+  PrefabRemaps:
+    []
+  Name: pilea
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Scale: {x: 100.000000, y: 100.000000, z: 100.000000}
+    HasSegmentScaleCompensation: false
+  Children:
+    - !<own> 2752ec7b-043f-4409-69fb-9f38f7e83a3e
+  Components:
+    []

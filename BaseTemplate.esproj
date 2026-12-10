@@ -29,8 +29,8 @@ metaInfo:
   iconHash: ""
   videoPreviewHash: ""
   localizationsHash: ""
-  fromTemplateName: Spectacles
-  fromTemplateUrl: Lens Studio 5.21.0.26041305
+  fromTemplateName: Default
+  fromTemplateUrl: Lens Studio 5.25.2.26120502
   activationCamera: Front
   sourceMapEnabled: false
   shaderCacheInvalidationEnabled: false
@@ -45,8 +45,8 @@ metaInfo:
     minor: 0
     patch: 0
     build: 0
-  documentId: 22e6b4e0-6903-49ed-8942-abfa163c734f
-  originalDocumentId: 4492aa5f-47e4-4abe-9643-7d6f708b0869
+  documentId: 5d1a2b48-17d1-4203-b43e-7bf2124780a1
+  originalDocumentId: f3d524c5-ac07-44a7-b03a-e07d591396ec
   packageId: ""
   packageVersion: ""
   spkPrivilegeLevel: Generic

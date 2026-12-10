@@ -1,0 +1,80 @@
+- !<AssetImportMetadata/8ed408ef-f8d9-4963-9e3a-7a50f24d522f>
+  ImportedAssetIds:
+    TypeScriptAsset: !<reference> 298ae0c6-2c34-4815-8fde-fa8d75cdb95a
+  ImporterName: TypeScriptAssetImporter
+  PrimaryAsset: !<reference> 298ae0c6-2c34-4815-8fde-fa8d75cdb95a
+  PackageType: NotAPackage
+  LegacyPackagePolicy: ~
+  ExtraData:
+    {}
+  AssetDataMap:
+    TypeScriptAsset: !<own> 50f13ff9-d310-47f9-b300-fada36cfab62
+  DependentFiles:
+    []
+  ImporterSettings: !<AssetImporterSettings>
+    {}
+  CompressionSettings: !<own> 00000000-0000-0000-0000-000000000000
+- !<TypeScriptAssetData/50f13ff9-d310-47f9-b300-fada36cfab62>
+  SvgIcon: ""
+  SetupScript:
+    code: ""
+  Description: ""
+  VersionMajor: 0
+  VersionMinor: 0
+  VersionPatch: 0
+  VersionPrerelease: ""
+  UpdateOrder: 0
+  RunInEditor: false
+  ComponentUid: 091786fe-914d-42d5-b56c-a98a8a784b26
+  ExportUid: 00000000-0000-0000-0000-000000000000
+  PackagePolicy: CanBeUnpacked
+  ScriptInputsHidden:
+    autoShowOrbPreview: false
+    cropInsetFactor: false
+    frameTickAudio: false
+    maxFrameSizeCm: false
+    minFrameSizeCm: false
+    minHoldTimeSec: false
+    modeManager: false
+    photoCaptureController: false
+    previewForwardOffsetCm: false
+    smoothing: false
+    targetProjectionDepthCm: false
+    viewfinderFrame: false
+  ScriptTypesHidden:
+    {}
+  ReadMe: !<reference> 00000000-0000-0000-0000-000000000000
+  DeclarationFile: !<reference> 00000000-0000-0000-0000-000000000000
+  Tags:
+    []
+  Attachments:
+    []
+  DefaultScriptInputs:
+    - photoCaptureController: !<MappingBased.AssignableType_1> 00000000-0000-0000-0000-000000000000
+      modeManager: !<MappingBased.AssignableType_2> 00000000-0000-0000-0000-000000000000
+      viewfinderFrame: !<reference.SceneObject> 00000000-0000-0000-0000-000000000000
+      frameTickAudio: !<reference.AudioComponent> 00000000-0000-0000-0000-000000000000
+      minFrameSizeCm: !<float> 8.000000
+      maxFrameSizeCm: !<float> 55.000000
+      minHoldTimeSec: 0.150000
+      smoothing: 0.350000
+      previewForwardOffsetCm: !<float> 14.000000
+      autoShowOrbPreview: true
+      targetProjectionDepthCm: !<float> 180.000000
+      cropInsetFactor: 0.940000
+  ScriptTypes:
+    -
+      {}
+  InputLines:
+    - '// @input AssignableType_1 photoCaptureController {"hint":"PhotoCaptureController that takes the screenshot and plays shutter audio"}'
+    - '// @input AssignableType_2 modeManager {"hint":"Optional InteractionModeManager to pause framing when the hand menu is open"}'
+    - '// @input SceneObject viewfinderFrame {"hint":"3D circular viewfinder SceneObject shown between the two pinches"}'
+    - '// @input Component.AudioComponent frameTickAudio {"hint":"Optional AudioComponent for subtle lock-in tick when two-pinch framing starts"}'
+    - '// @input float minFrameSizeCm = 22 {"hint":"Minimum circle diameter in cm (kept large so captured photos stay crisp and high-resolution)"}'
+    - '// @input float maxFrameSizeCm = 150 {"hint":"Maximum circle diameter in cm"}'
+    - '// @input float minHoldTimeSec = 0.05 {"hint":"Minimum seconds both hands must pinch before releasing triggers a photo"}'
+    - '// @input float smoothing = 0.35 {"hint":"Smoothing factor (0-1) for viewfinder position, rotation, and size"}'
+    - '// @input float previewForwardOffsetCm = 14 {"hint":"Extra distance (cm) to push the captured screenshot UI forward away from hands to avoid accidental clicks"}'
+    - '// @input bool autoShowOrbPreview = true {"hint":"Automatically spawn the processing orb on startup for visual preview"}'
+    - '// @input float targetProjectionDepthCm = 180 {"hint":"Fallback target depth (cm) when WorldQuery depth hit is unavailable"}'
+    - '// @input float cropInsetFactor = 1 {"hint":"Scale factor applied to the viewfinder radius when cropping (1.0 = exact 1:1 match, no zoom)"}'

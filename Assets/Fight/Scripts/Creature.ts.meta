@@ -1,0 +1,118 @@
+- !<AssetImportMetadata/711d6fe7-ea70-456f-a85d-ccd53831aa52>
+  ImportedAssetIds:
+    TypeScriptAsset: !<reference> eefa5ce2-ddde-47cf-8228-8b51f768c537
+  ImporterName: TypeScriptAssetImporter
+  PrimaryAsset: !<reference> eefa5ce2-ddde-47cf-8228-8b51f768c537
+  PackageType: NotAPackage
+  LegacyPackagePolicy: ~
+  ExtraData:
+    {}
+  AssetDataMap:
+    TypeScriptAsset: !<own> 12095655-ca8e-4c0a-a105-a419ebe08f0b
+  DependentFiles:
+    []
+  ImporterSettings: !<AssetImporterSettings>
+    {}
+  CompressionSettings: !<own> 00000000-0000-0000-0000-000000000000
+- !<TypeScriptAssetData/12095655-ca8e-4c0a-a105-a419ebe08f0b>
+  SvgIcon: ""
+  SetupScript:
+    code: ""
+  Description: ""
+  VersionMajor: 0
+  VersionMinor: 0
+  VersionPatch: 0
+  VersionPrerelease: ""
+  UpdateOrder: 0
+  RunInEditor: false
+  ComponentUid: 92be565a-c9dd-4314-bca9-ec931d4c979b
+  ExportUid: 00000000-0000-0000-0000-000000000000
+  PackagePolicy: CanBeUnpacked
+  ScriptInputsHidden:
+    attackClip: false
+    boneMaterial: false
+    boneMesh: false
+    deathClip: false
+    displayName: false
+    eyeMesh: false
+    eyePupil: false
+    eyePupilMesh: false
+    eyeSize: false
+    eyeWhite: false
+    heightCm: false
+    hitClip: false
+    idleClip: false
+    lookAround: false
+    maxHp: false
+    maxPartLoss: false
+    partFill: false
+    partMaterials: false
+    partMeshes: false
+    power: false
+    rig: false
+    seed: false
+    slotCount: false
+    walkClip: false
+  ScriptTypesHidden:
+    {}
+  ReadMe: !<reference> 00000000-0000-0000-0000-000000000000
+  DeclarationFile: !<reference> 00000000-0000-0000-0000-000000000000
+  Tags:
+    []
+  Attachments:
+    []
+  DefaultScriptInputs:
+    - rig: !<reference.SceneObject> 00000000-0000-0000-0000-000000000000
+      partMeshes: !<reference.RenderMesh[]>
+        []
+      partMaterials: !<reference.Material[]>
+        []
+      seed: !<float> 1.000000
+      heightCm: !<float> 45.000000
+      partFill: 1.150000
+      maxPartLoss: 0.400000
+      displayName: You
+      maxHp: !<float> 100.000000
+      power: !<float> 12.000000
+      eyeMesh: !<reference.RenderMesh> 00000000-0000-0000-0000-000000000000
+      eyePupilMesh: !<reference.RenderMesh> 00000000-0000-0000-0000-000000000000
+      eyeWhite: !<reference.Material> 00000000-0000-0000-0000-000000000000
+      eyePupil: !<reference.Material> 00000000-0000-0000-0000-000000000000
+      eyeSize: 0.420000
+      lookAround: 0.300000
+      slotCount: !<float> 0.000000
+      boneMesh: !<reference.RenderMesh> 00000000-0000-0000-0000-000000000000
+      boneMaterial: !<reference.Material> 00000000-0000-0000-0000-000000000000
+      idleClip: idle
+      walkClip: walk
+      attackClip: attack
+      hitClip: hit
+      deathClip: death
+  ScriptTypes:
+    -
+      {}
+  InputLines:
+    - '// @input SceneObject rig {"hint":"Rig instance with the AnimationPlayer (the imported FBX prefab)"}'
+    - '// @input Asset.RenderMesh[] partMeshes {"hint":"Meshes to build the creature from (scans). Paired with Part Materials by index"}'
+    - "// @input Asset.Material[] partMaterials"
+    - '// @input float seed = 1 {"hint":"Changes which mesh goes on which bone"}'
+    - '// @input float heightCm = 45 {"hint":"Creature height in cm (from its lowest to its highest bone)"}'
+    - '// @input float partFill = 1.15 {"hint":"How much of each bone the mesh covers (1 = bone length)"}'
+    - '// @input float maxPartLoss = 0.4 {"hint":"Most of its parts (0..1) that can fall off before it dies, so it stays recognisable. On death the rest go"}'
+    - '// @input string displayName = "You"'
+    - // @input float maxHp = 100
+    - '// @input float power = 12 {"hint":"Damage per hit (randomised ±25%)"}'
+    - '// @input Asset.RenderMesh eyeMesh {"hint":"Googly eyes on the head bone: a sphere mesh, a white and a black material. Leave empty for no eyes"}'
+    - "// @input Asset.RenderMesh eyePupilMesh {\"hint\":\"The pupil part of the eye mesh (sits on the eyeball's surface)\"}"
+    - // @input Asset.Material eyeWhite
+    - // @input Asset.Material eyePupil
+    - "// @input float eyeSize = 0.42 {\"hint\":\"Eye size as a fraction of the head bone's length\"}"
+    - '// @input float lookAround = 0.3 {"hint":"How often the eyes glance away from the enemy (0 = never, 1 = always)"}'
+    - '// @input float slotCount {"hint":"Parts come from this many scan slots at runtime (setSlotMesh); 0 = use Part Meshes above"}'
+    - '// @input Asset.RenderMesh boneMesh {"hint":"Optional thin stick drawn along every bone, so the bare skeleton shows before parts arrive (a unit box)"}'
+    - // @input Asset.Material boneMaterial
+    - '// @input string idleClip = "idle" {"hint":"Clip name keywords. Empty or not found: faked in code"}'
+    - '// @input string walkClip = "walk"'
+    - '// @input string attackClip = "attack"'
+    - '// @input string hitClip = "hit"'
+    - '// @input string deathClip = "death"'

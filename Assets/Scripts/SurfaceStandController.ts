@@ -1,0 +1,2325 @@
+import {Interactable, TargetingVisual} from "InteractionKit.lspkg/Components/Interaction/Interactable/Interactable"
+import {IK} from "InteractionKit.lspkg/IK"
+import TrackedHand from "InteractionKit.lspkg/Providers/HandInputData/TrackedHand"
+import {PhotoCaptureController} from "./PhotoCaptureController"
+
+enum StandPhase {
+  FindSurface = 0,
+  Emerging = 1,
+  Active = 2,
+  Dismissing = 3,
+  Gone = 4
+}
+
+interface SlotVisual {
+  root: SceneObject
+  hexFrameVisual: RenderMeshVisual
+  hexFrameMat: Material | null
+  emptyCubeObj: SceneObject
+  emptyCubeVisual: RenderMeshVisual
+  emptyCubeMat: Material | null
+  filledOrbObj: SceneObject
+  filledOrbVisual: RenderMeshVisual
+  filledOrbMat: Material | null
+  photoDiscObj: SceneObject
+  photoDiscVisual: RenderMeshVisual
+  photoDiscMat: Material | null
+  photoDiscBuilder: MeshBuilder
+  deleteIconObj: SceneObject
+  deleteIconVisual: RenderMeshVisual
+  deleteIconMat: Material | null
+  collider: ColliderComponent | null
+  interactable: Interactable | null
+  filled: boolean
+  hasPhotoTexture: boolean
+  hovered: boolean
+  hoverAlpha: number
+  fillAnimElapsed: number
+}
+
+@component
+export class SurfaceStandController extends BaseScriptComponent {
+  @input
+  @hint("Main scene camera")
+  camera!: Camera
+
+  @input
+  @hint("PhotoCaptureController whose generated orbs automatically fly into the 3 slots")
+  photoCaptureController!: PhotoCaptureController
+
+  @input
+  @hint("Base SimplePBR material cloned for the 3D skeleton, pedestal, and slot cubes")
+  pbrBaseMaterial!: Material
+
+  @input
+  @hint("Base Unlit material cloned for the surface circle, portal ring, and glowing slot highlights")
+  unlitBaseMaterial!: Material
+
+  @input
+  @hint("Optional audio played when the stand platform and skeleton rise from the surface")
+  standEmergeAudio!: AudioComponent
+
+  @input
+  @hint("Optional audio played when an orb lands in a slot")
+  slotFillAudio!: AudioComponent
+
+  @input
+  @hint("Optional audio played when deleting an orb from a slot")
+  slotDeleteAudio!: AudioComponent
+
+  @input
+  @hint("Don't build the procedural human skeleton (a creature rig stands on the pedestal instead)")
+  hideSkeleton: boolean = false
+
+  @input
+  @hint("Duration in seconds of the non-linear stand emergence animation")
+  emergeDurationSec: number = 1.35
+
+  @input
+  @hint("Seconds after an orb is created before it automatically flies into the next unfilled slot")
+  orbAutoFlyDelaySec: number = 2.0
+
+  @input
+  @hint("Initial forward distance in cm from the user when the stand emerges")
+  followDistanceCm: number = 120.0
+
+  @input
+  @hint("Initial horizontal side offset in cm so the stand is NOT directly in front of you (+ = right, - = left)")
+  sideOffsetCm: number = 48.0
+
+  @input
+  @hint("Leash radius in cm (150 = 1.5m): inside this circle the stand stays completely still; walking beyond it pulls the stand along")
+  leashRadiusCm: number = 150.0
+
+  @input
+  @hint("How smoothly the stand follows once you walk beyond the leash radius (Y stays strictly locked to ground)")
+  followSpeed: number = 3.0
+
+  @input
+  @hint("Overall scale multiplier for the human skeleton stand and 3 slots")
+  standScale: number = 0.82
+
+  @input
+  @hint("Seconds to hold steady on a detected flat surface before locking in automatically")
+  surfaceConfirmHoldSec: number = 1.1
+
+  @input
+  @hint("In Lens Studio Desktop Preview (no WorldQuery depth), auto-confirm the flat surface after this many seconds (0 = wait for Space/Tap)")
+  previewAutoConfirmSec: number = 2.4
+
+  @input
+  @hint("Show a small circle + directional cue on the FOV edge whenever the stand is outside your field of view")
+  enableOffscreenIndicator: boolean = true
+
+  @input
+  @hint("How close to the FOV edge the indicator sits (0.5 - 0.92; 0.80 stays safely inside Spectacles rounded corners)")
+  indicatorEdgeMargin: number = 0.8
+
+  @input
+  @hint("Distance in cm in front of the camera where the FOV edge indicator is rendered")
+  indicatorDepthCm: number = 85.0
+
+  @input
+  @hint("Diameter in cm of the FOV edge indicator circle")
+  indicatorSizeCm: number = 3.6
+
+  private phase: StandPhase = StandPhase.FindSurface
+  private leftHand: TrackedHand | null = null
+  private rightHand: TrackedHand | null = null
+  private wasLeftPinching: boolean = false
+  private wasRightPinching: boolean = false
+
+  // WorldQuery surface detection
+  private hitTestSession: HitTestSession | null = null
+  private hasRealSurfaceHit: boolean = false
+  private latestSurfacePos: vec3 = vec3.zero()
+  private smoothedSurfacePos: vec3 = vec3.zero()
+  private hasSmoothedSurfacePos: boolean = false
+  private surfaceHoldElapsed: number = 0
+  private findPhaseElapsed: number = 0
+  private lastSteadyPos: vec3 = vec3.zero()
+
+  // Ground Y lock & leash-radius follow state
+  private groundY: number = 0
+  private standX: number = 95
+  private standZ: number = -240
+  private standYawRad: number = 0
+
+  // Emerge animation
+  private emergeElapsed: number = 0
+  private idleTime: number = 0
+
+  // Surface finder visuals
+  private finderRoot: SceneObject | null = null
+  private finderCircleObj: SceneObject | null = null
+  private finderCircleMat: Material | null = null
+
+  // Downward gaze cue (3 cascading chevrons shown when looking straight ahead in FindSurface)
+  private lookDownCueRoot: SceneObject | null = null
+  private lookDownChevronObjs: SceneObject[] = []
+  private lookDownChevronMats: Array<Material | null> = []
+  private lookDownCueAlpha: number = 0
+  private downChevronMesh: RenderMesh | null = null
+
+  // Stand & skeleton visuals
+  private standRoot: SceneObject | null = null
+  private standContentRoot: SceneObject | null = null
+  private portalRingObj: SceneObject | null = null
+  private portalRingMat: Material | null = null
+  private skeletonRigRoot: SceneObject | null = null
+  private readonly skeletonScaleFactor: number = 0.8
+  private skeletonChestLocalPos: vec3 = new vec3(0, 78, 0)
+  private skeletonPulseElapsed: number = 99
+
+  // 3 unfilled slots
+  private slots: SlotVisual[] = []
+
+  /** Called with (slot index, photo, crop) when a capture lands in a slot */
+  public onSlotFilled: ((index: number, tex: Texture | null, crop: Rect) => void)[] = []
+  /** Called with the slot index when a slot is emptied (deleted or reset) */
+  public onSlotCleared: ((index: number) => void)[] = []
+  /** Called when the stand has been placed on a surface and is up */
+  public onStandReady: (() => void)[] = []
+  private dismissT = 0
+  private dismissDone: (() => void) | null = null
+
+  // Shared procedural meshes
+  private unitBoxMesh: RenderMesh | null = null
+  private unitSphereMesh: RenderMesh | null = null
+  private unitCylinderMesh: RenderMesh | null = null
+  private flatDiscMesh: RenderMesh | null = null
+  private flatRingMesh: RenderMesh | null = null
+  private hexPrismMesh: RenderMesh | null = null
+  private pointerArrowMesh: RenderMesh | null = null
+  private xyQuadMesh: RenderMesh | null = null
+  private readonly slotDiscSegments: number = 48
+  private lastSlotDeleteTime: number = -10
+
+  // Off-screen FOV edge indicator
+  private offscreenIndicatorRoot: SceneObject | null = null
+  private offscreenDotObj: SceneObject | null = null
+  private offscreenDotMat: Material | null = null
+  private offscreenRingObj: SceneObject | null = null
+  private offscreenRingMat: Material | null = null
+  private offscreenArrowPivot: SceneObject | null = null
+  private offscreenArrowMat: Material | null = null
+  private offscreenIndicatorAlpha: number = 0
+  private smoothedIndicatorAngle: number = 0
+  private hasIndicatorAngle: boolean = false
+
+  // Orb auto-flight scheduling & guide line
+  private orbFlyPending: boolean = false
+  private orbFlyTimer: number = 0
+  private orbReadySoundPlayed: boolean = false
+  private readonly orbReadyLeadSec: number = 0.35
+  private pendingOrbTexture: Texture | null = null
+  private pendingOrbCropRect: Rect = Rect.create(-1, 1, -1, 1)
+  private activeFlightTargetSlotIdx: number | null = null
+  private orbGuideLineObj: SceneObject | null = null
+  private orbGuideLineMat: Material | null = null
+
+  onAwake(): void {
+    this.createEvent("OnStartEvent").bind(() => this.onStart())
+    this.createEvent("UpdateEvent").bind(() => this.onUpdate())
+    this.createEvent("TapEvent").bind(() => this.onTap())
+    this.createEvent("KeyPressEvent").bind((ev: KeyPressEvent) => this.onKeyPress(ev))
+  }
+
+  private onStart(): void {
+    try {
+      const handInputData = IK.HandInputData
+      this.leftHand = handInputData.getHand("left")
+      this.rightHand = handInputData.getHand("right")
+    } catch (e) {
+      print("[SurfaceStandController] HandInputData unavailable: " + e)
+    }
+
+    this.buildSharedMeshes()
+    this.buildSurfaceFinderVisuals()
+    this.buildLookDownCueVisuals()
+    this.buildStandAndSkeletonVisuals()
+    this.buildOrbGuideLine()
+    this.buildOffscreenIndicator()
+    this.initWorldQuery()
+
+    if (this.photoCaptureController) {
+      this.photoCaptureController.addGenerateListener((capturedTex: Texture | null, cropRect: Rect) => {
+        this.onOrbGenerated(capturedTex, cropRect)
+      })
+    }
+
+    this.enterFindSurfacePhase()
+    print("[SurfaceStandController] Ready -> starting with 'find a flat surface'")
+  }
+
+  private isInEditorPreview(): boolean {
+    try {
+      return Boolean(global.deviceInfoSystem && global.deviceInfoSystem.isEditor())
+    } catch (e) {
+      return true
+    }
+  }
+
+  private initWorldQuery(): void {
+    try {
+      const wqm = require("LensStudio:WorldQueryModule") as WorldQueryModule
+      if (wqm) {
+        const opts = HitTestSessionOptions.create()
+        opts.filter = true
+        this.hitTestSession = wqm.createHitTestSessionWithOptions(opts)
+        this.hitTestSession.start()
+        print("[SurfaceStandController] WorldQueryModule HitTestSession started")
+      }
+    } catch (e) {
+      this.hitTestSession = null
+      print("[SurfaceStandController] WorldQueryModule unavailable (using preview floor fallback): " + e)
+    }
+  }
+
+  public isStandActive(): boolean {
+    return this.phase === StandPhase.Emerging || this.phase === StandPhase.Active
+  }
+
+  public getGroundY(): number {
+    return this.groundY
+  }
+
+  public getNextEmptySlotIndex(): number {
+    for (let i = 0; i < this.slots.length; i++) {
+      if (!this.slots[i].filled) {
+        return i
+      }
+    }
+    return -1
+  }
+
+  public getFilledSlotCount(): number {
+    let count = 0
+    for (let i = 0; i < this.slots.length; i++) {
+      if (this.slots[i].filled) {
+        count++
+      }
+    }
+    return count
+  }
+
+  public getSlotWorldPosition(index: number): vec3 {
+    if (index >= 0 && index < this.slots.length) {
+      return this.slots[index].root.getTransform().getWorldPosition()
+    }
+    return this.getSkeletonChestWorldPosition()
+  }
+
+  public getSkeletonChestWorldPosition(): vec3 {
+    if (this.skeletonRigRoot) {
+      return this.skeletonRigRoot.getTransform().getWorldTransform().multiplyPoint(this.skeletonChestLocalPos)
+    }
+    return new vec3(this.standX, this.groundY + 75.0 * this.standScale, this.standZ)
+  }
+
+  public fillSlot(index: number, capturedTexture?: Texture | null, cropRect?: Rect): void {
+    if (index < 0 || index >= this.slots.length) {
+      return
+    }
+    const slot = this.slots[index]
+    slot.filled = true
+    slot.fillAnimElapsed = 0
+    slot.hovered = false
+    slot.hoverAlpha = 0
+
+    slot.emptyCubeObj.enabled = false
+
+    const effectiveCrop = cropRect || Rect.create(-1, 1, -1, 1)
+    if (capturedTexture && slot.photoDiscMat) {
+      // Ensure photoDiscMat uses the photo shader/material if it wasn't ready during build
+      this.updateSlotPhotoDiscUVs(slot.photoDiscBuilder, effectiveCrop)
+      slot.photoDiscMat.mainPass.baseTex = capturedTexture
+      slot.photoDiscMat.mainPass.baseColor = new vec4(1.0, 1.0, 1.0, 1.0)
+      slot.photoDiscObj.enabled = true
+      slot.photoDiscObj.getTransform().setLocalScale(new vec3(0.2, 0.2, 1.0))
+      slot.filledOrbObj.enabled = false
+      slot.hasPhotoTexture = true
+    } else {
+      slot.photoDiscObj.enabled = false
+      slot.filledOrbObj.enabled = true
+      slot.filledOrbObj.getTransform().setLocalScale(new vec3(0.2, 0.2, 0.2))
+      slot.hasPhotoTexture = false
+    }
+
+    if (slot.deleteIconObj) {
+      slot.deleteIconObj.enabled = false
+    }
+    this.ensureSlotDeleteInteraction(index)
+    if (slot.collider) {
+      slot.collider.enabled = true
+    }
+    if (slot.interactable) {
+      slot.interactable.enabled = true
+    }
+
+    if (slot.hexFrameMat) {
+      slot.hexFrameMat.mainPass.baseColor = new vec4(0.18, 0.72, 1.0, 0.96)
+    }
+    if (slot.filledOrbMat) {
+      slot.filledOrbMat.mainPass.baseColor = new vec4(0.65, 0.96, 1.0, 1.0)
+    }
+
+    if (this.slotFillAudio) {
+      this.slotFillAudio.play(1)
+    }
+
+    print(
+      "[SurfaceStandController] Slot " +
+        (index + 1) +
+        " / " +
+        this.slots.length +
+        " filled with " +
+        (slot.hasPhotoTexture ? "screenshot" : "orb") +
+        "! (" +
+        this.getFilledSlotCount() +
+        "/" +
+        this.slots.length +
+        ")"
+    )
+    const tex = capturedTexture || null
+    const crop = cropRect || Rect.create(-1, 1, -1, 1)
+    for (const cb of this.onSlotFilled) cb(index, tex, crop)
+  }
+
+  public clearSlot(index: number): void {
+    if (index < 0 || index >= this.slots.length) {
+      return
+    }
+    const slot = this.slots[index]
+    if (!slot.filled) {
+      return
+    }
+    slot.filled = false
+    slot.hasPhotoTexture = false
+    slot.hovered = false
+    slot.hoverAlpha = 0
+    slot.fillAnimElapsed = 0
+
+    slot.emptyCubeObj.enabled = true
+    slot.filledOrbObj.enabled = false
+    slot.photoDiscObj.enabled = false
+    slot.deleteIconObj.enabled = false
+    if (slot.collider) {
+      slot.collider.enabled = false
+    }
+    if (slot.interactable) {
+      slot.interactable.enabled = false
+    }
+    if (slot.hexFrameMat) {
+      slot.hexFrameMat.mainPass.baseColor = new vec4(0.22, 0.43, 0.71, 0.88)
+    }
+    if (slot.emptyCubeMat) {
+      slot.emptyCubeMat.mainPass.baseColor = new vec4(0.92, 0.95, 0.98, 0.72)
+    }
+    if (this.slotDeleteAudio) {
+      if (this.slotDeleteAudio.isPlaying()) {
+        this.slotDeleteAudio.stop(false)
+      }
+      this.slotDeleteAudio.play(1)
+    }
+    print(
+      "[SurfaceStandController] Slot " +
+        (index + 1) +
+        " deleted! (" +
+        this.getFilledSlotCount() +
+        "/" +
+        this.slots.length +
+        " filled)"
+    )
+    for (const cb of this.onSlotCleared) cb(index)
+  }
+
+  public resetSlots(): void {
+    for (let i = 0; i < this.slots.length; i++) {
+      const slot = this.slots[i]
+      if (slot.filled) for (const cb of this.onSlotCleared) cb(i)
+      slot.filled = false
+      slot.hasPhotoTexture = false
+      slot.hovered = false
+      slot.hoverAlpha = 0
+      slot.fillAnimElapsed = 0
+      slot.emptyCubeObj.enabled = true
+      slot.filledOrbObj.enabled = false
+      slot.photoDiscObj.enabled = false
+      slot.deleteIconObj.enabled = false
+      if (slot.collider) {
+        slot.collider.enabled = false
+      }
+      if (slot.interactable) {
+        slot.interactable.enabled = false
+      }
+      if (slot.hexFrameMat) {
+        slot.hexFrameMat.mainPass.baseColor = new vec4(0.22, 0.43, 0.71, 0.88)
+      }
+      if (slot.emptyCubeMat) {
+        slot.emptyCubeMat.mainPass.baseColor = new vec4(0.92, 0.95, 0.98, 0.72)
+      }
+    }
+  }
+
+  public resetToFindSurface(): void {
+    this.orbFlyPending = false
+    this.orbFlyTimer = 0
+    this.orbReadySoundPlayed = false
+    this.activeFlightTargetSlotIdx = null
+    this.hideOrbGuideLine()
+    this.resetSlots()
+    this.enterFindSurfacePhase()
+  }
+
+  private onOrbGenerated(capturedTex: Texture | null, cropRect: Rect): void {
+    this.pendingOrbTexture = capturedTex
+    this.pendingOrbCropRect = cropRect
+    this.orbFlyPending = true
+    this.orbReadySoundPlayed = false
+    this.orbFlyTimer = Math.max(0.2, this.orbAutoFlyDelaySec)
+    print(
+      "[SurfaceStandController] Screenshot ready -> will fly to stand slot in " +
+        this.orbFlyTimer.toFixed(1) +
+        "s"
+    )
+  }
+
+  private onTap(): void {
+    if (this.phase === StandPhase.FindSurface) {
+      this.confirmSurfaceNow()
+    }
+  }
+
+  private onKeyPress(ev: KeyPressEvent): void {
+    if (ev.key === Keys.Space) {
+      if (this.phase === StandPhase.FindSurface) {
+        this.confirmSurfaceNow()
+      }
+    } else if (ev.key === Keys.R) {
+      this.resetToFindSurface()
+      print("[SurfaceStandController] Reset to 'find a flat surface'")
+    }
+  }
+
+  private enterFindSurfacePhase(): void {
+    this.phase = StandPhase.FindSurface
+    this.hasRealSurfaceHit = false
+    this.hasSmoothedSurfacePos = false
+    this.surfaceHoldElapsed = 0
+    this.findPhaseElapsed = 0
+
+    if (this.finderRoot) {
+      this.finderRoot.enabled = true
+    }
+    if (this.finderCircleObj) {
+      this.finderCircleObj.getTransform().setLocalScale(new vec3(44.0, 1.0, 44.0))
+    }
+    this.hideLookDownCue(true)
+    if (this.standRoot) {
+      this.standRoot.enabled = false
+    }
+    this.hideOffscreenIndicator(true)
+    if (this.hitTestSession) {
+      try {
+        this.hitTestSession.start()
+      } catch (e) {
+        // Already started
+      }
+    }
+  }
+
+  private confirmSurfaceNow(): void {
+    if (this.phase !== StandPhase.FindSurface) {
+      return
+    }
+
+    const pos = this.hasSmoothedSurfacePos ? this.smoothedSurfacePos : this.computeFallbackSurfacePoint()
+    this.groundY = pos.y
+    this.standX = pos.x
+    this.standZ = pos.z
+
+    if (this.camera) {
+      const camPos = this.camera.getSceneObject().getTransform().getWorldPosition()
+      this.standYawRad = Math.atan2(camPos.x - this.standX, camPos.z - this.standZ)
+    } else {
+      this.standYawRad = 0
+    }
+
+    // Keep the flat surface circle visible at the exact locked spot while the platform rises out of it.
+    if (this.finderRoot) {
+      const fTr = this.finderRoot.getTransform()
+      fTr.setWorldPosition(new vec3(this.standX, this.groundY, this.standZ))
+      fTr.setWorldRotation(quat.fromEulerAngles(0, this.standYawRad, 0))
+    }
+    if (this.hitTestSession) {
+      try {
+        this.hitTestSession.stop()
+      } catch (e) {
+        // Ignore stop error
+      }
+    }
+
+    this.phase = StandPhase.Emerging
+    this.emergeElapsed = 0
+    this.resetSlots()
+
+    if (this.standRoot) {
+      this.standRoot.enabled = true
+      this.applyStandWorldTransform()
+    }
+    if (this.standContentRoot) {
+      const tr = this.standContentRoot.getTransform()
+      tr.setLocalPosition(vec3.zero())
+      tr.setLocalScale(new vec3(0.35, 0.01, 0.35))
+    }
+    if (this.portalRingObj) {
+      this.portalRingObj.enabled = true
+      this.portalRingObj.getTransform().setLocalScale(new vec3(44.0, 1.0, 44.0))
+    }
+    if (this.standEmergeAudio) {
+      if (this.standEmergeAudio.isPlaying()) {
+        this.standEmergeAudio.stop(false)
+      }
+      this.standEmergeAudio.play(1)
+    }
+
+    print(
+      "[SurfaceStandController] Flat surface locked at (" +
+        this.standX.toFixed(1) +
+        ", " +
+        this.groundY.toFixed(1) +
+        ", " +
+        this.standZ.toFixed(1) +
+        ") -> emerging stand directly from surface circle!"
+    )
+  }
+
+  private onUpdate(): void {
+    const dt = getDeltaTime()
+    this.idleTime += dt
+
+    if (!this.camera) {
+      return
+    }
+
+    switch (this.phase) {
+      case StandPhase.FindSurface:
+        this.updateFindSurface(dt)
+        this.updateLookDownCue(dt)
+        this.hideOffscreenIndicator(false, dt)
+        break
+      case StandPhase.Emerging:
+        this.applyStandWorldTransform()
+        this.updateEmerging(dt)
+        this.updateSlotAnimations(dt)
+        this.hideLookDownCue(false, dt)
+        this.updateOffscreenIndicator(dt)
+        break
+      case StandPhase.Dismissing:
+        this.updateDismiss(dt)
+        this.hideOffscreenIndicator(false, dt)
+        break
+      case StandPhase.Gone:
+        this.hideOffscreenIndicator(true)
+        break
+      case StandPhase.Active:
+        this.updateHorizontalFollow(dt)
+        this.updateIdleAnimations(dt)
+        this.updateSlotAnimations(dt)
+        this.updateOrbAutoFlight(dt)
+        this.hideLookDownCue(true)
+        this.updateOffscreenIndicator(dt)
+        break
+    }
+  }
+
+  /** Where things can stand on the pedestal (the stand's content root), once the stand is built */
+  public getMountRoot(): SceneObject | null {
+    return this.standContentRoot
+  }
+
+  /** Height of the pedestal's top surface above the stand's origin (cm, in the mount root's space) */
+  public getPedestalTopY(): number {
+    return 4.2 * this.standScale
+  }
+
+  /**
+   * Animate the stand away: the slots shrink one after another, then the pedestal and portal shrink to
+   * nothing. Move anything standing on the pedestal off it first. onDone runs when it's all gone.
+   */
+  public dismiss(onDone: () => void): void {
+    if (this.phase === StandPhase.Dismissing || this.phase === StandPhase.Gone) return
+    this.phase = StandPhase.Dismissing
+    this.dismissT = 0
+    this.dismissDone = onDone
+    this.hideOrbGuideLine()
+    for (const slot of this.slots) {
+      if (slot.interactable) slot.interactable.enabled = false
+      if (slot.collider) slot.collider.enabled = false
+      slot.deleteIconObj.enabled = false
+    }
+    if (this.slotDeleteAudio) this.slotDeleteAudio.play(1)
+  }
+
+  private readonly slotShrinkSec = 0.22
+  private readonly slotStaggerSec = 0.12
+  private readonly baseShrinkSec = 0.45
+
+  private updateDismiss(dt: number): void {
+    this.dismissT += dt
+    const t = this.dismissT
+    // slots: quick pop up then down, one after another
+    for (let i = 0; i < this.slots.length; i++) {
+      const k = Math.max(0, Math.min(1, (t - i * this.slotStaggerSec) / this.slotShrinkSec))
+      const s = k < 0.25 ? 1 + 0.15 * (k / 0.25) : 1.15 * (1 - (k - 0.25) / 0.75)
+      this.slots[i].root.getTransform().setLocalScale(vec3.one().uniformScale(Math.max(0.0001, s)))
+    }
+    // then the pedestal and portal
+    const baseStart = (this.slots.length - 1) * this.slotStaggerSec + this.slotShrinkSec
+    const b = Math.max(0, Math.min(1, (t - baseStart) / this.baseShrinkSec))
+    const e = 1 - b * b * b // ease in
+    const sc = vec3.one().uniformScale(Math.max(0.0001, e))
+    if (this.standContentRoot) this.standContentRoot.getTransform().setLocalScale(sc)
+    if (this.portalRingObj) {
+      const ps = 62.0 * this.standScale * Math.max(0.0001, e)
+      this.portalRingObj.getTransform().setLocalScale(new vec3(ps, 1.0, ps))
+    }
+    if (b >= 1) {
+      this.phase = StandPhase.Gone
+      if (this.standRoot) this.standRoot.enabled = false
+      const done = this.dismissDone
+      this.dismissDone = null
+      if (done) done()
+    }
+  }
+
+  private updateFindSurface(dt: number): void {
+    this.findPhaseElapsed += dt
+
+    const camTr = this.camera.getSceneObject().getTransform()
+    const camPos = camTr.getWorldPosition()
+    const camFwd = camTr.back.normalize() // Lens Studio camera looks down -Z
+
+    // Cast a WorldQuery ray forward-downward to detect horizontal flat surfaces
+    if (this.hitTestSession) {
+      const flatFwd = new vec3(camFwd.x, 0, camFwd.z)
+      const horizDir = flatFwd.lengthSquared > 0.0001 ? flatFwd.normalize() : new vec3(0, 0, -1)
+      // Blend camera gaze with a slight downward bias so looking naturally forward still finds tables/floors
+      const probeDir = camFwd.y < -0.15 ? camFwd : horizDir.add(new vec3(0, -0.45, 0)).normalize()
+      const rayStart = camPos
+      const rayEnd = camPos.add(probeDir.uniformScale(380.0))
+
+      this.hitTestSession.hitTest(rayStart, rayEnd, (hit?: WorldQueryHitTestResult | null) => {
+        if (hit && hit.normal && hit.normal.y >= 0.78) {
+          this.hasRealSurfaceHit = true
+          this.latestSurfacePos = hit.position
+        }
+      })
+    }
+
+    const targetPos = this.hasRealSurfaceHit ? this.latestSurfacePos : this.computeFallbackSurfacePoint()
+    if (!this.hasSmoothedSurfacePos) {
+      this.smoothedSurfacePos = targetPos
+      this.lastSteadyPos = targetPos
+      this.hasSmoothedSurfacePos = true
+    } else {
+      const alpha = Math.min(1.0, dt * 10.0)
+      this.smoothedSurfacePos = vec3.lerp(this.smoothedSurfacePos, targetPos, alpha)
+    }
+
+    // Place the single circle flat on the detected surface
+    if (this.finderRoot) {
+      const fTr = this.finderRoot.getTransform()
+      fTr.setWorldPosition(this.smoothedSurfacePos)
+      const yaw = Math.atan2(camPos.x - this.smoothedSurfacePos.x, camPos.z - this.smoothedSurfacePos.z)
+      fTr.setWorldRotation(quat.fromEulerAngles(0, yaw, 0))
+    }
+
+    // Lock-in progress tracking
+    let lockProgress = 0
+    if (this.hasRealSurfaceHit) {
+      const drift = this.smoothedSurfacePos.distance(this.lastSteadyPos)
+      if (drift < 12.0) {
+        this.surfaceHoldElapsed += dt
+      } else {
+        this.surfaceHoldElapsed = Math.max(0, this.surfaceHoldElapsed - dt * 1.5)
+        this.lastSteadyPos = this.smoothedSurfacePos
+      }
+      lockProgress = Math.min(1.0, this.surfaceHoldElapsed / Math.max(0.3, this.surfaceConfirmHoldSec))
+      if (lockProgress >= 1.0) {
+        this.confirmSurfaceNow()
+        return
+      }
+    } else if (this.isInEditorPreview() && this.previewAutoConfirmSec > 0) {
+      lockProgress = Math.min(1.0, this.findPhaseElapsed / this.previewAutoConfirmSec)
+      if (this.findPhaseElapsed >= this.previewAutoConfirmSec) {
+        this.confirmSurfaceNow()
+        return
+      }
+    }
+
+    // Gentle pulse and subtle opacity feedback on the single circle
+    const pulse = 1.0 + Math.sin(this.idleTime * 3.0) * 0.03
+    if (this.finderCircleObj) {
+      const diameter = 44.0 * pulse
+      this.finderCircleObj.getTransform().setLocalScale(new vec3(diameter, 1.0, diameter))
+    }
+    if (this.finderCircleMat) {
+      this.finderCircleMat.mainPass.baseColor = new vec4(0.96, 0.96, 0.94, 0.68 + 0.22 * lockProgress)
+    }
+
+    // Also allow instant pinch confirmation with either hand
+    if (this.checkSinglePinchConfirm()) {
+      this.confirmSurfaceNow()
+    }
+  }
+
+  private checkSinglePinchConfirm(): boolean {
+    const leftTracked = this.leftHand !== null && this.leftHand.isTracked()
+    const rightTracked = this.rightHand !== null && this.rightHand.isTracked()
+    const leftPinch = leftTracked && this.leftHand!.isPinching()
+    const rightPinch = rightTracked && this.rightHand!.isPinching()
+
+    const leftJust = leftPinch && !this.wasLeftPinching
+    const rightJust = rightPinch && !this.wasRightPinching
+    this.wasLeftPinching = leftPinch
+    this.wasRightPinching = rightPinch
+
+    // Only confirm on pinch if a real surface is hit (or we are in Preview)
+    if ((leftJust || rightJust) && (this.hasRealSurfaceHit || this.isInEditorPreview())) {
+      return true
+    }
+    return false
+  }
+
+  private computeFallbackSurfacePoint(): vec3 {
+    const camTr = this.camera.getSceneObject().getTransform()
+    const camPos = camTr.getWorldPosition()
+    const camFwd = camTr.back.normalize()
+    const flatFwd = new vec3(camFwd.x, 0, camFwd.z)
+    const dir = flatFwd.lengthSquared > 0.0001 ? flatFwd.normalize() : new vec3(0, 0, -1)
+
+    // In Desktop Preview where Camera starts at y=0, place virtual flat floor slightly below eye level
+    const fallbackFloorY = this.isInEditorPreview() ? camPos.y - 48.0 : camPos.y - 115.0
+    const dist = Math.max(120.0, this.followDistanceCm * 0.75)
+    return new vec3(camPos.x + dir.x * dist, fallbackFloorY, camPos.z + dir.z * dist)
+  }
+
+  /**
+   * 3-meter leash follow: stays completely stationary while you approach or walk around it
+   * inside leashRadiusCm; once you step beyond leashRadiusCm, smoothly pulls along on the ground (Y = groundY).
+   */
+  private updateHorizontalFollow(dt: number): void {
+    const camTr = this.camera.getSceneObject().getTransform()
+    const camPos = camTr.getWorldPosition()
+
+    const dx = this.standX - camPos.x
+    const dz = this.standZ - camPos.z
+    const horizDist = Math.hypot(dx, dz)
+    const maxRadius = Math.max(50.0, this.leashRadiusCm)
+
+    if (horizDist > maxRadius) {
+      const nx = dx / horizDist
+      const nz = dz / horizDist
+      const targetX = camPos.x + nx * maxRadius
+      const targetZ = camPos.z + nz * maxRadius
+
+      const alpha = 1.0 - Math.exp(-Math.max(0.5, this.followSpeed) * dt)
+      this.standX = this.standX + (targetX - this.standX) * alpha
+      this.standZ = this.standZ + (targetZ - this.standZ) * alpha
+
+      const targetYaw = Math.atan2(camPos.x - this.standX, camPos.z - this.standZ)
+      this.standYawRad = this.lerpAngleRad(this.standYawRad, targetYaw, Math.min(1.0, dt * 3.5))
+    }
+
+    this.applyStandWorldTransform()
+  }
+
+  private applyStandWorldTransform(): void {
+    if (!this.standRoot) {
+      return
+    }
+    const tr = this.standRoot.getTransform()
+    // Ground level ALWAYS stays locked to this.groundY (your zero Y)
+    tr.setWorldPosition(new vec3(this.standX, this.groundY, this.standZ))
+    tr.setWorldRotation(quat.fromEulerAngles(0, this.standYawRad, 0))
+  }
+
+  private updateEmerging(dt: number): void {
+    this.emergeElapsed += dt
+    const dur = Math.max(0.5, this.emergeDurationSec)
+    const t = Math.min(1.0, this.emergeElapsed / dur)
+
+    // Non-linear weighty multi-stage curves:
+    // 1. Horizontal base expands first (smooth cubic ease-in-out over first 62%) so pedestal anchors itself
+    const baseU = Math.min(1.0, t / 0.62)
+    const baseEase =
+      baseU < 0.5 ? 4.0 * baseU * baseU * baseU : 1.0 - Math.pow(-2.0 * baseU + 2.0, 3) * 0.5
+
+    // 2. Vertical emergence uses a heavy quintic S-curve (slow deliberate start -> substantial surge -> cushioned settle)
+    const riseU = Math.max(0.0, Math.min(1.0, (t - 0.07) / 0.85))
+    const riseEase = riseU * riseU * riseU * (riseU * (riseU * 6.0 - 15.0) + 10.0)
+
+    // 3. Subtle damped settle at the top so the platform feels weighty when locking into place
+    let settleBoost = 0.0
+    if (t > 0.82) {
+      const sU = Math.min(1.0, (t - 0.82) / 0.18)
+      settleBoost = Math.sin(sU * Math.PI) * (1.0 - sU) * 0.032
+    }
+
+    if (this.standContentRoot) {
+      const sXZ = 0.35 + 0.65 * baseEase
+      const sY = Math.max(0.01, 0.01 + 0.99 * riseEase + settleBoost)
+      const tr = this.standContentRoot.getTransform()
+      // Stay anchored strictly at y = 0 (the surface circle plane) so the platform rises directly out of the circle
+      tr.setLocalPosition(vec3.zero())
+      tr.setLocalScale(new vec3(sXZ, sY, sXZ))
+    }
+
+    // Keep the "find a flat surface" circle glowing as an open portal under the emerging pedestal,
+    // then fade it out smoothly once the pedestal has fully emerged (t > 0.72)
+    if (this.finderCircleObj) {
+      const targetDiscDiam = 44.0 * this.standScale
+      const discDiam = 44.0 + (targetDiscDiam - 44.0) * baseEase
+      this.finderCircleObj.getTransform().setLocalScale(new vec3(discDiam, 1.0, discDiam))
+    }
+    if (this.finderCircleMat) {
+      const fadeOut = t <= 0.72 ? 1.0 : Math.max(0.0, 1.0 - (t - 0.72) / 0.28)
+      const circleAlpha = 0.88 * fadeOut
+      this.finderCircleMat.mainPass.baseColor = new vec4(0.75, 0.94, 1.0, circleAlpha)
+    }
+
+    // Portal ring swells slightly during the main surge and settles around the pedestal
+    if (this.portalRingObj && this.portalRingMat) {
+      const targetRingDiam = 62.0 * this.standScale
+      const surgeRing = Math.sin(riseEase * Math.PI) * 5.0 * this.standScale
+      const ringDiam = 44.0 + (targetRingDiam - 44.0) * baseEase + surgeRing
+      this.portalRingObj.getTransform().setLocalScale(new vec3(ringDiam, 1.0, ringDiam))
+      const glow = 0.92 - 0.50 * riseEase + Math.sin(riseEase * Math.PI) * 0.12
+      this.portalRingMat.mainPass.baseColor = new vec4(0.45, 0.88, 1.0, Math.max(0.0, Math.min(1.0, glow)))
+    }
+
+    if (t >= 1.0) {
+      this.phase = StandPhase.Active
+      for (const cb of this.onStandReady) cb()
+      if (this.finderRoot) {
+        this.finderRoot.enabled = false
+      }
+      if (this.standContentRoot) {
+        const tr = this.standContentRoot.getTransform()
+        tr.setLocalPosition(vec3.zero())
+        tr.setLocalScale(vec3.one())
+      }
+      print("[SurfaceStandController] Stand emerged & active (following horizontally at groundY=" + this.groundY.toFixed(1) + ")")
+    }
+  }
+
+  private updateIdleAnimations(dt: number): void {
+    this.skeletonPulseElapsed += dt
+
+    if (this.skeletonRigRoot) {
+      // Gentle breathing bob while feet stay anchored near the pedestal
+      const breathe = 1.0 + Math.sin(this.idleTime * 2.1) * 0.012
+      const pulseBoost =
+        this.skeletonPulseElapsed < 0.45
+          ? 1.0 + Math.sin((this.skeletonPulseElapsed / 0.45) * Math.PI) * 0.08
+          : 1.0
+      const s = this.standScale * this.skeletonScaleFactor * pulseBoost
+      this.skeletonRigRoot.getTransform().setLocalScale(new vec3(s, s * breathe, s))
+    }
+
+    if (this.portalRingMat) {
+      const alpha = 0.36 + Math.sin(this.idleTime * 2.4) * 0.08
+      this.portalRingMat.mainPass.baseColor = new vec4(0.42, 0.85, 1.0, alpha)
+    }
+  }
+
+  private updateSlotAnimations(dt: number): void {
+    for (let i = 0; i < this.slots.length; i++) {
+      const slot = this.slots[i]
+      if (!slot.filled) {
+        // Gentle idle rotation on empty placeholder cube so slots clearly look ready to be filled
+        const angle = this.idleTime * 0.75 + i * 0.8
+        slot.emptyCubeObj.getTransform().setLocalRotation(quat.fromEulerAngles(0.42, angle, 0.25))
+      } else {
+        slot.fillAnimElapsed += dt
+        const popT = Math.min(1.0, slot.fillAnimElapsed / 0.38)
+        const overshoot = popT < 1.0 ? 1.0 + Math.sin(popT * Math.PI) * 0.24 : 1.0
+        const breathe = 1.0 + Math.sin(this.idleTime * 3.2 + i) * 0.03
+
+        if (slot.hasPhotoTexture) {
+          const photoDiam = 15.8 * this.standScale * overshoot * breathe
+          slot.photoDiscObj.getTransform().setLocalScale(new vec3(photoDiam, photoDiam, 1.0))
+        } else {
+          const orbSize = 10.5 * this.standScale * overshoot * breathe
+          slot.filledOrbObj.getTransform().setLocalScale(new vec3(orbSize, orbSize, orbSize))
+        }
+
+        // Smooth hover feedback & delete icon pop-in when aiming hand at a filled slot
+        const targetHover = slot.hovered ? 1.0 : 0.0
+        const hoverSpeed = slot.hovered ? 16.0 : 12.0
+        slot.hoverAlpha += (targetHover - slot.hoverAlpha) * (1.0 - Math.exp(-hoverSpeed * dt))
+        if (slot.hoverAlpha < 0.01) {
+          slot.hoverAlpha = 0
+        }
+
+        const showDel = slot.hoverAlpha > 0.01
+        slot.deleteIconObj.enabled = showDel
+        if (showDel) {
+          const delBase = 9.2 * this.standScale
+          const delScale = delBase * (0.72 + 0.34 * slot.hoverAlpha)
+          slot.deleteIconObj.getTransform().setLocalScale(new vec3(delScale, delScale, 1.0))
+          if (slot.deleteIconMat) {
+            slot.deleteIconMat.mainPass.baseColor = new vec4(1.0, 1.0, 1.0, Math.min(1.0, slot.hoverAlpha))
+          }
+        }
+
+        if (slot.hexFrameMat) {
+          const h = slot.hoverAlpha
+          slot.hexFrameMat.mainPass.baseColor = new vec4(
+            0.18 + (0.95 - 0.18) * h,
+            0.72 + (0.28 - 0.72) * h,
+            1.0 + (0.30 - 1.0) * h,
+            0.96
+          )
+        }
+
+        if (slot.hasPhotoTexture && slot.photoDiscMat) {
+          const tint = 1.0 - 0.32 * slot.hoverAlpha
+          slot.photoDiscMat.mainPass.baseColor = new vec4(tint, tint, tint, 1.0)
+        }
+      }
+    }
+  }
+
+  private updateOrbAutoFlight(dt: number): void {
+    if (!this.photoCaptureController) {
+      this.hideOrbGuideLine()
+      return
+    }
+
+    // Keep the guide line updated while orb is flying to its destination slot
+    if (this.activeFlightTargetSlotIdx !== null) {
+      if (!this.photoCaptureController.isOrbInFlight()) {
+        this.activeFlightTargetSlotIdx = null
+        this.hideOrbGuideLine()
+      } else {
+        const orbPos = this.photoCaptureController.getOrbWorldPosition()
+        const targetPos =
+          this.activeFlightTargetSlotIdx >= 0
+            ? this.getSlotWorldPosition(this.activeFlightTargetSlotIdx)
+            : this.getSkeletonChestWorldPosition()
+        if (orbPos) {
+          this.updateOrbGuideLine(orbPos, targetPos, 0.45, 0.85)
+        } else {
+          this.hideOrbGuideLine()
+        }
+      }
+      return
+    }
+
+    if (!this.orbFlyPending) {
+      this.hideOrbGuideLine()
+      return
+    }
+
+    // If user deleted the orb before the 2s timer completed, cancel cleanly
+    if (!this.photoCaptureController.isOrbActiveAndWaiting()) {
+      this.orbFlyPending = false
+      this.orbFlyTimer = 0
+      this.orbReadySoundPlayed = false
+      this.hideOrbGuideLine()
+      return
+    }
+
+    const nextSlotIdx = this.getNextEmptySlotIndex()
+    const previewTargetPos =
+      nextSlotIdx !== -1 ? this.getSlotWorldPosition(nextSlotIdx) : this.getSkeletonChestWorldPosition()
+    const orbPos = this.photoCaptureController.getOrbWorldPosition()
+    if (orbPos) {
+      const pulse = 0.55 + Math.sin(this.idleTime * 6.0) * 0.15
+      this.updateOrbGuideLine(orbPos, previewTargetPos, 0.52, pulse)
+    }
+
+    this.orbFlyTimer -= dt
+    if (!this.orbReadySoundPlayed && this.orbFlyTimer <= this.orbReadyLeadSec) {
+      this.orbReadySoundPlayed = true
+      this.photoCaptureController.playOrbReadySound()
+    }
+    if (this.orbFlyTimer > 0) {
+      return
+    }
+
+    this.orbFlyPending = false
+    // Always grab the freshest captured texture (in case onNewFrame refreshed after triggerGenerateAction)
+    const capturedTex = this.photoCaptureController.getLastCapturedTexture() || this.pendingOrbTexture
+    const capturedCrop = this.photoCaptureController.getLastCropRect() || this.pendingOrbCropRect
+
+    if (nextSlotIdx !== -1) {
+      this.activeFlightTargetSlotIdx = nextSlotIdx
+      print("[SurfaceStandController] Launching screenshot -> Slot " + (nextSlotIdx + 1))
+      this.photoCaptureController.launchOrbToTarget(
+        () => this.getSlotWorldPosition(nextSlotIdx),
+        () => {
+          this.activeFlightTargetSlotIdx = null
+          this.hideOrbGuideLine()
+          this.fillSlot(nextSlotIdx, capturedTex, capturedCrop)
+        }
+      )
+    } else {
+      this.activeFlightTargetSlotIdx = -1
+      print("[SurfaceStandController] All 3 slots filled -> launching orb to skeleton center")
+      this.photoCaptureController.launchOrbToTarget(
+        () => this.getSkeletonChestWorldPosition(),
+        () => {
+          this.activeFlightTargetSlotIdx = null
+          this.hideOrbGuideLine()
+          this.skeletonPulseElapsed = 0
+          if (this.slotFillAudio) {
+            this.slotFillAudio.play(1)
+          }
+        }
+      )
+    }
+  }
+
+  private buildOrbGuideLine(): void {
+    const lineObj = global.scene.createSceneObject("OrbTargetGuideLine")
+    lineObj.setParent(this.getSceneObject())
+    lineObj.enabled = false
+
+    const rmv = lineObj.createComponent("Component.RenderMeshVisual") as RenderMeshVisual
+    rmv.mesh = this.unitCylinderMesh!
+    this.orbGuideLineMat = this.cloneUnlitMaterial(new vec4(0.62, 0.94, 1.0, 0.65))
+    if (this.orbGuideLineMat) {
+      rmv.mainMaterial = this.orbGuideLineMat
+    }
+    this.orbGuideLineObj = lineObj
+  }
+
+  private updateOrbGuideLine(startPos: vec3, endPos: vec3, thicknessCm: number, alpha: number): void {
+    if (!this.orbGuideLineObj) {
+      return
+    }
+    const delta = endPos.sub(startPos)
+    const len = delta.length
+    if (len < 2.0) {
+      this.orbGuideLineObj.enabled = false
+      return
+    }
+
+    const mid = startPos.add(endPos).uniformScale(0.5)
+    const dir = delta.uniformScale(1.0 / len)
+
+    this.orbGuideLineObj.enabled = true
+    const tr = this.orbGuideLineObj.getTransform()
+    tr.setWorldPosition(mid)
+    tr.setWorldRotation(quat.rotationFromTo(vec3.up(), dir))
+    tr.setLocalScale(new vec3(thicknessCm, len, thicknessCm))
+
+    if (this.orbGuideLineMat) {
+      this.orbGuideLineMat.mainPass.baseColor = new vec4(0.62, 0.94, 1.0, Math.max(0.0, Math.min(1.0, alpha)))
+    }
+  }
+
+  private hideOrbGuideLine(): void {
+    if (this.orbGuideLineObj && this.orbGuideLineObj.enabled) {
+      this.orbGuideLineObj.enabled = false
+    }
+  }
+
+  // ---------------------------------------------------------------------------
+  // Off-Screen FOV Edge Indicator (helps locate the stand when out of view)
+  // ---------------------------------------------------------------------------
+
+  private buildOffscreenIndicator(): void {
+    const root = global.scene.createSceneObject("StandOffscreenIndicator")
+    root.setParent(this.getSceneObject())
+    root.enabled = false
+    this.offscreenIndicatorRoot = root
+
+    const faceCamRot = quat.fromEulerAngles(Math.PI * 0.5, 0, 0)
+
+    // Soft outer glowing ring
+    const ringObj = global.scene.createSceneObject("OffscreenIndicatorRing")
+    ringObj.setParent(root)
+    ringObj.getTransform().setLocalRotation(faceCamRot)
+    const ringVisual = ringObj.createComponent("Component.RenderMeshVisual") as RenderMeshVisual
+    ringVisual.mesh = this.flatRingMesh!
+    ringVisual.setRenderOrder(120)
+    this.offscreenRingMat = this.cloneOverlayUnlitMaterial(new vec4(0.42, 0.88, 1.0, 0.0))
+    if (this.offscreenRingMat) {
+      ringVisual.mainMaterial = this.offscreenRingMat
+    }
+    this.offscreenRingObj = ringObj
+
+    // Crisp inner circle dot
+    const dotObj = global.scene.createSceneObject("OffscreenIndicatorDot")
+    dotObj.setParent(root)
+    dotObj.getTransform().setLocalPosition(new vec3(0, 0, 0.05))
+    dotObj.getTransform().setLocalRotation(faceCamRot)
+    const dotVisual = dotObj.createComponent("Component.RenderMeshVisual") as RenderMeshVisual
+    dotVisual.mesh = this.flatDiscMesh!
+    dotVisual.setRenderOrder(121)
+    this.offscreenDotMat = this.cloneOverlayUnlitMaterial(new vec4(0.92, 0.98, 1.0, 0.0))
+    if (this.offscreenDotMat) {
+      dotVisual.mainMaterial = this.offscreenDotMat
+    }
+    this.offscreenDotObj = dotObj
+
+    // Small directional chevron/triangle pointing outward toward the stand
+    const arrowPivot = global.scene.createSceneObject("OffscreenIndicatorArrowPivot")
+    arrowPivot.setParent(root)
+    arrowPivot.getTransform().setLocalPosition(new vec3(0, 0, 0.06))
+    this.offscreenArrowPivot = arrowPivot
+
+    const arrowObj = global.scene.createSceneObject("OffscreenIndicatorArrow")
+    arrowObj.setParent(arrowPivot)
+    const arrowVisual = arrowObj.createComponent("Component.RenderMeshVisual") as RenderMeshVisual
+    arrowVisual.mesh = this.pointerArrowMesh!
+    arrowVisual.setRenderOrder(122)
+    this.offscreenArrowMat = this.cloneOverlayUnlitMaterial(new vec4(0.55, 0.93, 1.0, 0.0))
+    if (this.offscreenArrowMat) {
+      arrowVisual.mainMaterial = this.offscreenArrowMat
+    }
+  }
+
+  private cloneOverlayUnlitMaterial(color: vec4): Material | null {
+    const m = this.cloneUnlitMaterial(color)
+    if (!m) {
+      return null
+    }
+    try {
+      m.mainPass.depthTest = false
+      m.mainPass.depthWrite = false
+    } catch (e) {
+      // Ignore if material pass doesn't expose depthTest/depthWrite
+    }
+    return m
+  }
+
+  private hideOffscreenIndicator(instant: boolean = true, dt: number = 0): void {
+    if (!this.offscreenIndicatorRoot) {
+      return
+    }
+    if (instant || dt <= 0) {
+      this.offscreenIndicatorAlpha = 0
+      this.hasIndicatorAngle = false
+      this.offscreenIndicatorRoot.enabled = false
+      return
+    }
+    const fadeAlpha = 1.0 - Math.exp(-10.0 * dt)
+    this.offscreenIndicatorAlpha += (0 - this.offscreenIndicatorAlpha) * fadeAlpha
+    if (this.offscreenIndicatorAlpha < 0.01) {
+      this.offscreenIndicatorAlpha = 0
+      this.offscreenIndicatorRoot.enabled = false
+    } else {
+      this.applyOffscreenIndicatorAlpha(this.offscreenIndicatorAlpha)
+    }
+  }
+
+  private updateOffscreenIndicator(dt: number): void {
+    if (!this.offscreenIndicatorRoot || !this.camera) {
+      return
+    }
+    if (!this.enableOffscreenIndicator) {
+      this.hideOffscreenIndicator(true)
+      return
+    }
+
+    const camTr = this.camera.getSceneObject().getTransform()
+    const camPos = camTr.getWorldPosition()
+    const camFwd = camTr.back.normalize() // Lens Studio camera looks down -Z
+    const camRight = camTr.right.normalize()
+    const camUp = camTr.up.normalize()
+
+    // Visual center of the stand (roughly mid-height of the skeleton + slots)
+    const targetWorldPos = new vec3(this.standX, this.groundY + 55.0 * this.standScale, this.standZ)
+    const toTarget = targetWorldPos.sub(camPos)
+
+    const localZ = toTarget.dot(camFwd)
+    const localX = toTarget.dot(camRight)
+    const localY = toTarget.dot(camUp)
+
+    const vFov = this.camera.fov > 0.1 ? this.camera.fov : (60.0 * Math.PI) / 180.0
+    const aspect = this.camera.aspect > 0.1 ? this.camera.aspect : 1.0
+    const tanHalfV = Math.tan(vFov * 0.5)
+    const tanHalfH = tanHalfV * aspect
+
+    let isInFov = false
+    if (localZ > 10.0) {
+      const ndcX = localX / (localZ * tanHalfH)
+      const ndcY = localY / (localZ * tanHalfV)
+      // Slightly generous threshold so the indicator only appears once the stand leaves the viewport
+      if (Math.abs(ndcX) <= 0.96 && Math.abs(ndcY) <= 0.96) {
+        isInFov = true
+      }
+    }
+
+    const targetAlpha = isInFov ? 0.0 : 1.0
+    const fadeSpeed = isInFov ? 12.0 : 8.5
+    this.offscreenIndicatorAlpha += (targetAlpha - this.offscreenIndicatorAlpha) * (1.0 - Math.exp(-fadeSpeed * dt))
+
+    if (this.offscreenIndicatorAlpha < 0.01) {
+      this.offscreenIndicatorAlpha = 0
+      this.offscreenIndicatorRoot.enabled = false
+      if (isInFov) {
+        this.hasIndicatorAngle = false
+      }
+      return
+    }
+
+    // Direction in normalized screen space (works seamlessly even when target is behind camera)
+    const dirX = localX / Math.max(0.0001, tanHalfH)
+    const dirY = localY / Math.max(0.0001, tanHalfV)
+    const dirLen = Math.hypot(dirX, dirY)
+
+    let rawAngle = this.smoothedIndicatorAngle
+    if (dirLen > 0.001) {
+      rawAngle = Math.atan2(dirY, dirX)
+    } else if (!this.hasIndicatorAngle) {
+      rawAngle = 0
+    }
+
+    if (!this.hasIndicatorAngle) {
+      this.smoothedIndicatorAngle = rawAngle
+      this.hasIndicatorAngle = true
+    } else {
+      const angleAlpha = 1.0 - Math.exp(-18.0 * dt)
+      this.smoothedIndicatorAngle = this.lerpAngleRad(this.smoothedIndicatorAngle, rawAngle, angleAlpha)
+    }
+
+    // Elliptical edge inside FOV so it hugs edges cleanly and never clips rounded Spectacles corners
+    const margin = Math.max(0.45, Math.min(0.94, this.indicatorEdgeMargin))
+    const edgeX = Math.cos(this.smoothedIndicatorAngle) * margin
+    const edgeY = Math.sin(this.smoothedIndicatorAngle) * margin
+
+    const depth = Math.max(30.0, this.indicatorDepthCm)
+    const posX = edgeX * depth * tanHalfH
+    const posY = edgeY * depth * tanHalfV
+
+    const worldPos = camPos
+      .add(camRight.uniformScale(posX))
+      .add(camUp.uniformScale(posY))
+      .add(camFwd.uniformScale(depth))
+
+    this.offscreenIndicatorRoot.enabled = true
+    const rootTr = this.offscreenIndicatorRoot.getTransform()
+    rootTr.setWorldPosition(worldPos)
+    // Camera world rotation has +X right, +Y up, +Z facing directly back toward the camera
+    rootTr.setWorldRotation(camTr.getWorldRotation())
+
+    // Scale & subtle breathing pulse
+    const baseSize = Math.max(1.2, this.indicatorSizeCm)
+    const popScale = 0.72 + 0.28 * this.offscreenIndicatorAlpha
+    const pulse = 1.0 + Math.sin(this.idleTime * 4.2) * 0.1
+    const dotDiam = baseSize * 0.56 * popScale
+    const ringDiam = baseSize * 1.18 * pulse * popScale
+
+    if (this.offscreenDotObj) {
+      this.offscreenDotObj.getTransform().setLocalScale(new vec3(dotDiam, 1.0, dotDiam))
+    }
+    if (this.offscreenRingObj) {
+      this.offscreenRingObj.getTransform().setLocalScale(new vec3(ringDiam, 1.0, ringDiam))
+    }
+    if (this.offscreenArrowPivot) {
+      // Visual outward angle on screen (accounts for non-square aspect ratios)
+      const visualAngle = Math.atan2(posY, posX)
+      const pTr = this.offscreenArrowPivot.getTransform()
+      pTr.setLocalRotation(quat.fromEulerAngles(0, 0, visualAngle))
+      const arrowScale = baseSize * 0.92 * popScale
+      pTr.setLocalScale(new vec3(arrowScale, arrowScale, 1.0))
+    }
+
+    this.applyOffscreenIndicatorAlpha(this.offscreenIndicatorAlpha)
+  }
+
+  private applyOffscreenIndicatorAlpha(alpha: number): void {
+    const a = Math.max(0.0, Math.min(1.0, alpha))
+    const ringPulseAlpha = 0.58 + Math.sin(this.idleTime * 4.2) * 0.16
+    if (this.offscreenDotMat) {
+      this.offscreenDotMat.mainPass.baseColor = new vec4(0.92, 0.98, 1.0, 0.92 * a)
+    }
+    if (this.offscreenRingMat) {
+      this.offscreenRingMat.mainPass.baseColor = new vec4(0.42, 0.88, 1.0, ringPulseAlpha * a)
+    }
+    if (this.offscreenArrowMat) {
+      this.offscreenArrowMat.mainPass.baseColor = new vec4(0.58, 0.94, 1.0, 0.95 * a)
+    }
+  }
+
+  // ---------------------------------------------------------------------------
+  // Visual Construction: Surface Finder (flat floor circle, no text)
+  // ---------------------------------------------------------------------------
+
+  private buildSurfaceFinderVisuals(): void {
+    const root = global.scene.createSceneObject("SurfaceFinderRoot")
+    root.setParent(this.getSceneObject())
+    this.finderRoot = root
+
+    // Simple single flat circle on the detected surface
+    const circleObj = global.scene.createSceneObject("FlatSurfaceCircle")
+    circleObj.setParent(root)
+    circleObj.getTransform().setLocalPosition(new vec3(0, 0.3, 0))
+    circleObj.getTransform().setLocalScale(new vec3(44.0, 1.0, 44.0))
+    const circleVisual = circleObj.createComponent("Component.RenderMeshVisual") as RenderMeshVisual
+    circleVisual.mesh = this.flatDiscMesh!
+    this.finderCircleMat = this.cloneUnlitMaterial(new vec4(0.96, 0.96, 0.94, 0.68))
+    if (this.finderCircleMat) {
+      circleVisual.mainMaterial = this.finderCircleMat
+    }
+    this.finderCircleObj = circleObj
+  }
+
+  // ---------------------------------------------------------------------------
+  // Visual Construction & Update: Downward Gaze Cue (3 cascading chevrons)
+  // ---------------------------------------------------------------------------
+
+  private buildLookDownCueVisuals(): void {
+    const root = global.scene.createSceneObject("LookDownChevronCueRoot")
+    root.setParent(this.getSceneObject())
+    root.enabled = false
+    this.lookDownCueRoot = root
+    this.lookDownChevronObjs = []
+    this.lookDownChevronMats = []
+
+    for (let i = 0; i < 3; i++) {
+      const chevObj = global.scene.createSceneObject("LookDownChevron_" + i)
+      chevObj.setParent(root)
+      const visual = chevObj.createComponent("Component.RenderMeshVisual") as RenderMeshVisual
+      visual.mesh = this.downChevronMesh!
+      visual.setRenderOrder(125 + i)
+      const mat = this.cloneOverlayUnlitMaterial(new vec4(0.58, 0.93, 1.0, 0.0))
+      if (mat) {
+        visual.mainMaterial = mat
+      }
+      this.lookDownChevronObjs.push(chevObj)
+      this.lookDownChevronMats.push(mat)
+    }
+  }
+
+  private hideLookDownCue(instant: boolean = true, dt: number = 0): void {
+    if (!this.lookDownCueRoot) {
+      return
+    }
+    if (instant || dt <= 0) {
+      this.lookDownCueAlpha = 0
+      this.lookDownCueRoot.enabled = false
+      return
+    }
+    const fade = 1.0 - Math.exp(-10.0 * dt)
+    this.lookDownCueAlpha += (0.0 - this.lookDownCueAlpha) * fade
+    if (this.lookDownCueAlpha < 0.01) {
+      this.lookDownCueAlpha = 0
+      this.lookDownCueRoot.enabled = false
+    } else {
+      this.applyLookDownChevronColors()
+    }
+  }
+
+  private updateLookDownCue(dt: number): void {
+    if (!this.lookDownCueRoot || !this.camera) {
+      return
+    }
+
+    const camTr = this.camera.getSceneObject().getTransform()
+    const camPos = camTr.getWorldPosition()
+    const camFwd = camTr.back.normalize() // Lens Studio camera looks down -Z
+    const camUp = camTr.up.normalize()
+
+    // Show downward chevrons when user is looking roughly straight ahead (pitch above -15 deg)
+    const lookDownThresholdY = -Math.sin((15.0 * Math.PI) / 180.0) // ~ -0.2588
+    const isLookingStraight = camFwd.y > lookDownThresholdY
+
+    const targetAlpha = isLookingStraight ? 1.0 : 0.0
+    const fadeSpeed = isLookingStraight ? 7.5 : 11.0
+    this.lookDownCueAlpha += (targetAlpha - this.lookDownCueAlpha) * (1.0 - Math.exp(-fadeSpeed * dt))
+
+    if (this.lookDownCueAlpha < 0.01) {
+      this.lookDownCueAlpha = 0
+      this.lookDownCueRoot.enabled = false
+      return
+    }
+
+    const vFov = this.camera.fov > 0.1 ? this.camera.fov : (60.0 * Math.PI) / 180.0
+    const tanHalfV = Math.tan(vFov * 0.5)
+    const depth = Math.max(30.0, this.indicatorDepthCm)
+    // Sit cleanly in the lower-center of the FOV without clipping rounded Spectacles corners
+    const posY = -0.34 * depth * tanHalfV
+
+    const worldPos = camPos.add(camUp.uniformScale(posY)).add(camFwd.uniformScale(depth))
+
+    this.lookDownCueRoot.enabled = true
+    const rootTr = this.lookDownCueRoot.getTransform()
+    rootTr.setWorldPosition(worldPos)
+    rootTr.setWorldRotation(camTr.getWorldRotation())
+
+    const baseWidth = Math.max(3.6, this.indicatorSizeCm * 1.35)
+    const stepY = baseWidth * 0.56
+    const bobY = Math.sin(this.idleTime * 2.6) * (baseWidth * 0.14)
+
+    for (let i = 0; i < this.lookDownChevronObjs.length; i++) {
+      const chevTr = this.lookDownChevronObjs[i].getTransform()
+      const localY = (1 - i) * stepY + bobY
+      const scale = baseWidth * (0.84 + i * 0.16)
+      chevTr.setLocalPosition(new vec3(0, localY, 0))
+      chevTr.setLocalScale(new vec3(scale, scale, 1.0))
+    }
+
+    this.applyLookDownChevronColors()
+  }
+
+  private applyLookDownChevronColors(): void {
+    const a = Math.max(0.0, Math.min(1.0, this.lookDownCueAlpha))
+    for (let i = 0; i < this.lookDownChevronMats.length; i++) {
+      const mat = this.lookDownChevronMats[i]
+      if (!mat) {
+        continue
+      }
+      // Cascading downward wave across the 3 chevrons
+      const wave = (((this.idleTime * 1.5 - i * 0.28) % 1.0) + 1.0) % 1.0
+      const waveAlpha = 0.25 + 0.72 * Math.pow(Math.sin(wave * Math.PI), 1.4)
+      mat.mainPass.baseColor = new vec4(0.58, 0.93, 1.0, waveAlpha * a)
+    }
+  }
+
+  // ---------------------------------------------------------------------------
+  // Visual Construction: Stand + Human Skeleton + 3 Unfilled Hexagon Slots
+  // ---------------------------------------------------------------------------
+
+  private buildStandAndSkeletonVisuals(): void {
+    const root = global.scene.createSceneObject("StandWorldRoot")
+    root.setParent(this.getSceneObject())
+    root.enabled = false
+    this.standRoot = root
+
+    // Ground portal ring that stays flush on y = groundY
+    const portalObj = global.scene.createSceneObject("StandPortalRing")
+    portalObj.setParent(root)
+    portalObj.getTransform().setLocalPosition(new vec3(0, 0.4, 0))
+    portalObj.getTransform().setLocalScale(new vec3(62.0 * this.standScale, 1.0, 62.0 * this.standScale))
+    const portalVisual = portalObj.createComponent("Component.RenderMeshVisual") as RenderMeshVisual
+    portalVisual.mesh = this.flatRingMesh!
+    this.portalRingMat = this.cloneUnlitMaterial(new vec4(0.45, 0.88, 1.0, 0.55))
+    if (this.portalRingMat) {
+      portalVisual.mainMaterial = this.portalRingMat
+    }
+    this.portalRingObj = portalObj
+
+    // Content container that rises smoothly out of the floor during Emerging
+    const contentRoot = global.scene.createSceneObject("StandContentRoot")
+    contentRoot.setParent(root)
+    this.standContentRoot = contentRoot
+
+    // Circular pedestal base (sits at y = 0..4 cm)
+    const pedestalMat = this.clonePbrMaterial(new vec4(0.18, 0.24, 0.34, 1.0), 0.35, 0.45)
+    const pedestalRimMat = this.cloneUnlitMaterial(new vec4(0.42, 0.85, 1.0, 0.75))
+
+    this.createMeshPart(
+      contentRoot,
+      "StandPedestalBase",
+      this.unitCylinderMesh!,
+      pedestalMat,
+      new vec3(0, 2.0 * this.standScale, 0),
+      new vec3(44.0 * this.standScale, 4.0 * this.standScale, 44.0 * this.standScale)
+    )
+    this.createMeshPart(
+      contentRoot,
+      "StandPedestalTopRing",
+      this.flatRingMesh!,
+      pedestalRimMat,
+      new vec3(0, 4.2 * this.standScale, 0),
+      new vec3(42.0 * this.standScale, 1.0, 42.0 * this.standScale)
+    )
+
+    // Human Skeleton Rig (or just an empty anchor when a creature rig stands here instead)
+    if (this.hideSkeleton) {
+      const rig = global.scene.createSceneObject("CreatureAnchor")
+      rig.setParent(contentRoot)
+      rig.getTransform().setLocalPosition(new vec3(0, 4.0 * this.standScale, 0))
+      this.skeletonRigRoot = rig
+      this.skeletonChestLocalPos = new vec3(0, 45, 0) // creature mid-height (anchor is scaled ~0.66)
+    } else {
+      this.buildHumanSkeleton(contentRoot)
+    }
+
+    // 3 Unfilled Hexagonal Slots arranged horizontally above the skeleton
+    this.buildThreeEmptySlots(contentRoot)
+  }
+
+  private buildHumanSkeleton(parent: SceneObject): void {
+    const rig = global.scene.createSceneObject("HumanSkeletonRig")
+    rig.setParent(parent)
+    rig.getTransform().setLocalPosition(new vec3(0, 4.0 * this.standScale, 0))
+    const skelScale = this.standScale * this.skeletonScaleFactor
+    rig.getTransform().setLocalScale(new vec3(skelScale, skelScale, skelScale))
+    this.skeletonRigRoot = rig
+
+    // Crisp ivory-bone PBR material + subtle cyan-silver joint accent + dark eye sockets
+    const boneMat = this.clonePbrMaterial(new vec4(0.92, 0.93, 0.90, 1.0), 0.12, 0.55)
+    const jointMat = this.clonePbrMaterial(new vec4(0.72, 0.86, 0.95, 1.0), 0.25, 0.35)
+    const socketMat = this.cloneUnlitMaterial(new vec4(0.08, 0.12, 0.18, 0.95))
+
+    // Feet & Ankles
+    this.addJoint(rig, "Ankle_L", new vec3(-9, 3, 0), 3.2, jointMat)
+    this.addJoint(rig, "Ankle_R", new vec3(9, 3, 0), 3.2, jointMat)
+    this.createMeshPart(rig, "Foot_L", this.unitBoxMesh!, boneMat, new vec3(-9, 1.5, 3.5), new vec3(4.5, 2.5, 9.5))
+    this.createMeshPart(rig, "Foot_R", this.unitBoxMesh!, boneMat, new vec3(9, 1.5, 3.5), new vec3(4.5, 2.5, 9.5))
+
+    // Lower legs (Tibias) & Knees
+    const kneeL = new vec3(-9, 27, 0.5)
+    const kneeR = new vec3(9, 27, 0.5)
+    this.addBone(rig, "Tibia_L", new vec3(-9, 3, 0), kneeL, 2.7, boneMat)
+    this.addBone(rig, "Tibia_R", new vec3(9, 3, 0), kneeR, 2.7, boneMat)
+    this.addJoint(rig, "Knee_L", kneeL, 3.8, jointMat)
+    this.addJoint(rig, "Knee_R", kneeR, 3.8, jointMat)
+
+    // Upper legs (Femurs) & Hips
+    const hipL = new vec3(-8.5, 53, 0)
+    const hipR = new vec3(8.5, 53, 0)
+    this.addBone(rig, "Femur_L", kneeL, hipL, 3.2, boneMat)
+    this.addBone(rig, "Femur_R", kneeR, hipR, 3.2, boneMat)
+    this.addJoint(rig, "Hip_L", hipL, 4.0, jointMat)
+    this.addJoint(rig, "Hip_R", hipR, 4.0, jointMat)
+
+    // Pelvis
+    this.createMeshPart(rig, "PelvisCenter", this.unitBoxMesh!, boneMat, new vec3(0, 55, 0), new vec3(19, 7.5, 8.5))
+    this.addBone(rig, "PelvisBridge", hipL, hipR, 3.0, boneMat)
+
+    // Segmented Spine (from pelvis to neck)
+    const spineBottom = new vec3(0, 58, -1.0)
+    const spineTop = new vec3(0, 91, -0.5)
+    this.addBone(rig, "SpineColumn", spineBottom, spineTop, 3.2, boneMat)
+    for (let v = 0; v < 5; v++) {
+      const vy = 62 + v * 6.5
+      this.addJoint(rig, "Vertebra_" + v, new vec3(0, vy, -1.0), 3.6, jointMat)
+    }
+
+    // Ribcage (4 clean horizontal rib hoops + central sternum)
+    const ribHeights = [72, 76.5, 81, 85.5]
+    const ribWidths = [16.5, 19.5, 20.5, 18.0]
+    const ribDepths = [9.5, 11.0, 11.5, 9.5]
+    for (let r = 0; r < ribHeights.length; r++) {
+      const y = ribHeights[r]
+      const w = ribWidths[r]
+      const d = ribDepths[r]
+      // Left and right rib arches
+      this.createMeshPart(rig, "RibBar_F_" + r, this.unitBoxMesh!, boneMat, new vec3(0, y, d * 0.45), new vec3(w * 0.88, 1.8, 1.8))
+      this.createMeshPart(rig, "RibBar_L_" + r, this.unitBoxMesh!, boneMat, new vec3(-w * 0.46, y, 0), new vec3(1.8, 1.8, d * 0.9))
+      this.createMeshPart(rig, "RibBar_R_" + r, this.unitBoxMesh!, boneMat, new vec3(w * 0.46, y, 0), new vec3(1.8, 1.8, d * 0.9))
+    }
+    this.createMeshPart(rig, "Sternum", this.unitBoxMesh!, boneMat, new vec3(0, 79, 5.2), new vec3(3.4, 15.5, 1.8))
+
+    // Clavicles & Shoulders
+    const shoulderL = new vec3(-16.5, 88, 0)
+    const shoulderR = new vec3(16.5, 88, 0)
+    this.addBone(rig, "Clavicle_L", new vec3(-2, 88.5, 2.5), shoulderL, 2.2, boneMat)
+    this.addBone(rig, "Clavicle_R", new vec3(2, 88.5, 2.5), shoulderR, 2.2, boneMat)
+    this.addJoint(rig, "Shoulder_L", shoulderL, 4.2, jointMat)
+    this.addJoint(rig, "Shoulder_R", shoulderR, 4.2, jointMat)
+
+    // Arms (Humerus -> Elbow -> Forearm -> Hand)
+    const elbowL = new vec3(-20.5, 69, 1.5)
+    const elbowR = new vec3(20.5, 69, 1.5)
+    const wristL = new vec3(-21.5, 51, 5.5)
+    const wristR = new vec3(21.5, 51, 5.5)
+
+    this.addBone(rig, "Humerus_L", shoulderL, elbowL, 2.6, boneMat)
+    this.addBone(rig, "Humerus_R", shoulderR, elbowR, 2.6, boneMat)
+    this.addJoint(rig, "Elbow_L", elbowL, 3.4, jointMat)
+    this.addJoint(rig, "Elbow_R", elbowR, 3.4, jointMat)
+
+    this.addBone(rig, "Forearm_L", elbowL, wristL, 2.2, boneMat)
+    this.addBone(rig, "Forearm_R", elbowR, wristR, 2.2, boneMat)
+    this.addJoint(rig, "Wrist_L", wristL, 2.8, jointMat)
+    this.addJoint(rig, "Wrist_R", wristR, 2.8, jointMat)
+
+    // Hands
+    this.createMeshPart(rig, "Hand_L", this.unitBoxMesh!, boneMat, wristL.add(new vec3(0, -4.0, 1.5)), new vec3(3.2, 6.2, 2.2))
+    this.createMeshPart(rig, "Hand_R", this.unitBoxMesh!, boneMat, wristR.add(new vec3(0, -4.0, 1.5)), new vec3(3.2, 6.2, 2.2))
+
+    // Neck & Skull (Cranium + Jaw + Eye Sockets + Nose cavity)
+    this.addBone(rig, "Neck", spineTop, new vec3(0, 97, 0), 2.8, boneMat)
+    this.createMeshPart(rig, "SkullCranium", this.unitSphereMesh!, boneMat, new vec3(0, 105.5, 0), new vec3(13.8, 15.2, 15.0))
+    this.createMeshPart(rig, "SkullJaw", this.unitBoxMesh!, boneMat, new vec3(0, 98.0, 3.2), new vec3(8.5, 5.2, 8.0))
+    this.createMeshPart(rig, "EyeSocket_L", this.unitSphereMesh!, socketMat, new vec3(-3.0, 105.0, 6.8), new vec3(3.2, 3.0, 2.0))
+    this.createMeshPart(rig, "EyeSocket_R", this.unitSphereMesh!, socketMat, new vec3(3.0, 105.0, 6.8), new vec3(3.2, 3.0, 2.0))
+    this.createMeshPart(rig, "NoseSocket", this.unitBoxMesh!, socketMat, new vec3(0, 101.8, 7.2), new vec3(1.8, 2.5, 1.5))
+
+    this.skeletonChestLocalPos = new vec3(0, 78, 0)
+  }
+
+  private buildThreeEmptySlots(parent: SceneObject): void {
+    this.slots = []
+
+    const slotXs = [-27.0 * this.standScale, 0.0, 27.0 * this.standScale]
+    const slotY = 114.0 * this.standScale
+    const hexDiameter = 22.0 * this.standScale
+    const hexDepth = 2.6 * this.standScale
+    const cubeSize = 9.0 * this.standScale
+
+    for (let i = 0; i < 3; i++) {
+      const slotRoot = global.scene.createSceneObject("EmptySlot_" + i)
+      slotRoot.setParent(parent)
+      slotRoot.getTransform().setLocalPosition(new vec3(slotXs[i], slotY, 0))
+
+      // Blue hexagon backing frame (matching Image 1's 3 blue hexagons)
+      const hexObj = global.scene.createSceneObject("SlotHexFrame_" + i)
+      hexObj.setParent(slotRoot)
+      hexObj.getTransform().setLocalScale(new vec3(hexDiameter, hexDiameter, hexDepth))
+      const hexVisual = hexObj.createComponent("Component.RenderMeshVisual") as RenderMeshVisual
+      hexVisual.mesh = this.hexPrismMesh!
+      const hexMat = this.clonePbrMaterial(new vec4(0.22, 0.43, 0.71, 0.88), 0.25, 0.45)
+      if (hexMat) {
+        hexVisual.mainMaterial = hexMat
+      }
+
+      // Empty placeholder white cube inside the hexagon (waiting to be filled)
+      const cubeObj = global.scene.createSceneObject("SlotEmptyCube_" + i)
+      cubeObj.setParent(slotRoot)
+      cubeObj.getTransform().setLocalPosition(new vec3(0, 0, hexDepth * 0.75))
+      cubeObj.getTransform().setLocalScale(new vec3(cubeSize, cubeSize, cubeSize))
+      const cubeVisual = cubeObj.createComponent("Component.RenderMeshVisual") as RenderMeshVisual
+      cubeVisual.mesh = this.unitBoxMesh!
+      const cubeMat = this.clonePbrMaterial(new vec4(0.92, 0.95, 0.98, 0.72), 0.1, 0.5)
+      if (cubeMat) {
+        cubeVisual.mainMaterial = cubeMat
+      }
+
+      // Glowing filled orb core (fallback when no screenshot texture is present)
+      const orbObj = global.scene.createSceneObject("SlotFilledOrb_" + i)
+      orbObj.setParent(slotRoot)
+      orbObj.getTransform().setLocalPosition(new vec3(0, 0, hexDepth * 0.9))
+      orbObj.getTransform().setLocalScale(new vec3(10.5 * this.standScale, 10.5 * this.standScale, 10.5 * this.standScale))
+      orbObj.enabled = false
+      const orbVisual = orbObj.createComponent("Component.RenderMeshVisual") as RenderMeshVisual
+      orbVisual.mesh = this.unitSphereMesh!
+      const orbMat = this.cloneUnlitMaterial(new vec4(0.62, 0.95, 1.0, 1.0))
+      if (orbMat) {
+        orbVisual.mainMaterial = orbMat
+      }
+
+      // Circular screenshot disc facing +Z inside the hexagon frame
+      const photoObj = global.scene.createSceneObject("SlotPhotoDisc_" + i)
+      photoObj.setParent(slotRoot)
+      photoObj.getTransform().setLocalPosition(new vec3(0, 0, hexDepth * 0.78))
+      photoObj.getTransform().setLocalScale(new vec3(15.8 * this.standScale, 15.8 * this.standScale, 1.0))
+      photoObj.enabled = false
+      const photoDiscBuilder = this.createXYCircleDiscBuilder(this.slotDiscSegments)
+      const photoVisual = photoObj.createComponent("Component.RenderMeshVisual") as RenderMeshVisual
+      photoVisual.mesh = photoDiscBuilder.getMesh()
+      photoVisual.setRenderOrder(15)
+      const photoMatBase =
+        (this.photoCaptureController && this.photoCaptureController.getPhotoMaterial()) || this.unlitBaseMaterial
+      const photoMat = photoMatBase ? photoMatBase.clone() : null
+      if (photoMat) {
+        photoMat.mainPass.baseColor = new vec4(1.0, 1.0, 1.0, 1.0)
+        try {
+          photoMat.mainPass.blendMode = BlendMode.Normal
+          photoMat.mainPass.twoSided = true
+        } catch (_e) {
+          // Ignore if material doesn't expose blendMode/twoSided
+        }
+        photoVisual.mainMaterial = photoMat
+      }
+
+      // Delete icon shown when aiming hand at a filled slot to pinch-delete
+      const delObj = global.scene.createSceneObject("SlotDeleteIcon_" + i)
+      delObj.setParent(slotRoot)
+      delObj.getTransform().setLocalPosition(new vec3(0, 0, hexDepth * 1.45))
+      delObj.getTransform().setLocalScale(new vec3(9.2 * this.standScale, 9.2 * this.standScale, 1.0))
+      delObj.enabled = false
+      const delVisual = delObj.createComponent("Component.RenderMeshVisual") as RenderMeshVisual
+      delVisual.mesh = this.xyQuadMesh!
+      delVisual.setRenderOrder(25)
+      const delMatBase =
+        (this.photoCaptureController && this.photoCaptureController.getDeleteButtonMaterial()) || this.unlitBaseMaterial
+      const delMat = delMatBase ? delMatBase.clone() : null
+      if (delMat) {
+        delMat.mainPass.baseColor = new vec4(1.0, 1.0, 1.0, 0.0)
+        try {
+          delMat.mainPass.blendMode = BlendMode.Normal
+          delMat.mainPass.twoSided = true
+        } catch (_e) {
+          // Ignore
+        }
+        delVisual.mainMaterial = delMat
+      }
+
+      this.slots.push({
+        root: slotRoot,
+        hexFrameVisual: hexVisual,
+        hexFrameMat: hexMat,
+        emptyCubeObj: cubeObj,
+        emptyCubeVisual: cubeVisual,
+        emptyCubeMat: cubeMat,
+        filledOrbObj: orbObj,
+        filledOrbVisual: orbVisual,
+        filledOrbMat: orbMat,
+        photoDiscObj: photoObj,
+        photoDiscVisual: photoVisual,
+        photoDiscMat: photoMat,
+        photoDiscBuilder: photoDiscBuilder,
+        deleteIconObj: delObj,
+        deleteIconVisual: delVisual,
+        deleteIconMat: delMat,
+        collider: null,
+        interactable: null,
+        filled: false,
+        hasPhotoTexture: false,
+        hovered: false,
+        hoverAlpha: 0,
+        fillAnimElapsed: 0
+      })
+    }
+  }
+
+  private ensureSlotDeleteInteraction(slotIdx: number): void {
+    const slot = this.slots[slotIdx]
+    if (!slot || (slot.collider && slot.interactable)) {
+      return
+    }
+    const hexDiameter = 22.0 * this.standScale
+    const hexDepth = 2.6 * this.standScale
+
+    const slotCollider = slot.root.createComponent("Physics.ColliderComponent") as ColliderComponent
+    const boxShape = Shape.createBoxShape()
+    boxShape.size = new vec3(hexDiameter * 1.15, hexDiameter * 1.15, Math.max(8.0, hexDepth * 4.0))
+    slotCollider.fitVisual = false
+    slotCollider.intangible = true
+    slotCollider.shape = boxShape
+    slot.collider = slotCollider
+
+    const slotInteractable = slot.root.createComponent(Interactable.getTypeName()) as Interactable
+    slotInteractable.targetingMode = 7 // Direct (1) + Indirect hand ray (2) + Poke (4)
+    slotInteractable.targetingVisual = TargetingVisual.Cursor
+    slotInteractable.enablePokeDirectionality = false
+    slotInteractable.allowMultipleInteractors = true
+    slotInteractable.ignoreInteractionPlane = true
+
+    slotInteractable.onHoverEnter.add(() => {
+      if (this.slots[slotIdx] && this.slots[slotIdx].filled) {
+        this.slots[slotIdx].hovered = true
+      }
+    })
+    slotInteractable.onHoverExit.add(() => {
+      if (this.slots[slotIdx]) {
+        this.slots[slotIdx].hovered = false
+      }
+    })
+    slotInteractable.onTriggerStart.add(() => {
+      const now = getTime()
+      if (now - this.lastSlotDeleteTime < 0.35) {
+        return
+      }
+      if (this.slots[slotIdx] && this.slots[slotIdx].filled) {
+        this.lastSlotDeleteTime = now
+        this.clearSlot(slotIdx)
+      }
+    })
+    slot.interactable = slotInteractable
+  }
+
+  private addJoint(parent: SceneObject, name: string, pos: vec3, diameter: number, mat: Material | null): SceneObject {
+    return this.createMeshPart(parent, name, this.unitSphereMesh!, mat, pos, new vec3(diameter, diameter, diameter))
+  }
+
+  private addBone(
+    parent: SceneObject,
+    name: string,
+    startPos: vec3,
+    endPos: vec3,
+    diameter: number,
+    mat: Material | null
+  ): SceneObject {
+    const delta = endPos.sub(startPos)
+    const length = Math.max(0.5, delta.length)
+    const mid = startPos.add(endPos).uniformScale(0.5)
+    const obj = this.createMeshPart(parent, name, this.unitCylinderMesh!, mat, mid, new vec3(diameter, length, diameter))
+    const dir = delta.uniformScale(1.0 / length)
+    obj.getTransform().setLocalRotation(quat.rotationFromTo(vec3.up(), dir))
+    return obj
+  }
+
+  private createMeshPart(
+    parent: SceneObject,
+    name: string,
+    mesh: RenderMesh,
+    mat: Material | null,
+    localPos: vec3,
+    localScale: vec3
+  ): SceneObject {
+    const obj = global.scene.createSceneObject(name)
+    obj.setParent(parent)
+    const tr = obj.getTransform()
+    tr.setLocalPosition(localPos)
+    tr.setLocalScale(localScale)
+    const rmv = obj.createComponent("Component.RenderMeshVisual") as RenderMeshVisual
+    rmv.mesh = mesh
+    if (mat) {
+      rmv.mainMaterial = mat
+    }
+    return obj
+  }
+
+  private clonePbrMaterial(color: vec4, metallic: number, roughness: number): Material | null {
+    const base = this.pbrBaseMaterial || this.unlitBaseMaterial
+    if (!base) {
+      return null
+    }
+    const m = base.clone()
+    m.mainPass.baseColor = color
+    try {
+      ;(m.mainPass as any).metallic = metallic
+      ;(m.mainPass as any).roughness = roughness
+    } catch (e) {
+      // Unlit fallback doesn't have metallic/roughness
+    }
+    return m
+  }
+
+  private cloneUnlitMaterial(color: vec4): Material | null {
+    const base = this.unlitBaseMaterial || this.pbrBaseMaterial
+    if (!base) {
+      return null
+    }
+    const m = base.clone()
+    m.mainPass.baseColor = color
+    try {
+      m.mainPass.blendMode = BlendMode.Normal
+      m.mainPass.twoSided = true
+    } catch (e) {
+      // Ignore if material doesn't expose blendMode/twoSided
+    }
+    return m
+  }
+
+  private lerpAngleRad(a: number, b: number, t: number): number {
+    let diff = (b - a) % (Math.PI * 2.0)
+    if (diff > Math.PI) diff -= Math.PI * 2.0
+    if (diff < -Math.PI) diff += Math.PI * 2.0
+    return a + diff * t
+  }
+
+  // ---------------------------------------------------------------------------
+  // Procedural Mesh Builders (Self-contained, lightweight, zero external deps)
+  // ---------------------------------------------------------------------------
+
+  private buildSharedMeshes(): void {
+    this.unitBoxMesh = this.createUnitBoxMesh()
+    this.unitSphereMesh = this.createUnitSphereMesh(18, 12)
+    this.unitCylinderMesh = this.createUnitCylinderMesh(14)
+    this.flatDiscMesh = this.createFlatDiscMesh(48)
+    this.flatRingMesh = this.createFlatRingMesh(48, 0.84, 1.0)
+    this.hexPrismMesh = this.createHexPrismMesh()
+    this.pointerArrowMesh = this.createPointerArrowMesh()
+    this.downChevronMesh = this.createDownChevronMesh()
+    this.xyQuadMesh = this.createCenteredXYQuadMesh()
+  }
+
+  private createCenteredXYQuadMesh(): RenderMesh {
+    const builder = new MeshBuilder([
+      {name: "position", components: 3},
+      {name: "normal", components: 3},
+      {name: "texture0", components: 2}
+    ])
+    builder.topology = MeshTopology.Triangles
+    builder.indexType = MeshIndexType.UInt16
+
+    const verts: number[] = [
+      -0.5, -0.5, 0, 0, 0, 1, 0, 0,
+      0.5, -0.5, 0, 0, 0, 1, 1, 0,
+      0.5, 0.5, 0, 0, 0, 1, 1, 1,
+      -0.5, 0.5, 0, 0, 0, 1, 0, 1
+    ]
+    const indices: number[] = [0, 1, 2, 0, 2, 3]
+    builder.appendVerticesInterleaved(verts)
+    builder.appendIndices(indices)
+    builder.updateMesh()
+    return builder.getMesh()
+  }
+
+  private createXYCircleDiscBuilder(segments: number): MeshBuilder {
+    const builder = new MeshBuilder([
+      {name: "position", components: 3},
+      {name: "normal", components: 3},
+      {name: "texture0", components: 2}
+    ])
+    builder.topology = MeshTopology.Triangles
+    builder.indexType = MeshIndexType.UInt16
+
+    const verts: number[] = [0, 0, 0, 0, 0, 1, 0.5, 0.5]
+    const indices: number[] = []
+    for (let i = 0; i < segments; i++) {
+      const a = (i / segments) * Math.PI * 2.0
+      const x = 0.5 * Math.cos(a)
+      const y = 0.5 * Math.sin(a)
+      verts.push(x, y, 0, 0, 0, 1, 0.5 + x, 0.5 + y)
+      const next = (i + 1) % segments
+      indices.push(0, 1 + i, 1 + next)
+    }
+
+    builder.appendVerticesInterleaved(verts)
+    builder.appendIndices(indices)
+    builder.updateMesh()
+    return builder
+  }
+
+  private updateSlotPhotoDiscUVs(builder: MeshBuilder, cropRect: Rect): void {
+    const uMin = Math.max(0.0, Math.min(1.0, (cropRect.left + 1.0) * 0.5))
+    const uMax = Math.max(0.0, Math.min(1.0, (cropRect.right + 1.0) * 0.5))
+    const vMin = Math.max(0.0, Math.min(1.0, (cropRect.bottom + 1.0) * 0.5))
+    const vMax = Math.max(0.0, Math.min(1.0, (cropRect.top + 1.0) * 0.5))
+
+    const uCenter = (uMin + uMax) * 0.5
+    const vCenter = (vMin + vMax) * 0.5
+    builder.setVertexInterleaved(0, [0, 0, 0, 0, 0, 1, uCenter, vCenter])
+
+    for (let i = 0; i < this.slotDiscSegments; i++) {
+      const a = (i / this.slotDiscSegments) * Math.PI * 2.0
+      const x = 0.5 * Math.cos(a)
+      const y = 0.5 * Math.sin(a)
+      const nu = 0.5 + x
+      const nv = 0.5 + y
+      const u = uMin + nu * (uMax - uMin)
+      const v = vMin + nv * (vMax - vMin)
+      builder.setVertexInterleaved(1 + i, [x, y, 0, 0, 0, 1, u, v])
+    }
+    builder.updateMesh()
+  }
+
+  private createUnitBoxMesh(): RenderMesh {
+    const builder = new MeshBuilder([
+      {name: "position", components: 3},
+      {name: "normal", components: 3},
+      {name: "texture0", components: 2}
+    ])
+    builder.topology = MeshTopology.Triangles
+    builder.indexType = MeshIndexType.UInt16
+
+    const h = 0.5
+    const faces: Array<{n: number[]; v: number[][]}> = [
+      {n: [0, 0, 1], v: [[-h, -h, h], [h, -h, h], [h, h, h], [-h, h, h]]},
+      {n: [0, 0, -1], v: [[h, -h, -h], [-h, -h, -h], [-h, h, -h], [h, h, -h]]},
+      {n: [1, 0, 0], v: [[h, -h, h], [h, -h, -h], [h, h, -h], [h, h, h]]},
+      {n: [-1, 0, 0], v: [[-h, -h, -h], [-h, -h, h], [-h, h, h], [-h, h, -h]]},
+      {n: [0, 1, 0], v: [[-h, h, h], [h, h, h], [h, h, -h], [-h, h, -h]]},
+      {n: [0, -1, 0], v: [[-h, -h, -h], [h, -h, -h], [h, -h, h], [-h, -h, h]]}
+    ]
+    const uvs = [[0, 0], [1, 0], [1, 1], [0, 1]]
+    const verts: number[] = []
+    const indices: number[] = []
+
+    for (let f = 0; f < faces.length; f++) {
+      const base = f * 4
+      const n = faces[f].n
+      for (let i = 0; i < 4; i++) {
+        const p = faces[f].v[i]
+        verts.push(p[0], p[1], p[2], n[0], n[1], n[2], uvs[i][0], uvs[i][1])
+      }
+      indices.push(base, base + 1, base + 2, base, base + 2, base + 3)
+    }
+
+    builder.appendVerticesInterleaved(verts)
+    builder.appendIndices(indices)
+    builder.updateMesh()
+    return builder.getMesh()
+  }
+
+  private createUnitSphereMesh(lonSegs: number, latSegs: number): RenderMesh {
+    const builder = new MeshBuilder([
+      {name: "position", components: 3},
+      {name: "normal", components: 3},
+      {name: "texture0", components: 2}
+    ])
+    builder.topology = MeshTopology.Triangles
+    builder.indexType = MeshIndexType.UInt16
+
+    const verts: number[] = []
+    const indices: number[] = []
+    const r = 0.5
+
+    for (let y = 0; y <= latSegs; y++) {
+      const v = y / latSegs
+      const phi = v * Math.PI
+      const sinP = Math.sin(phi)
+      const cosP = Math.cos(phi)
+      for (let x = 0; x <= lonSegs; x++) {
+        const u = x / lonSegs
+        const theta = u * Math.PI * 2.0
+        const nx = sinP * Math.sin(theta)
+        const ny = cosP
+        const nz = sinP * Math.cos(theta)
+        verts.push(nx * r, ny * r, nz * r, nx, ny, nz, u, v)
+      }
+    }
+
+    const row = lonSegs + 1
+    for (let y = 0; y < latSegs; y++) {
+      for (let x = 0; x < lonSegs; x++) {
+        const i0 = y * row + x
+        const i1 = i0 + 1
+        const i2 = i0 + row
+        const i3 = i2 + 1
+        indices.push(i0, i2, i1, i1, i2, i3)
+      }
+    }
+
+    builder.appendVerticesInterleaved(verts)
+    builder.appendIndices(indices)
+    builder.updateMesh()
+    return builder.getMesh()
+  }
+
+  private createUnitCylinderMesh(segments: number): RenderMesh {
+    const builder = new MeshBuilder([
+      {name: "position", components: 3},
+      {name: "normal", components: 3},
+      {name: "texture0", components: 2}
+    ])
+    builder.topology = MeshTopology.Triangles
+    builder.indexType = MeshIndexType.UInt16
+
+    const verts: number[] = []
+    const indices: number[] = []
+    const r = 0.5
+    const h = 0.5
+
+    // Side wall
+    for (let i = 0; i <= segments; i++) {
+      const u = i / segments
+      const a = u * Math.PI * 2.0
+      const nx = Math.cos(a)
+      const nz = Math.sin(a)
+      verts.push(nx * r, -h, nz * r, nx, 0, nz, u, 0)
+      verts.push(nx * r, h, nz * r, nx, 0, nz, u, 1)
+    }
+    for (let i = 0; i < segments; i++) {
+      const b = i * 2
+      indices.push(b, b + 1, b + 2, b + 2, b + 1, b + 3)
+    }
+
+    // Top cap
+    const topCenterIdx = verts.length / 8
+    verts.push(0, h, 0, 0, 1, 0, 0.5, 0.5)
+    for (let i = 0; i < segments; i++) {
+      const a = (i / segments) * Math.PI * 2.0
+      verts.push(Math.cos(a) * r, h, Math.sin(a) * r, 0, 1, 0, 0.5 + 0.5 * Math.cos(a), 0.5 + 0.5 * Math.sin(a))
+    }
+    for (let i = 0; i < segments; i++) {
+      const next = (i + 1) % segments
+      indices.push(topCenterIdx, topCenterIdx + 1 + next, topCenterIdx + 1 + i)
+    }
+
+    // Bottom cap
+    const botCenterIdx = verts.length / 8
+    verts.push(0, -h, 0, 0, -1, 0, 0.5, 0.5)
+    for (let i = 0; i < segments; i++) {
+      const a = (i / segments) * Math.PI * 2.0
+      verts.push(Math.cos(a) * r, -h, Math.sin(a) * r, 0, -1, 0, 0.5 + 0.5 * Math.cos(a), 0.5 + 0.5 * Math.sin(a))
+    }
+    for (let i = 0; i < segments; i++) {
+      const next = (i + 1) % segments
+      indices.push(botCenterIdx, botCenterIdx + 1 + i, botCenterIdx + 1 + next)
+    }
+
+    builder.appendVerticesInterleaved(verts)
+    builder.appendIndices(indices)
+    builder.updateMesh()
+    return builder.getMesh()
+  }
+
+  private createFlatDiscMesh(segments: number): RenderMesh {
+    const builder = new MeshBuilder([
+      {name: "position", components: 3},
+      {name: "normal", components: 3},
+      {name: "texture0", components: 2}
+    ])
+    builder.topology = MeshTopology.Triangles
+    builder.indexType = MeshIndexType.UInt16
+
+    const verts: number[] = [0, 0, 0, 0, 1, 0, 0.5, 0.5]
+    const indices: number[] = []
+    for (let i = 0; i < segments; i++) {
+      const a = (i / segments) * Math.PI * 2.0
+      const x = 0.5 * Math.cos(a)
+      const z = 0.5 * Math.sin(a)
+      verts.push(x, 0, z, 0, 1, 0, 0.5 + x, 0.5 - z)
+      const next = (i + 1) % segments
+      indices.push(0, 1 + next, 1 + i)
+    }
+
+    builder.appendVerticesInterleaved(verts)
+    builder.appendIndices(indices)
+    builder.updateMesh()
+    return builder.getMesh()
+  }
+
+  private createFlatRingMesh(segments: number, innerFrac: number, outerFrac: number): RenderMesh {
+    const builder = new MeshBuilder([
+      {name: "position", components: 3},
+      {name: "normal", components: 3},
+      {name: "texture0", components: 2}
+    ])
+    builder.topology = MeshTopology.Triangles
+    builder.indexType = MeshIndexType.UInt16
+
+    const verts: number[] = []
+    const indices: number[] = []
+    const rIn = 0.5 * innerFrac
+    const rOut = 0.5 * outerFrac
+
+    for (let i = 0; i <= segments; i++) {
+      const u = i / segments
+      const a = u * Math.PI * 2.0
+      const c = Math.cos(a)
+      const s = Math.sin(a)
+      verts.push(c * rIn, 0, s * rIn, 0, 1, 0, u, 0)
+      verts.push(c * rOut, 0, s * rOut, 0, 1, 0, u, 1)
+    }
+    for (let i = 0; i < segments; i++) {
+      const b = i * 2
+      indices.push(b, b + 2, b + 1, b + 1, b + 2, b + 3)
+    }
+
+    builder.appendVerticesInterleaved(verts)
+    builder.appendIndices(indices)
+    builder.updateMesh()
+    return builder.getMesh()
+  }
+
+  /**
+   * Flat-topped hexagon prism facing +Z (matching the 3 blue hexagonal slots in reference image 1).
+   */
+  private createHexPrismMesh(): RenderMesh {
+    const builder = new MeshBuilder([
+      {name: "position", components: 3},
+      {name: "normal", components: 3},
+      {name: "texture0", components: 2}
+    ])
+    builder.topology = MeshTopology.Triangles
+    builder.indexType = MeshIndexType.UInt16
+
+    const verts: number[] = []
+    const indices: number[] = []
+    const r = 0.5
+    const hz = 0.5
+    const sides = 6
+
+    // Front face (+Z)
+    const frontCenter = 0
+    verts.push(0, 0, hz, 0, 0, 1, 0.5, 0.5)
+    for (let i = 0; i < sides; i++) {
+      const a = (i / sides) * Math.PI * 2.0
+      const x = Math.cos(a) * r
+      const y = Math.sin(a) * r
+      verts.push(x, y, hz, 0, 0, 1, 0.5 + x, 0.5 + y)
+    }
+    for (let i = 0; i < sides; i++) {
+      const next = (i + 1) % sides
+      indices.push(frontCenter, frontCenter + 1 + i, frontCenter + 1 + next)
+    }
+
+    // Back face (-Z)
+    const backCenter = verts.length / 8
+    verts.push(0, 0, -hz, 0, 0, -1, 0.5, 0.5)
+    for (let i = 0; i < sides; i++) {
+      const a = (i / sides) * Math.PI * 2.0
+      const x = Math.cos(a) * r
+      const y = Math.sin(a) * r
+      verts.push(x, y, -hz, 0, 0, -1, 0.5 + x, 0.5 + y)
+    }
+    for (let i = 0; i < sides; i++) {
+      const next = (i + 1) % sides
+      indices.push(backCenter, backCenter + 1 + next, backCenter + 1 + i)
+    }
+
+    // 6 side bevel walls
+    for (let i = 0; i < sides; i++) {
+      const a0 = (i / sides) * Math.PI * 2.0
+      const a1 = ((i + 1) / sides) * Math.PI * 2.0
+      const x0 = Math.cos(a0) * r
+      const y0 = Math.sin(a0) * r
+      const x1 = Math.cos(a1) * r
+      const y1 = Math.sin(a1) * r
+      const am = (a0 + a1) * 0.5
+      const nx = Math.cos(am)
+      const ny = Math.sin(am)
+
+      const b = verts.length / 8
+      verts.push(x0, y0, -hz, nx, ny, 0, 0, 0)
+      verts.push(x1, y1, -hz, nx, ny, 0, 1, 0)
+      verts.push(x1, y1, hz, nx, ny, 0, 1, 1)
+      verts.push(x0, y0, hz, nx, ny, 0, 0, 1)
+      indices.push(b, b + 1, b + 2, b, b + 2, b + 3)
+    }
+
+    builder.appendVerticesInterleaved(verts)
+    builder.appendIndices(indices)
+    builder.updateMesh()
+    return builder.getMesh()
+  }
+
+  /**
+   * Small crisp directional chevron/triangle in XY plane (facing +Z), sitting just outside the circle
+   * and pointing along +X so rotating around Z aims it toward the off-screen stand.
+   */
+  private createPointerArrowMesh(): RenderMesh {
+    const builder = new MeshBuilder([
+      {name: "position", components: 3},
+      {name: "normal", components: 3},
+      {name: "texture0", components: 2}
+    ])
+    builder.topology = MeshTopology.Triangles
+    builder.indexType = MeshIndexType.UInt16
+
+    // Sleek outward-pointing chevron positioned from x = 0.72 to x = 1.18
+    const verts: number[] = [
+      1.18, 0.0, 0.0, 0, 0, 1, 1.0, 0.5, // tip
+      0.72, 0.34, 0.0, 0, 0, 1, 0.0, 1.0, // upper wing
+      0.86, 0.0, 0.0, 0, 0, 1, 0.35, 0.5, // inner notch
+      0.72, -0.34, 0.0, 0, 0, 1, 0.0, 0.0 // lower wing
+    ]
+    const indices: number[] = [0, 1, 2, 0, 2, 3]
+
+    builder.appendVerticesInterleaved(verts)
+    builder.appendIndices(indices)
+    builder.updateMesh()
+    return builder.getMesh()
+  }
+
+  /**
+   * Minimalist downward-pointing chevron stroke ("v") in XY plane facing +Z.
+   */
+  private createDownChevronMesh(): RenderMesh {
+    const builder = new MeshBuilder([
+      {name: "position", components: 3},
+      {name: "normal", components: 3},
+      {name: "texture0", components: 2}
+    ])
+    builder.topology = MeshTopology.Triangles
+    builder.indexType = MeshIndexType.UInt16
+
+    // Clean mitered V-stroke centered at origin
+    const verts: number[] = [
+      0.0, -0.22, 0.0, 0, 0, 1, 0.5, 0.0, // 0: outer bottom apex
+      0.0, -0.073, 0.0, 0, 0, 1, 0.5, 0.3, // 1: inner bottom apex
+      -0.5, 0.22, 0.0, 0, 0, 1, 0.0, 0.85, // 2: left outer wing
+      -0.427, 0.303, 0.0, 0, 0, 1, 0.1, 1.0, // 3: left inner wing
+      0.5, 0.22, 0.0, 0, 0, 1, 1.0, 0.85, // 4: right outer wing
+      0.427, 0.303, 0.0, 0, 0, 1, 0.9, 1.0 // 5: right inner wing
+    ]
+    const indices: number[] = [
+      0, 3, 2,
+      0, 1, 3,
+      0, 4, 5,
+      0, 5, 1
+    ]
+
+    builder.appendVerticesInterleaved(verts)
+    builder.appendIndices(indices)
+    builder.updateMesh()
+    return builder.getMesh()
+  }
+}

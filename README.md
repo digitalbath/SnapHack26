@@ -1,3 +1,26 @@
+# Creature Fight (combined build)
+
+Scan 3 real objects, build a junk T-rex out of them, and watch it brawl a rival.
+
+1. **Find a surface** – look at the floor; the stand rises with a bare T-rex skeleton and 3 empty slots.
+2. **Scan** – pinch with both hands to frame an object, release to shoot. The photo flies into the next slot and is
+   turned into a 3D mesh on Replicate (Nano Banana 3 cut-out → TRELLIS, ~40 s each, one at a time). Each mesh pops
+   onto its slot's bones. Point at a filled slot to delete it (its parts come off again).
+3. **Fight** – when all 3 meshes are on, the FIGHT button appears. Pinch it: the slots shrink away, the base
+   sinks, your creature walks out to meet the rival and the arcade fight starts (ROUND 1, FINISH HIM!, K.O.…).
+
+**Setup:** copy `Assets/Secrets/GatewayTokens.example.ts` to `Assets/Secrets/GatewayTokens.ts` (git-ignored) and
+put a Replicate API token in it. The token is baked into the lens: never publish a lens built with a real token.
+
+**Editor testing:** on the `Game` object, `GameFlow` → *Test Scans* (number of automatic demo captures; each one costs
+Replicate credit) and *Test Auto Fight*. In the preview, keys 1–4 drive the capture flow and Space confirms the surface.
+
+**Where things are:** capture + stand UI `Assets/Scripts/` (PhotoCaptureController, TwoPinchPhotoGesture,
+SurfaceStandController), glue `Assets/Scripts/GameFlow.ts`, photo→mesh `Assets/Scripts/MeshGenerator.ts`,
+creature + fight `Assets/Fight/Scripts/` (Creature, FightManager), rig/eyes/sounds/rival parts `Assets/Fight/`.
+
+---
+
 # Base Template
 
 <!-- tags -->

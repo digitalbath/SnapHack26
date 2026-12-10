@@ -38,3 +38,7 @@ PluginsUserPreferences/
 *.tmp-lsc
 .claude/
 .clad/
+
+# API keys: never commit (copy GatewayTokens.example.ts to GatewayTokens.ts and fill it in)
+Assets/Secrets/GatewayTokens.ts
+Assets/Secrets/GatewayTokens.ts.meta

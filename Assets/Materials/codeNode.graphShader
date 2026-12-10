@@ -1,0 +1,363 @@
+SchemaVersion: 1
+Nodes:
+  ChildNodes:
+    Node0:
+      DependencyIndex: 0
+      LevelID: 2
+      NodeCount: 0
+      NodeType: 1
+      Ports:
+        DepthMap:
+          Variable: false
+        ExtraOutputs:
+          Variable: false
+        Group:
+          String: ""
+        PixelSize:
+          IOType: 1
+          Variable: [0.0, 0.0]
+        ScriptName:
+          String: baseTex
+        SortIndex:
+          Variable: 0
+        Texture:
+          ClassType2: TEXTURE_OBJECT_2D
+          IOType: 1
+        TextureSize:
+          IOType: 1
+          Variable: [0.0, 0.0]
+        Title:
+          String: Base Tex
+        Tooltip:
+          String: ""
+      PositionX: -380
+      PositionY: 40
+      TemplateID: nodes_inputs_parameters_texture2d_object
+      TemplateVersionMinor: 1
+      Title1: Texture 2D Object Parameter
+      Title2: Base Tex
+    Node1:
+      DependencyIndex: 1
+      LevelID: 1
+      NodeCount: 0
+      NodeType: 1
+      Ports:
+        Channels:
+          ItemIndex: 1
+          ItemList: "xyzw : rgba : xyz : rgb : xy : x"
+        Default:
+          Variable: [1.0, 0.035, 1.0, 1.0]
+        EnableMax:
+          Variable: false
+        EnableMin:
+          Variable: false
+        Group:
+          String: ""
+        Max:
+          Variable: 1.0
+        Min:
+          Variable: 0.0
+        Output:
+          IOType: 1
+          Variable: [0.0, 0.0, 0.0, 0.0]
+        ScriptName:
+          String: baseColor
+        SortIndex:
+          Variable: 1
+        Step:
+          Variable: 0.009999999776482582
+        Title:
+          String: Orb Params
+        Tooltip:
+          String: ""
+      PositionX: -380
+      PositionY: 160
+      TemplateID: nodes_inputs_parameters_float
+      Title1: Float Parameter
+      Title2: Orb Params
+    Node4:
+      DependencyIndex: 2
+      LevelID: 5
+      NodeCount: 0
+      NodeType: 1
+      Ports:
+        Channels:
+          ItemIndex: 1
+          ItemList: "xyzw : rgba : xyz : rgb : xy : x"
+        Default:
+          Variable: [0.0, 0.0, 1.0, 1.0]
+        EnableMax:
+          Variable: false
+        EnableMin:
+          Variable: false
+        Group:
+          String: ""
+        Max:
+          Variable: 1.0
+        Min:
+          Variable: 0.0
+        Output:
+          IOType: 1
+          Variable: [0.0, 0.0, 0.0, 0.0]
+        ScriptName:
+          String: cropRect
+        SortIndex:
+          Variable: 2
+        Step:
+          Variable: 0.009999999776482582
+        Title:
+          String: Crop Rect
+        Tooltip:
+          String: ""
+      PositionX: -380
+      PositionY: 280
+      TemplateID: nodes_inputs_parameters_float
+      Title1: Float Parameter
+      Title2: Crop Rect
+    Node2:
+      DependencyIndex: 3
+      LevelID: 0
+      NodeCount: 0
+      NodeType: 1
+      Ports:
+        Code:
+          ClassType1: TEXT
+          String: |-
+            input_texture_2d baseTexture;
+            input_vec4 colorInput1;
+            input_vec4 cropInput;
+            output_vec4 result;
+
+            void main()
+            {
+            	float modeVal = colorInput1.z;
+            	float opacity = clamp(colorInput1.w, 0.0, 1.0);
+            	vec2 uv = system.getSurfaceUVCoord0();
+            	float t = system.getTimeElapsed();
+
+            	// --- MODE 2 (modeVal < 0.0): Minimalist Single-Arc Rim Loader flush on the Orb edge ---
+            	if (modeVal < 0.0)
+            	{
+            		float morph = clamp(colorInput1.x, 0.0, 1.0);
+            		float speed = max(0.2, abs(modeVal));
+            		float ts = t * speed;
+
+            		vec2 p = uv * 2.0 - 1.0;
+            		float r = length(p);
+
+            		// Crisp, thin minimalist rim hugging the exact orb edge (quad is 1.05x orbDiameter -> edge ~0.952)
+            		float ringRadius = 0.946;
+            		float ringHalfW = 0.015;
+            		float distToRing = abs(r - ringRadius);
+
+            		float ringCore = 1.0 - smoothstep(ringHalfW * 0.45, ringHalfW * 1.35, distToRing);
+            		float ringHalo = exp(-distToRing * 55.0) * 0.16;
+
+            		// Single clean loading arc gliding smoothly clockwise
+            		float ang = atan(p.y, p.x);
+            		float headAng = -ts * 2.35;
+
+            		float arcLen = 1.65; // ~95 deg sleek single arc
+            		float delta1 = mod(ang - headAng + 6.2831853 * 4.0, 6.2831853);
+            		float combinedArc = smoothstep(0.0, 0.10, delta1) * (1.0 - smoothstep(0.10, arcLen, delta1));
+
+            		// Subtle thin base track + crisp bright white-cyan loading arc
+            		vec3 trackCol = vec3(0.70, 0.80, 0.90);
+            		vec3 arcCol = mix(vec3(0.45, 0.86, 1.0), vec3(1.0, 1.0, 1.0), combinedArc);
+            		vec3 col = mix(trackCol, arcCol, combinedArc);
+
+            		float alpha = (ringCore * (0.14 + 0.86 * combinedArc) + ringHalo * combinedArc) * morph * opacity;
+            		result = vec4(col, clamp(alpha, 0.0, 1.0));
+            	}
+            	// --- MODE 1 (modeVal >= 0.0): Clean Minimalist Frosted Glass Orb ---
+            	else
+            	{
+            		float morph = clamp(colorInput1.x, 0.0, 1.0);
+            		float speed = max(0.1, modeVal);
+            		float ts = t * speed;
+
+            		// Smooth 3D sphere coordinates from front-projected spherical UV
+            		vec2 p = clamp(uv * 2.0 - 1.0, vec2(-1.0), vec2(1.0));
+            		float r2 = clamp(dot(p, p), 0.0, 0.998);
+            		float ndotv = sqrt(max(0.002, 1.0 - r2));
+            		vec3 N = normalize(vec3(p.x, p.y, ndotv));
+
+            		float fresnel = pow(1.0 - ndotv, 3.0);
+
+            		// Softly blurred captured photo inside the minimalist orb
+            		vec2 uvMin = cropInput.xy;
+            		vec2 uvMax = cropInput.zw;
+            		vec2 uvSpan = max(vec2(0.05), uvMax - uvMin);
+
+            		vec2 silP = p * mix(1.0, 1.08, morph);
+            		vec2 uvCenter = uvMin + clamp(silP * 0.5 + 0.5, 0.02, 0.98) * uvSpan;
+
+            		float blurAmt = 0.072 * morph;
+            		vec2 br = uvSpan * max(0.003, blurAmt);
+            		vec2 brInner = br * 0.52;
+            		vec3 photoBlur = baseTexture.sample(uvCenter).rgb * 0.20;
+            		photoBlur += baseTexture.sample(clamp(uvCenter + vec2(brInner.x, 0.0), uvMin, uvMax)).rgb * 0.12;
+            		photoBlur += baseTexture.sample(clamp(uvCenter - vec2(brInner.x, 0.0), uvMin, uvMax)).rgb * 0.12;
+            		photoBlur += baseTexture.sample(clamp(uvCenter + vec2(0.0, brInner.y), uvMin, uvMax)).rgb * 0.12;
+            		photoBlur += baseTexture.sample(clamp(uvCenter - vec2(0.0, brInner.y), uvMin, uvMax)).rgb * 0.12;
+            		photoBlur += baseTexture.sample(clamp(uvCenter + vec2(br.x, br.y), uvMin, uvMax)).rgb * 0.08;
+            		photoBlur += baseTexture.sample(clamp(uvCenter + vec2(-br.x, br.y), uvMin, uvMax)).rgb * 0.08;
+            		photoBlur += baseTexture.sample(clamp(uvCenter + vec2(br.x, -br.y), uvMin, uvMax)).rgb * 0.08;
+            		photoBlur += baseTexture.sample(clamp(uvCenter + vec2(-br.x, -br.y), uvMin, uvMax)).rgb * 0.08;
+
+            		// Subtle milky frost / soft internal haze (lightweight, single-layer)
+            		float luma = dot(photoBlur, vec3(0.299, 0.587, 0.114));
+            		vec3 softenedPhoto = mix(photoBlur, vec3(luma), 0.16);
+
+            		// Gentle slow-drifting low-frequency mist inside the glass
+            		float mistWave1 = sin(p.x * 2.6 + ts * 0.55) * cos(p.y * 2.4 - ts * 0.42);
+            		float mistWave2 = sin((p.x * 1.9 - p.y * 2.1) + ts * 0.38);
+            		float mist = clamp(0.5 + 0.30 * mistWave1 + 0.20 * mistWave2, 0.0, 1.0);
+            		float hazeMask = (0.11 + 0.08 * mist) * (0.65 + 0.35 * (1.0 - ndotv));
+
+            		vec3 glassTint = vec3(0.10, 0.14, 0.22);
+            		float breatheTint = 0.035 * sin(ts * 2.2);
+            		vec3 orbBody = mix(softenedPhoto * 0.72, glassTint, 0.36 + breatheTint);
+            		vec3 mistCol = vec3(0.72, 0.80, 0.90);
+            		orbBody = mix(orbBody, mistCol, hazeMask);
+
+            		vec3 col = mix(photoBlur, orbBody, morph);
+
+            		// Soft frosted highlight + gentle edge depth (keeps the rim loader as the sole crisp edge)
+            		vec3 lightDir = normalize(vec3(-0.38, 0.62, 0.68));
+            		float spec = pow(max(dot(N, lightDir), 0.0), 28.0);
+            		col += vec3(0.94, 0.97, 1.0) * spec * 0.22 * morph;
+            		col += vec3(0.68, 0.84, 0.98) * fresnel * 0.20 * morph;
+
+            		float orbAlpha = mix(0.89, 0.97, fresnel);
+            		float finalAlpha = mix(1.0, orbAlpha, morph) * opacity;
+
+            		result = vec4(col, finalAlpha);
+            	}
+            }
+        CustomCodeNodeAsset:
+          ClassType1: REFUID
+          String: ""
+        Description:
+          ClassType1: TEXT
+          String: ""
+        Examples:
+          ItemIndex: 0
+          ItemList: "Custom : Input/Output/Global Types : Extra Functions : Procedural Execution : Lighting Loop : System Built-In Values/Functions"
+        ID:
+          Variable: 0
+        Locked:
+          Variable: false
+        Stage:
+          ItemIndex: 1
+          ItemList: "Vertex : Pixel"
+        Title:
+          String: Custom Code
+        UseExternalFile:
+          Variable: false
+        baseTexture:
+          ClassType2: TEXTURE_OBJECT_2D
+          Connection0:
+            NodeLevelID: 2
+            PortID: Texture
+        colorInput1:
+          Connection0:
+            NodeLevelID: 1
+            PortID: Output
+          Variable: [0.0, 0.0, 0.0, 0.0]
+        cropInput:
+          Connection0:
+            NodeLevelID: 5
+            PortID: Output
+          Variable: [0.0, 0.0, 1.0, 1.0]
+        ngs_Height:
+          Variable: 400
+        ngs_Version:
+          String: 0.1.0
+        result:
+          IOType: 1
+          Variable: [0.0, 0.0, 0.0, 0.0]
+      PositionX: -59
+      PositionY: 91
+      TemplateID: node_util_custom
+      TemplateVersionMinor: 2
+      Title1: Custom Code
+    Node3:
+      CommentSizeX: 0
+      CommentSizeY: 0
+      DependencyIndex: 4
+      LevelID: 4
+      NodeCount: 0
+      NodeType: 1
+      Ports:
+        Depth:
+          Variable: 1.0
+        DepthMode:
+          ItemIndex: 0
+          ItemList: "Non-Linear - Normalized [0 to 1] : Linear - Normalized [-1 to 1] : View Space - Non-Normalized [-near to -far]"
+        DontFreezeSpec:
+          Variable: false
+        FinalColor:
+          ClassType1: COLOR
+          Connection0:
+            NodeLevelID: 0
+            PortID: result
+          Variable: [1.0, 1.0, 1.0, 1.0]
+        FinalColor1:
+          ClassType1: COLOR
+          Variable: [1.0, 1.0, 1.0, 1.0]
+        FinalColor2:
+          ClassType1: COLOR
+          Variable: [1.0, 1.0, 1.0, 1.0]
+        FinalColor3:
+          ClassType1: COLOR
+          Variable: [1.0, 1.0, 1.0, 1.0]
+        GSplatPointSize:
+          Variable: 0.0
+        GSplatRotation:
+          Variable: [0.0, 0.0, 0.0, 1.0]
+        GSplatScale:
+          Variable: [0.0, 0.0, 0.0]
+        Motion Vector Pass:
+          ItemIndex: 0
+          ItemList: "Write Velocity and Depth : Discard Velocity but Write Depth : Discard Velocity and Depth"
+        Negative:
+          Variable: false
+        PrevWorldPosition:
+          Variable: [0.0, 0.0, 0.0]
+        RayDirection:
+          Variable: [0.0, 1.0, 0.0]
+        RayOrigin:
+          Variable: [0.0, 0.0, 0.0]
+        ShowPrevPos:
+          Variable: false
+        Targets:
+          ItemIndex: 0
+          ItemList: "1 : 2 : 3 : 4"
+        Type:
+          ItemIndex: 0
+          ItemList: "3D : Post Effect : Hair : Gaussian Splatting"
+        WorldNormal:
+          Variable: [0.0, 1.0, 0.0]
+        WorldPosition:
+          Variable: [0.0, 0.0, 0.0]
+        WorldTangent:
+          Variable: [0.0, 0.0, 1.0]
+        WriteDepth:
+          Variable: false
+      PositionX: 220
+      PositionY: 90
+      TemplateID: nodes_main_graph
+      Title1: Shader
+      Title2: 3D
+  IsSubGraph0: true
+  IsSubGraph1: true
+  IsSubGraph2: true
+  IsSubGraph3: true
+  LevelID: 0
+  NodeType: 3
+  PositionX: 0
+  PositionY: 0
+  TemplateID: nodes_main_subgraph
+  Title1: ""
+SystemID: dev.snap.shaders

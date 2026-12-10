@@ -1,0 +1,59 @@
+- !<AssetImportMetadata/0cce557a-97b4-4542-bf97-8ae1693bfee1>
+  ImportedAssetIds:
+    TypeScriptAsset: !<reference> 7f454d2e-b50d-4d9a-b9ca-3030edfc808e
+  ImporterName: TypeScriptAssetImporter
+  PrimaryAsset: !<reference> 7f454d2e-b50d-4d9a-b9ca-3030edfc808e
+  PackageType: NotAPackage
+  LegacyPackagePolicy: ~
+  ExtraData:
+    {}
+  AssetDataMap:
+    TypeScriptAsset: !<own> d39ade83-56de-434f-9fff-59b4663dd0ed
+  DependentFiles:
+    []
+  ImporterSettings: !<AssetImporterSettings>
+    {}
+  CompressionSettings: !<own> 00000000-0000-0000-0000-000000000000
+- !<TypeScriptAssetData/d39ade83-56de-434f-9fff-59b4663dd0ed>
+  SvgIcon: ""
+  SetupScript:
+    code: ""
+  Description: ""
+  VersionMajor: 0
+  VersionMinor: 0
+  VersionPatch: 0
+  VersionPrerelease: ""
+  UpdateOrder: 0
+  RunInEditor: false
+  ComponentUid: b833e5b3-0ad6-47a3-a707-3272c1eb2eba
+  ExportUid: 00000000-0000-0000-0000-000000000000
+  PackagePolicy: CanBeUnpacked
+  ScriptInputsHidden:
+    gltfMaterial: false
+    skipCutout: false
+    trellisSimplify: false
+    trellisTexture: false
+    trellisVersion: false
+  ScriptTypesHidden:
+    {}
+  ReadMe: !<reference> 00000000-0000-0000-0000-000000000000
+  DeclarationFile: !<reference> 00000000-0000-0000-0000-000000000000
+  Tags:
+    []
+  Attachments:
+    []
+  DefaultScriptInputs:
+    - gltfMaterial: !<reference.Material> 00000000-0000-0000-0000-000000000000
+      trellisVersion: e8f6c45206993f297372f5436b90350817bd9b4a0d52d2a76df50c1c8afa2b3c
+      trellisTexture: !<float> 1024.000000
+      trellisSimplify: 0.950000
+      skipCutout: false
+  ScriptTypes:
+    -
+      {}
+  InputLines:
+    - '// @input Asset.Material gltfMaterial {"hint":"Template material for the GLB: an unlit glTF material (ENABLE_GLTF_LIGHTING off), or the meshes come out near black"}'
+    - '// @input string trellisVersion = "e8f6c45206993f297372f5436b90350817bd9b4a0d52d2a76df50c1c8afa2b3c" {"hint":"TRELLIS model version (firtoz/trellis)"}'
+    - '// @input float trellisTexture = 1024 {"hint":"TRELLIS texture size (512 / 1024 / 2048)"}'
+    - '// @input float trellisSimplify = 0.95 {"hint":"TRELLIS mesh simplification (0.9-0.98, higher = fewer faces)"}'
+    - '// @input bool skipCutout {"hint":"Skip the Nano Banana cut-out and send the plain crop (TRELLIS removes the background itself, less cleanly)"}'

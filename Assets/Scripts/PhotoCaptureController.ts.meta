@@ -1,0 +1,125 @@
+- !<AssetImportMetadata/2c7440ca-9e9a-46ed-af69-e17415be73e6>
+  ImportedAssetIds:
+    TypeScriptAsset: !<reference> 26bd4b53-c338-48a5-bf8a-0b53536e49dc
+  ImporterName: TypeScriptAssetImporter
+  PrimaryAsset: !<reference> 26bd4b53-c338-48a5-bf8a-0b53536e49dc
+  PackageType: NotAPackage
+  LegacyPackagePolicy: ~
+  ExtraData:
+    {}
+  AssetDataMap:
+    TypeScriptAsset: !<own> 4568ac87-afc2-4bd7-922a-43c31cd4acf5
+  DependentFiles:
+    []
+  ImporterSettings: !<AssetImporterSettings>
+    {}
+  CompressionSettings: !<own> 00000000-0000-0000-0000-000000000000
+- !<TypeScriptAssetData/4568ac87-afc2-4bd7-922a-43c31cd4acf5>
+  SvgIcon: ""
+  SetupScript:
+    code: ""
+  Description: ""
+  VersionMajor: 0
+  VersionMinor: 0
+  VersionPatch: 0
+  VersionPrerelease: ""
+  UpdateOrder: 0
+  RunInEditor: false
+  ComponentUid: eb4ded4d-f3e1-4f40-a8c9-feb7b6a60900
+  ExportUid: 00000000-0000-0000-0000-000000000000
+  PackagePolicy: CanBeUnpacked
+  ScriptInputsHidden:
+    actionAudio: false
+    camera: false
+    cardBgVisual: false
+    circleCardBgTexture: false
+    cropTexture: false
+    deleteAudio: false
+    deleteBtnVisual: false
+    fallbackCameraTexture: false
+    flashVisual: false
+    generateBtnVisual: false
+    keepScreenshotVisible: false
+    labelText: false
+    orbAmbientAudio: false
+    orbAudioMaxDistanceCm: false
+    orbAudioMinDistanceCm: false
+    orbFlightDurationSec: false
+    orbFlyAudio: false
+    orbLabelText: false
+    orbReadyAudio: false
+    orbShatterAudio: false
+    orbSpawnAudio: false
+    orbVisual: false
+    photoVisual: false
+    previewDistanceCm: false
+    previewDuration: false
+    previewRoot: false
+    shutterAudio: false
+  ScriptTypesHidden:
+    {}
+  ReadMe: !<reference> 00000000-0000-0000-0000-000000000000
+  DeclarationFile: !<reference> 00000000-0000-0000-0000-000000000000
+  Tags:
+    []
+  Attachments:
+    []
+  DefaultScriptInputs:
+    - camera: !<reference.Camera> 00000000-0000-0000-0000-000000000000
+      previewRoot: !<reference.SceneObject> 00000000-0000-0000-0000-000000000000
+      photoVisual: !<reference.RenderMeshVisual> 00000000-0000-0000-0000-000000000000
+      cardBgVisual: !<reference.RenderMeshVisual> 00000000-0000-0000-0000-000000000000
+      flashVisual: !<reference.RenderMeshVisual> 00000000-0000-0000-0000-000000000000
+      labelText: !<reference.Text> 00000000-0000-0000-0000-000000000000
+      cropTexture: !<reference.Texture> 00000000-0000-0000-0000-000000000000
+      fallbackCameraTexture: !<reference.Texture> 00000000-0000-0000-0000-000000000000
+      circleCardBgTexture: !<reference.Texture> 00000000-0000-0000-0000-000000000000
+      deleteBtnVisual: !<reference.RenderMeshVisual> 00000000-0000-0000-0000-000000000000
+      generateBtnVisual: !<reference.RenderMeshVisual> 00000000-0000-0000-0000-000000000000
+      orbVisual: !<reference.RenderMeshVisual> 00000000-0000-0000-0000-000000000000
+      shutterAudio: !<reference.AudioComponent> 00000000-0000-0000-0000-000000000000
+      actionAudio: !<reference.AudioComponent> 00000000-0000-0000-0000-000000000000
+      orbSpawnAudio: !<reference.AudioComponent> 00000000-0000-0000-0000-000000000000
+      orbAmbientAudio: !<reference.AudioComponent> 00000000-0000-0000-0000-000000000000
+      orbShatterAudio: !<reference.AudioComponent> 00000000-0000-0000-0000-000000000000
+      orbReadyAudio: !<reference.AudioComponent> 00000000-0000-0000-0000-000000000000
+      orbFlyAudio: !<reference.AudioComponent> 00000000-0000-0000-0000-000000000000
+      deleteAudio: !<reference.AudioComponent> 00000000-0000-0000-0000-000000000000
+      orbAudioMinDistanceCm: !<float> 25.000000
+      orbAudioMaxDistanceCm: !<float> 160.000000
+      orbLabelText: Go for next
+      orbFlightDurationSec: 0.850000
+      keepScreenshotVisible: true
+      previewDuration: 2.500000
+      previewDistanceCm: !<float> 75.000000
+  ScriptTypes:
+    -
+      {}
+  InputLines:
+    - '// @input Component.Camera camera {"hint":"Main scene camera used for projecting the viewfinder and fallback preview placement"}'
+    - '// @input SceneObject previewRoot {"hint":"Root SceneObject of the floating photo preview card"}'
+    - '// @input Component.RenderMeshVisual photoVisual {"hint":"RenderMeshVisual displaying the captured photo (uses an Unlit material)"}'
+    - '// @input Component.RenderMeshVisual cardBgVisual {"hint":"RenderMeshVisual for the card background behind the photo"}'
+    - '// @input Component.RenderMeshVisual flashVisual {"hint":"RenderMeshVisual for the white camera flash overlay"}'
+    - '// @input Component.Text labelText {"hint":"Text component showing status or which gesture triggered the photo"}'
+    - '// @input Asset.Texture cropTexture {"hint":"ScreenCropTexture asset used to crop or pass through the frozen camera frame"}'
+    - '// @input Asset.Texture fallbackCameraTexture {"hint":"Fallback camera texture (e.g. Device Camera Texture) if CameraModule is unavailable"}'
+    - '// @input Asset.Texture circleCardBgTexture {"hint":"Optional circular card background texture used for circular captures"}'
+    - '// @input Component.RenderMeshVisual deleteBtnVisual {"hint":"Optional smaller circular button on the LEFT to delete the screenshot"}'
+    - '// @input Component.RenderMeshVisual generateBtnVisual {"hint":"Optional smaller circular button on the RIGHT to generate from the screenshot"}'
+    - '// @input Component.RenderMeshVisual orbVisual {"hint":"Optional 3D Sphere RenderMeshVisual using AuroraOrbMat shown when Generate is pressed"}'
+    - '// @input Component.AudioComponent shutterAudio {"hint":"AudioComponent with shutter sound track"}'
+    - '// @input Component.AudioComponent actionAudio {"hint":"Optional AudioComponent played when pressing Delete or Generate"}'
+    - '// @input Component.AudioComponent orbSpawnAudio {"hint":"Optional spatial AudioComponent for the deep calm bloom when the orb is created"}'
+    - '// @input Component.AudioComponent orbAmbientAudio {"hint":"Optional spatial AudioComponent for the deep calm looping ambient hum of the orb"}'
+    - '// @input Component.AudioComponent orbShatterAudio {"hint":"Optional spatial AudioComponent for the crystalline ice shatter when the orb explodes"}'
+    - '// @input Component.AudioComponent orbReadyAudio {"hint":"Optional spatial AudioComponent chime played when the orb finishes processing and is ready to fly"}'
+    - '// @input Component.AudioComponent orbFlyAudio {"hint":"Optional spatial AudioComponent whoosh played as the orb flies into a slot"}'
+    - '// @input Component.AudioComponent deleteAudio {"hint":"Optional AudioComponent played when deleting an orb in progress"}'
+    - '// @input float orbAudioMinDistanceCm = 25 {"hint":"Distance in cm within which the spatial orb audio is at full volume"}'
+    - '// @input float orbAudioMaxDistanceCm = 160 {"hint":"Distance in cm beyond which the spatial orb audio fades out completely"}'
+    - '// @input string orbLabelText = "Go for next" {"hint":"Text displayed centered on the processing orb"}'
+    - '// @input float orbFlightDurationSec = 0.85 {"hint":"How many seconds the orb takes to fly automatically to its target when ready"}'
+    - '// @input bool keepScreenshotVisible = true {"hint":"Keep the captured circular screenshot visible (do not replace with orb) and fly the screenshot itself to the slot"}'
+    - '// @input float previewDuration = 2.5 {"hint":"How many seconds to show non-interactive photo previews before auto-fading"}'
+    - '// @input float previewDistanceCm = 75 {"hint":"Fallback distance in cm in front of the user camera if no placement is provided"}'

@@ -5,7 +5,7 @@
     x: 900
     y: 1600
   ResolutionScale: 1.000000
-  AntialiasingMode: MSAA
+  AntialiasingMode: Disabled
   AntialiasingQuality: X4
   MSAAStrategy: OnlyWhenRequired
   TAASharpening: 1.000000

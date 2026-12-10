@@ -1,0 +1,66 @@
+- !<AssetImportMetadata/efb53107-bd54-46b8-ad9a-4b043cec678e>
+  ImportedAssetIds:
+    TypeScriptAsset: !<reference> f48a2818-1b82-41c0-a343-b6581dc5873a
+  ImporterName: TypeScriptAssetImporter
+  PrimaryAsset: !<reference> f48a2818-1b82-41c0-a343-b6581dc5873a
+  PackageType: NotAPackage
+  LegacyPackagePolicy: ~
+  ExtraData:
+    {}
+  AssetDataMap:
+    TypeScriptAsset: !<own> 1cccd9e8-0171-45c1-8af1-7190f4b91264
+  DependentFiles:
+    []
+  ImporterSettings: !<AssetImporterSettings>
+    {}
+  CompressionSettings: !<own> 00000000-0000-0000-0000-000000000000
+- !<TypeScriptAssetData/1cccd9e8-0171-45c1-8af1-7190f4b91264>
+  SvgIcon: ""
+  SetupScript:
+    code: ""
+  Description: ""
+  VersionMajor: 0
+  VersionMinor: 0
+  VersionPatch: 0
+  VersionPrerelease: ""
+  UpdateOrder: 0
+  RunInEditor: false
+  ComponentUid: 4406a4d6-e658-4953-92ad-0da4eac8edaf
+  ExportUid: 00000000-0000-0000-0000-000000000000
+  PackagePolicy: CanBeUnpacked
+  ScriptInputsHidden:
+    camera: false
+    defaultModeIndex: false
+    modeControllers: false
+    modeIds: false
+    modeLabels: false
+  ScriptTypesHidden:
+    {}
+  ReadMe: !<reference> 00000000-0000-0000-0000-000000000000
+  DeclarationFile: !<reference> 00000000-0000-0000-0000-000000000000
+  Tags:
+    []
+  Attachments:
+    []
+  DefaultScriptInputs:
+    - camera: !<reference.Camera> 00000000-0000-0000-0000-000000000000
+      modeIds: !<string[]>
+        - cloud_pull
+        - two_pinch
+        - finger_snap
+      modeLabels: !<string[]>
+        - Cloud Pull
+        - Two-Pinch
+        - Finger Snap
+      modeControllers: !<reference.ScriptComponent[]>
+        []
+      defaultModeIndex: !<float> 0.000000
+  ScriptTypes:
+    -
+      {}
+  InputLines:
+    - '// @input Component.Camera camera {"hint":"Main scene camera"}'
+    - '// @input string[] modeIds = {"cloud_pull","two_pinch","finger_snap"} {"hint":"Unique mode identifiers matching modeControllers order"}'
+    - '// @input string[] modeLabels = {"Cloud Pull","Two-Pinch","Finger Snap"} {"hint":"Display labels shown on the hand selector menu"}'
+    - '// @input Component.ScriptComponent[] modeControllers = {} {"hint":"ScriptComponents for each interaction mode (1-to-1 with modeIds)"}'
+    - '// @input float defaultModeIndex {"hint":"Default active mode index at startup"}'

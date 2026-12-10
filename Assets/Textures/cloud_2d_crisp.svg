@@ -1,0 +1,91 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <defs>
+    <radialGradient id="cloudInterior" cx="50%" cy="50%" r="48%">
+      <stop offset="0%" stop-color="#80F0FF" stop-opacity="0.10"/>
+      <stop offset="65%" stop-color="#48B8FF" stop-opacity="0.22"/>
+      <stop offset="100%" stop-color="#5CEEFF" stop-opacity="0.42"/>
+    </radialGradient>
+    <linearGradient id="edgeStroke" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#7DF9FF"/>
+      <stop offset="50%" stop-color="#E8FCFF"/>
+      <stop offset="100%" stop-color="#68D8FF"/>
+    </linearGradient>
+    <filter id="softGlow" x="-15%" y="-15%" width="130%" height="130%">
+      <feGaussianBlur stdDeviation="5" result="blur"/>
+      <feMerge>
+        <feMergeNode in="blur"/>
+        <feMergeNode in="SourceGraphic"/>
+      </feMerge>
+    </filter>
+  </defs>
+
+  <!-- Main stylized 2D cloud silhouette with crisp edges and semi-transparent interior -->
+  <path
+    d="M 148 342
+       C 94 342, 62 308, 66 264
+       C 70 228, 98 206, 130 206
+       C 134 156, 174 122, 224 128
+       C 246 98, 294 94, 326 120
+       C 368 112, 412 142, 414 188
+       C 448 196, 466 226, 460 264
+       C 454 306, 420 342, 368 342
+       C 340 356, 304 358, 276 346
+       C 248 360, 206 360, 180 346
+       C 168 346, 158 344, 148 342 Z"
+    fill="url(#cloudInterior)"
+    stroke="url(#edgeStroke)"
+    stroke-width="8"
+    stroke-linejoin="round"
+    filter="url(#softGlow)"
+  />
+
+  <!-- Crisp inner contour line for sharp 2D stylized look -->
+  <path
+    d="M 154 328
+       C 108 328, 82 300, 86 264
+       C 89 236, 112 220, 142 220
+       C 146 176, 182 144, 226 148
+       C 248 120, 290 116, 318 140
+       C 356 132, 394 158, 396 198
+       C 426 206, 444 230, 438 262
+       C 432 296, 404 328, 362 328
+       C 336 340, 304 340, 278 330
+       C 250 342, 212 342, 186 330
+       C 174 330, 164 329, 154 328 Z"
+    fill="none"
+    stroke="#FFFFFF"
+    stroke-opacity="0.88"
+    stroke-width="3"
+    stroke-linejoin="round"
+  />
+
+  <!-- Left stylized curl accent -->
+  <path
+    d="M 106 276 C 118 258, 144 260, 146 278 C 148 292, 134 300, 124 292"
+    fill="none"
+    stroke="#9BF6FF"
+    stroke-width="4.5"
+    stroke-linecap="round"
+    opacity="0.85"
+  />
+
+  <!-- Right stylized curl accent -->
+  <path
+    d="M 408 268 C 396 250, 370 252, 368 270 C 366 284, 380 292, 390 284"
+    fill="none"
+    stroke="#9BF6FF"
+    stroke-width="4.5"
+    stroke-linecap="round"
+    opacity="0.85"
+  />
+
+  <!-- Subtle top curl accent -->
+  <path
+    d="M 248 164 C 266 150, 292 154, 298 172"
+    fill="none"
+    stroke="#D8FAFF"
+    stroke-width="3.5"
+    stroke-linecap="round"
+    opacity="0.75"
+  />
+</svg>

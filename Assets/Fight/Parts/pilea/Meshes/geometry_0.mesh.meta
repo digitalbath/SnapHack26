@@ -1,0 +1,20 @@
+- !<AssetImportMetadata/bdd9c70c-e0cf-4606-866c-89e25f7404e6>
+  ImportedAssetIds:
+    FileMesh: !<reference> 09fcef19-9db8-468c-a97f-b9572cad4dc4
+  ImporterName: FileMeshImporter
+  PrimaryAsset: !<reference> 09fcef19-9db8-468c-a97f-b9572cad4dc4
+  PackageType: NotAPackage
+  LegacyPackagePolicy: ~
+  ExtraData:
+    {}
+  AssetDataMap:
+    {}
+  DependentFiles:
+    []
+  ImporterSettings: !<FileMeshImporterSettings>
+    ModifiedVertexFormats:
+      normal: Float
+      position: Float
+      texture0: Float
+  CompressionSettings: !<FileCompressionSettings>
+    {}

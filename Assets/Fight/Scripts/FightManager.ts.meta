@@ -1,0 +1,117 @@
+- !<AssetImportMetadata/dbb2a705-bcbb-4df0-bc8c-4e94e4f9f360>
+  ImportedAssetIds:
+    TypeScriptAsset: !<reference> f36918df-a1b7-428b-809f-a6dc2693ec9f
+  ImporterName: TypeScriptAssetImporter
+  PrimaryAsset: !<reference> f36918df-a1b7-428b-809f-a6dc2693ec9f
+  PackageType: NotAPackage
+  LegacyPackagePolicy: ~
+  ExtraData:
+    {}
+  AssetDataMap:
+    TypeScriptAsset: !<own> a2047ee1-6e87-45fd-9680-bdc6a05e4342
+  DependentFiles:
+    []
+  ImporterSettings: !<AssetImporterSettings>
+    {}
+  CompressionSettings: !<own> 00000000-0000-0000-0000-000000000000
+- !<TypeScriptAssetData/a2047ee1-6e87-45fd-9680-bdc6a05e4342>
+  SvgIcon: ""
+  SetupScript:
+    code: ""
+  Description: ""
+  VersionMajor: 0
+  VersionMinor: 0
+  VersionPatch: 0
+  VersionPrerelease: ""
+  UpdateOrder: 0
+  RunInEditor: false
+  ComponentUid: cb20776a-88ea-49a9-8f41-5c0942f10caa
+  ExportUid: 00000000-0000-0000-0000-000000000000
+  PackagePolicy: CanBeUnpacked
+  ScriptInputsHidden:
+    arena: false
+    attackSpeed: false
+    autoStartSeconds: false
+    buttonBelowEyesCm: false
+    buttonDistanceCm: false
+    cooldown: false
+    distanceCm: false
+    enemy: false
+    enemyLabel: false
+    fightButton: false
+    fightButtonText: false
+    fightSpacing: false
+    finishAt: false
+    floorBelowEyesCm: false
+    head: false
+    hitAt: false
+    player: false
+    playerLabel: false
+    sounds: false
+    startGapCm: false
+    statusText: false
+    waitForStand: false
+    walkInGapCm: false
+    walkSpeedCm: false
+  ScriptTypesHidden:
+    {}
+  ReadMe: !<reference> 00000000-0000-0000-0000-000000000000
+  DeclarationFile: !<reference> 00000000-0000-0000-0000-000000000000
+  Tags:
+    []
+  Attachments:
+    []
+  DefaultScriptInputs:
+    - player: !<MappingBased.AssignableType_1> 00000000-0000-0000-0000-000000000000
+      enemy: !<MappingBased.AssignableType_2> 00000000-0000-0000-0000-000000000000
+      arena: !<reference.SceneObject> 00000000-0000-0000-0000-000000000000
+      head: !<reference.SceneObject> 00000000-0000-0000-0000-000000000000
+      distanceCm: !<float> 150.000000
+      floorBelowEyesCm: !<float> 140.000000
+      startGapCm: !<float> 70.000000
+      walkSpeedCm: !<float> 22.000000
+      fightSpacing: 1.350000
+      attackSpeed: 1.600000
+      hitAt: 0.500000
+      cooldown: !<Vec2> {x: 0.400000, y: 1.300000}
+      finishAt: 0.250000
+      statusText: !<reference.Text> 00000000-0000-0000-0000-000000000000
+      playerLabel: !<reference.Text> 00000000-0000-0000-0000-000000000000
+      enemyLabel: !<reference.Text> 00000000-0000-0000-0000-000000000000
+      fightButton: !<reference.SceneObject> 00000000-0000-0000-0000-000000000000
+      fightButtonText: !<reference.Text> 00000000-0000-0000-0000-000000000000
+      buttonDistanceCm: !<float> 50.000000
+      buttonBelowEyesCm: !<float> 25.000000
+      sounds: !<reference.AudioTrackAsset[]>
+        []
+      waitForStand: false
+      walkInGapCm: !<float> 110.000000
+      autoStartSeconds: !<float> -1.000000
+  ScriptTypes:
+    -
+      {}
+  InputLines:
+    - // @input AssignableType_1 player
+    - // @input AssignableType_2 enemy
+    - '// @input SceneObject arena {"hint":"Parent of both creatures; moved onto the floor in front of you"}'
+    - "// @input SceneObject head {\"hint\":\"The Camera object (the wearer's head)\"}"
+    - '// @input float distanceCm = 150 {"hint":"How far in front of you the arena goes (cm)"}'
+    - '// @input float floorBelowEyesCm = 140 {"hint":"Floor height below your eyes (cm). ~140 standing, ~100 for a table"}'
+    - '// @input float startGapCm = 70 {"hint":"Gap between the two creatures at the start (cm)"}'
+    - // @input float walkSpeedCm = 22
+    - "// @input float fightSpacing = 1.35 {\"hint\":\"How far apart they stand to fight (1 = head reaches the other's body; bigger = less overlap)\"}"
+    - '// @input float attackSpeed = 1.6 {"hint":"Attack clip speed (1 = as animated)"}'
+    - '// @input float hitAt = 0.5 {"hint":"When in the attack clip the blow lands (0..1)"}'
+    - '// @input vec2 cooldown = {0.4,1.3} {"hint":"Seconds between attacks: min and max"}'
+    - "// @input float finishAt = 0.25 {\"hint\":\"HP fraction at which the announcer says 'Finish him!'\"}"
+    - '// @input Component.Text statusText {"hint":"Optional: Text for the result / prompt"}'
+    - '// @input Component.Text playerLabel {"hint":"Optional: Text above the player / enemy for their HP"}'
+    - // @input Component.Text enemyLabel
+    - '// @input SceneObject fightButton {"hint":"Optional: a UIKit button or SIK Interactable. Pinching it starts / restarts the fight"}'
+    - "// @input Component.Text fightButtonText {\"hint\":\"Optional: the button's label\"}"
+    - '// @input float buttonDistanceCm = 50 {"hint":"Fight button distance in front of you (cm)"}'
+    - '// @input float buttonBelowEyesCm = 25 {"hint":"Fight button height below your eyes (cm)"}'
+    - '// @input Asset.AudioTrackAsset[] sounds = {} {"hint":"Sound effects and announcer lines, matched by asset name"}'
+    - '// @input bool waitForStand {"hint":"Stand mode: the player is built on a stand first. Rival, labels and button stay hidden until showFightButton / the stand hands the player over (adoptPlayer)"}'
+    - '// @input float walkInGapCm = 110 {"hint":"Stand mode: how far apart they start on the first fight, so they walk in to meet (cm)"}'
+    - '// @input float autoStartSeconds = -1 {"hint":"Testing: start this many seconds after the lens starts (-1 = wait for the button)"}'

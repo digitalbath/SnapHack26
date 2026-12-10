@@ -1,0 +1,71 @@
+- !<AssetImportMetadata/6919bf4e-3c28-4473-8064-6bc087786733>
+  ImportedAssetIds:
+    TypeScriptAsset: !<reference> bfcdabfc-58a1-489e-b9d2-8fc327167d5c
+  ImporterName: TypeScriptAssetImporter
+  PrimaryAsset: !<reference> bfcdabfc-58a1-489e-b9d2-8fc327167d5c
+  PackageType: NotAPackage
+  LegacyPackagePolicy: ~
+  ExtraData:
+    {}
+  AssetDataMap:
+    TypeScriptAsset: !<own> f7aa7ce6-d5a7-43b2-99bd-f161716d24cb
+  DependentFiles:
+    []
+  ImporterSettings: !<AssetImporterSettings>
+    {}
+  CompressionSettings: !<own> 00000000-0000-0000-0000-000000000000
+- !<TypeScriptAssetData/f7aa7ce6-d5a7-43b2-99bd-f161716d24cb>
+  SvgIcon: ""
+  SetupScript:
+    code: ""
+  Description: ""
+  VersionMajor: 0
+  VersionMinor: 0
+  VersionPatch: 0
+  VersionPrerelease: ""
+  UpdateOrder: 0
+  RunInEditor: false
+  ComponentUid: d5bed1fb-6893-4e57-8af2-c1600cda8007
+  ExportUid: 00000000-0000-0000-0000-000000000000
+  PackagePolicy: CanBeUnpacked
+  ScriptInputsHidden:
+    facingDeg: false
+    fight: false
+    generator: false
+    player: false
+    stand: false
+    statusText: false
+    testAutoFight: false
+    testCapture: false
+    testScans: false
+  ScriptTypesHidden:
+    {}
+  ReadMe: !<reference> 00000000-0000-0000-0000-000000000000
+  DeclarationFile: !<reference> 00000000-0000-0000-0000-000000000000
+  Tags:
+    []
+  Attachments:
+    []
+  DefaultScriptInputs:
+    - stand: !<MappingBased.AssignableType_1> 00000000-0000-0000-0000-000000000000
+      generator: !<MappingBased.AssignableType_2> 00000000-0000-0000-0000-000000000000
+      player: !<MappingBased.AssignableType_3> 00000000-0000-0000-0000-000000000000
+      fight: !<MappingBased.AssignableType_4> 00000000-0000-0000-0000-000000000000
+      facingDeg: !<float> -90.000000
+      statusText: !<reference.Text> 00000000-0000-0000-0000-000000000000
+      testScans: !<float> 0.000000
+      testAutoFight: false
+      testCapture: !<MappingBased.AssignableType_5> 00000000-0000-0000-0000-000000000000
+  ScriptTypes:
+    -
+      {}
+  InputLines:
+    - // @input AssignableType_1 stand
+    - // @input AssignableType_2 generator
+    - // @input AssignableType_3 player
+    - // @input AssignableType_4 fight
+    - '// @input float facingDeg = -90 {"hint":"Which way the creature faces on the stand, in degrees around up (0 = towards you, 90 = to your right as you face the stand)"}'
+    - "// @input Component.Text statusText {\"hint\":\"Optional text above the stand for progress ('Making a mesh...')\"}"
+    - '// @input float testScans {"hint":"Editor testing: take this many demo captures automatically once the stand is up (costs Replicate credit!), 0 = off"}'
+    - '// @input bool testAutoFight {"hint":"Editor testing: press Fight automatically once all slots have meshes"}'
+    - '// @input AssignableType_5 testCapture {"hint":"Editor testing: the gesture that takes the demo captures"}'

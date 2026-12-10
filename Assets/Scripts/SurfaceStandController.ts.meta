@@ -1,0 +1,107 @@
+- !<AssetImportMetadata/e7ce9e04-3ff2-455c-bea5-847b0ecb7e0c>
+  ImportedAssetIds:
+    TypeScriptAsset: !<reference> 2f990d05-f708-4f44-b4ee-72b3cee16d53
+  ImporterName: TypeScriptAssetImporter
+  PrimaryAsset: !<reference> 2f990d05-f708-4f44-b4ee-72b3cee16d53
+  PackageType: NotAPackage
+  LegacyPackagePolicy: ~
+  ExtraData:
+    {}
+  AssetDataMap:
+    TypeScriptAsset: !<own> f04d2b1e-c351-47f2-91cd-f85c576a05ac
+  DependentFiles:
+    []
+  ImporterSettings: !<AssetImporterSettings>
+    {}
+  CompressionSettings: !<own> 00000000-0000-0000-0000-000000000000
+- !<TypeScriptAssetData/f04d2b1e-c351-47f2-91cd-f85c576a05ac>
+  SvgIcon: ""
+  SetupScript:
+    code: ""
+  Description: ""
+  VersionMajor: 0
+  VersionMinor: 0
+  VersionPatch: 0
+  VersionPrerelease: ""
+  UpdateOrder: 0
+  RunInEditor: false
+  ComponentUid: b4f2d215-824a-49d3-91f3-0825b74db43f
+  ExportUid: 00000000-0000-0000-0000-000000000000
+  PackagePolicy: CanBeUnpacked
+  ScriptInputsHidden:
+    camera: false
+    emergeDurationSec: false
+    enableOffscreenIndicator: false
+    followDistanceCm: false
+    followSpeed: false
+    hideSkeleton: false
+    indicatorDepthCm: false
+    indicatorEdgeMargin: false
+    indicatorSizeCm: false
+    leashRadiusCm: false
+    orbAutoFlyDelaySec: false
+    pbrBaseMaterial: false
+    photoCaptureController: false
+    previewAutoConfirmSec: false
+    sideOffsetCm: false
+    slotDeleteAudio: false
+    slotFillAudio: false
+    standEmergeAudio: false
+    standScale: false
+    surfaceConfirmHoldSec: false
+    unlitBaseMaterial: false
+  ScriptTypesHidden:
+    {}
+  ReadMe: !<reference> 00000000-0000-0000-0000-000000000000
+  DeclarationFile: !<reference> 00000000-0000-0000-0000-000000000000
+  Tags:
+    []
+  Attachments:
+    []
+  DefaultScriptInputs:
+    - camera: !<reference.Camera> 00000000-0000-0000-0000-000000000000
+      photoCaptureController: !<MappingBased.AssignableType_1> 00000000-0000-0000-0000-000000000000
+      pbrBaseMaterial: !<reference.Material> 00000000-0000-0000-0000-000000000000
+      unlitBaseMaterial: !<reference.Material> 00000000-0000-0000-0000-000000000000
+      standEmergeAudio: !<reference.AudioComponent> 00000000-0000-0000-0000-000000000000
+      slotFillAudio: !<reference.AudioComponent> 00000000-0000-0000-0000-000000000000
+      slotDeleteAudio: !<reference.AudioComponent> 00000000-0000-0000-0000-000000000000
+      hideSkeleton: false
+      emergeDurationSec: 2.350000
+      orbAutoFlyDelaySec: !<float> 2.000000
+      followDistanceCm: !<float> 145.000000
+      sideOffsetCm: !<float> 95.000000
+      leashRadiusCm: !<float> 300.000000
+      followSpeed: 2.400000
+      standScale: !<float> 1.000000
+      surfaceConfirmHoldSec: 1.100000
+      previewAutoConfirmSec: 2.400000
+      enableOffscreenIndicator: true
+      indicatorEdgeMargin: 0.800000
+      indicatorDepthCm: !<float> 85.000000
+      indicatorSizeCm: 3.600000
+  ScriptTypes:
+    -
+      {}
+  InputLines:
+    - '// @input Component.Camera camera {"hint":"Main scene camera"}'
+    - '// @input AssignableType_1 photoCaptureController {"hint":"PhotoCaptureController whose generated orbs automatically fly into the 3 slots"}'
+    - '// @input Asset.Material pbrBaseMaterial {"hint":"Base SimplePBR material cloned for the 3D skeleton, pedestal, and slot cubes"}'
+    - '// @input Asset.Material unlitBaseMaterial {"hint":"Base Unlit material cloned for the surface circle, portal ring, and glowing slot highlights"}'
+    - '// @input Component.AudioComponent standEmergeAudio {"hint":"Optional audio played when the stand platform and skeleton rise from the surface"}'
+    - '// @input Component.AudioComponent slotFillAudio {"hint":"Optional audio played when an orb lands in a slot"}'
+    - '// @input Component.AudioComponent slotDeleteAudio {"hint":"Optional audio played when deleting an orb from a slot"}'
+    - "// @input bool hideSkeleton {\"hint\":\"Don't build the procedural human skeleton (a creature rig stands on the pedestal instead)\"}"
+    - '// @input float emergeDurationSec = 1.35 {"hint":"Duration in seconds of the non-linear stand emergence animation"}'
+    - '// @input float orbAutoFlyDelaySec = 2 {"hint":"Seconds after an orb is created before it automatically flies into the next unfilled slot"}'
+    - '// @input float followDistanceCm = 120 {"hint":"Initial forward distance in cm from the user when the stand emerges"}'
+    - '// @input float sideOffsetCm = 48 {"hint":"Initial horizontal side offset in cm so the stand is NOT directly in front of you (+ = right, - = left)"}'
+    - '// @input float leashRadiusCm = 150 {"hint":"Leash radius in cm (150 = 1.5m): inside this circle the stand stays completely still; walking beyond it pulls the stand along"}'
+    - '// @input float followSpeed = 3 {"hint":"How smoothly the stand follows once you walk beyond the leash radius (Y stays strictly locked to ground)"}'
+    - '// @input float standScale = 0.82 {"hint":"Overall scale multiplier for the human skeleton stand and 3 slots"}'
+    - '// @input float surfaceConfirmHoldSec = 1.1 {"hint":"Seconds to hold steady on a detected flat surface before locking in automatically"}'
+    - '// @input float previewAutoConfirmSec = 2.4 {"hint":"In Lens Studio Desktop Preview (no WorldQuery depth), auto-confirm the flat surface after this many seconds (0 = wait for Space/Tap)"}'
+    - '// @input bool enableOffscreenIndicator = true {"hint":"Show a small circle + directional cue on the FOV edge whenever the stand is outside your field of view"}'
+    - '// @input float indicatorEdgeMargin = 0.8 {"hint":"How close to the FOV edge the indicator sits (0.5 - 0.92; 0.80 stays safely inside Spectacles rounded corners)"}'
+    - '// @input float indicatorDepthCm = 85 {"hint":"Distance in cm in front of the camera where the FOV edge indicator is rendered"}'
+    - '// @input float indicatorSizeCm = 3.6 {"hint":"Diameter in cm of the FOV edge indicator circle"}'

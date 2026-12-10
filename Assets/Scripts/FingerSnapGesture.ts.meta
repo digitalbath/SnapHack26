@@ -1,0 +1,68 @@
+- !<AssetImportMetadata/b892436f-a673-4127-9842-27a761d63073>
+  ImportedAssetIds:
+    TypeScriptAsset: !<reference> cfb827dc-645b-4fb7-87ff-00376f3c9d07
+  ImporterName: TypeScriptAssetImporter
+  PrimaryAsset: !<reference> cfb827dc-645b-4fb7-87ff-00376f3c9d07
+  PackageType: NotAPackage
+  LegacyPackagePolicy: ~
+  ExtraData:
+    {}
+  AssetDataMap:
+    TypeScriptAsset: !<own> da5f1a92-b146-49eb-bfaf-c17be32f5539
+  DependentFiles:
+    []
+  ImporterSettings: !<AssetImporterSettings>
+    {}
+  CompressionSettings: !<own> 00000000-0000-0000-0000-000000000000
+- !<TypeScriptAssetData/da5f1a92-b146-49eb-bfaf-c17be32f5539>
+  SvgIcon: ""
+  SetupScript:
+    code: ""
+  Description: ""
+  VersionMajor: 0
+  VersionMinor: 0
+  VersionPatch: 0
+  VersionPrerelease: ""
+  UpdateOrder: 0
+  RunInEditor: false
+  ComponentUid: f3c64196-6d06-4661-a233-641740f101d6
+  ExportUid: 00000000-0000-0000-0000-000000000000
+  PackagePolicy: CanBeUnpacked
+  ScriptInputsHidden:
+    armDistanceCm: false
+    cooldownSec: false
+    maxSnapWindowSec: false
+    minSnapSpeedCmPerSec: false
+    modeManager: false
+    photoCaptureController: false
+    releaseDistanceCm: false
+    snapRing: false
+  ScriptTypesHidden:
+    {}
+  ReadMe: !<reference> 00000000-0000-0000-0000-000000000000
+  DeclarationFile: !<reference> 00000000-0000-0000-0000-000000000000
+  Tags:
+    []
+  Attachments:
+    []
+  DefaultScriptInputs:
+    - photoCaptureController: !<MappingBased.AssignableType_1> 00000000-0000-0000-0000-000000000000
+      modeManager: !<MappingBased.AssignableType_2> 00000000-0000-0000-0000-000000000000
+      snapRing: !<reference.SceneObject> 00000000-0000-0000-0000-000000000000
+      armDistanceCm: 2.800000
+      releaseDistanceCm: 4.200000
+      minSnapSpeedCmPerSec: !<float> 18.000000
+      maxSnapWindowSec: 0.280000
+      cooldownSec: 1.200000
+  ScriptTypes:
+    -
+      {}
+  InputLines:
+    - '// @input AssignableType_1 photoCaptureController {"hint":"PhotoCaptureController that takes the screenshot and plays shutter audio"}'
+    - '// @input AssignableType_2 modeManager {"hint":"Optional InteractionModeManager to pause snaps when the hand menu is open"}'
+    - '// @input SceneObject snapRing {"hint":"Optional visual ring SceneObject that bursts briefly at the snapping fingers"}'
+    - '// @input float armDistanceCm = 3.4 {"hint":"Max distance (cm) between thumb tip and middle tip to arm a snap"}'
+    - '// @input float releaseDistanceCm = 3.8 {"hint":"Distance (cm) between thumb tip and middle tip after release to confirm a snap"}'
+    - '// @input float minSnapSpeedCmPerSec = 12 {"hint":"Minimum separation velocity (cm/s) during snap release"}'
+    - '// @input float maxSnapWindowSec = 0.35 {"hint":"Max time window (seconds) after contact for the snap release to count"}'
+    - '// @input float cooldownSec = 0.7 {"hint":"Cooldown (seconds) between consecutive finger snaps"}'
