@@ -35,10 +35,14 @@
     maxFrameSizeCm: false
     minFrameSizeCm: false
     minHoldTimeSec: false
+    minVisualDiameterCm: false
     modeManager: false
     photoCaptureController: false
     previewForwardOffsetCm: false
     smoothing: false
+    startPinchDistanceCm: false
+    targetGuideAlpha: false
+    targetGuideTexture: false
     targetProjectionDepthCm: false
     viewfinderFrame: false
   ScriptTypesHidden:
@@ -54,6 +58,7 @@
       modeManager: !<MappingBased.AssignableType_2> 00000000-0000-0000-0000-000000000000
       viewfinderFrame: !<reference.SceneObject> 00000000-0000-0000-0000-000000000000
       frameTickAudio: !<reference.AudioComponent> 00000000-0000-0000-0000-000000000000
+      minVisualDiameterCm: !<float> 2.000000
       minFrameSizeCm: !<float> 8.000000
       maxFrameSizeCm: !<float> 55.000000
       minHoldTimeSec: 0.150000
@@ -62,6 +67,9 @@
       autoShowOrbPreview: true
       targetProjectionDepthCm: !<float> 180.000000
       cropInsetFactor: 0.940000
+      startPinchDistanceCm: !<float> 10.000000
+      targetGuideAlpha: 0.280000
+      targetGuideTexture: !<reference.Texture> 00000000-0000-0000-0000-000000000000
   ScriptTypes:
     -
       {}
@@ -70,7 +78,8 @@
     - '// @input AssignableType_2 modeManager {"hint":"Optional InteractionModeManager to pause framing when the hand menu is open"}'
     - '// @input SceneObject viewfinderFrame {"hint":"3D circular viewfinder SceneObject shown between the two pinches"}'
     - '// @input Component.AudioComponent frameTickAudio {"hint":"Optional AudioComponent for subtle lock-in tick when two-pinch framing starts"}'
-    - '// @input float minFrameSizeCm = 22 {"hint":"Minimum circle diameter in cm (kept large so captured photos stay crisp and high-resolution)"}'
+    - '// @input float minVisualDiameterCm = 2 {"hint":"Minimum visual viewfinder diameter in cm while pulling hands apart (starts small and grows)"}'
+    - '// @input float minFrameSizeCm = 22 {"hint":"Minimum captured photo diameter in cm (even if released smaller, photo & crop use at least this size so it stays crisp)"}'
     - '// @input float maxFrameSizeCm = 150 {"hint":"Maximum circle diameter in cm"}'
     - '// @input float minHoldTimeSec = 0.05 {"hint":"Minimum seconds both hands must pinch before releasing triggers a photo"}'
     - '// @input float smoothing = 0.35 {"hint":"Smoothing factor (0-1) for viewfinder position, rotation, and size"}'
@@ -78,3 +87,6 @@
     - '// @input bool autoShowOrbPreview = true {"hint":"Automatically spawn the processing orb on startup for visual preview"}'
     - '// @input float targetProjectionDepthCm = 180 {"hint":"Fallback target depth (cm) when WorldQuery depth hit is unavailable"}'
     - '// @input float cropInsetFactor = 1 {"hint":"Scale factor applied to the viewfinder radius when cropping (1.0 = exact 1:1 match, no zoom)"}'
+    - '// @input float startPinchDistanceCm = 10 {"hint":"Max distance (cm) between left and right thumbs to start Snap Crop framing"}'
+    - '// @input float targetGuideAlpha = 0.28 {"hint":"Opacity (0-1) of the semi-transparent target circle showing the recommended minimum screenshot size"}'
+    - '// @input Asset.Texture targetGuideTexture {"hint":"Optional outer-ring-only texture for the semi-transparent target guide circle"}'

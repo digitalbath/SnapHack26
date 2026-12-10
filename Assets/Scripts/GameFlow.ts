@@ -65,6 +65,8 @@ export class GameFlow extends BaseScriptComponent {
     this.stand.onStandReady.push(() => this.mount())
     this.stand.onSlotFilled.push((i, tex, crop) => this.make(i, tex, crop))
     this.stand.onSlotCleared.push((i) => this.clear(i))
+    this.stand.setFightButtonReady(false)
+    this.stand.addFightListener(() => this.toFight())
     this.fight.onFightPressed = () => this.toFight()
     this.fight.onBackPressed = () => this.backToStand()
     // keep the creature hidden until the stand is up
@@ -146,7 +148,8 @@ export class GameFlow extends BaseScriptComponent {
   private updateButton() {
     const n = this.ready.filter((r) => r).length
     const all = n == this.slotCount
-    this.fight.showFightButton(all)
+    this.stand.setFightButtonReady(all)
+    this.fight.showFightButton(false)
     if (all && this.testAutoFight) {
       const t = this.createEvent("DelayedCallbackEvent")
       t.bind(() => this.toFight())

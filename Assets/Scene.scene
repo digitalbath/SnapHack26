@@ -1850,10 +1850,13 @@
   Enabled: true
   ScriptAsset: !<reference> 298ae0c6-2c34-4815-8fde-fa8d75cdb95a
   ScriptInputsDefault:
+    minVisualDiameterCm: true
     smoothing: true
     previewForwardOffsetCm: true
     targetProjectionDepthCm: true
     cropInsetFactor: true
+    startPinchDistanceCm: true
+    targetGuideAlpha: true
   ScriptTypesDefault:
     {}
   ScriptInputs:
@@ -1862,6 +1865,7 @@
       modeManager: !<MappingBased.AssignableType_2> 73472779-c95a-4e39-9c36-0d266ed2e2db
       viewfinderFrame: !<reference.SceneObject> 030978ed-6230-4103-aff2-e9bdf1c4a86d
       frameTickAudio: !<reference.AudioComponent> 79f67bb1-8b3c-44e4-818d-8627c7d1955a
+      minVisualDiameterCm: !<float> 2.000000
       minFrameSizeCm: !<float> 22.000000
       maxFrameSizeCm: !<float> 150.000000
       minHoldTimeSec: 0.050000
@@ -1870,6 +1874,9 @@
       autoShowOrbPreview: false
       targetProjectionDepthCm: !<float> 180.000000
       cropInsetFactor: 0.940000
+      startPinchDistanceCm: !<float> 10.000000
+      targetGuideAlpha: 0.280000
+      targetGuideTexture: !<reference.Texture> 7f2bd24a-2470-4db7-83ca-69128646c37a
   ScriptTypes:
     "":
       {}
