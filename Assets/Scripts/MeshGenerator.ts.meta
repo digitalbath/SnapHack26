@@ -72,7 +72,7 @@
     - "// @input string engine = \"comfy\" {\"hint\":\"Engine: 'comfy' = Nano Banana 3 + TRELLIS.2 on Comfy Cloud, 'replicate' = Nano Banana + TRELLIS on Replicate, 'sf3d' = Stable Fast 3D via Comfy (fastest, roughest)\"}"
     - '// @input float comfyFaces = 8000 {"hint":"Comfy TRELLIS.2: triangle count the mesh is decimated to"}'
     - '// @input float comfyTexture = 1024 {"hint":"Comfy TRELLIS.2: baked texture size (512 / 1024 / 2048)"}'
-    - "// @input float comfyBackupAfter = 110 {\"hint\":\"Comfy: if a job isn't done after this many seconds, send a second copy and take whichever finishes first (normal: 35-75 s)\"}"
+    - "// @input float comfyBackupAfter = 75 {\"hint\":\"Comfy: if a job isn't done after this many seconds, send a second copy and take whichever finishes first (normal: 35-75 s)\"}"
     - '// @input float comfyJobTimeout = 420 {"hint":"Comfy: give up on a scan after this many seconds"}'
     - "// @input float sf3dVertices = 4000 {\"hint\":\"Stable Fast 3D: target vertex count (remeshed; -1 = the model's own, much bigger file)\"}"
     - '// @input float sf3dTexture = 1024 {"hint":"Stable Fast 3D: texture size (512 / 1024 / 2048)"}'

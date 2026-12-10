@@ -52,7 +52,7 @@ export class MeshGenerator extends BaseScriptComponent {
 
   @input
   @hint("Comfy: if a job isn't done after this many seconds, send a second copy and take whichever finishes first (normal: 35-75 s)")
-  comfyBackupAfter: number = 110
+  comfyBackupAfter: number = 75
 
   @input
   @hint("Comfy: give up on a scan after this many seconds")
