@@ -233,6 +233,7 @@ export class Creature extends BaseScriptComponent {
     const ctr = this.boneMesh.aabbMin.add(this.boneMesh.aabbMax).uniformScale(0.5)
     const thick = Math.min(...this.bones.map((b) => b.len)) * 0.35
     for (const b of this.bones) {
+      if (/root/i.test(b.o.name)) continue // floor-to-hips bone: as a stick it reads as an extra leg
       const o = global.scene.createSceneObject(b.o.name + " stick")
       o.setParent(b.o)
       const v = o.createComponent("Component.RenderMeshVisual")
