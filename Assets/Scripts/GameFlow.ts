@@ -164,6 +164,8 @@ export class GameFlow extends BaseScriptComponent {
         if (my !== this.ticket[i] || this.handedOver || !this.cutoutMaterial) return
         const m = this.cutoutMaterial.clone()
         m.mainPass.baseTex = cut
+        // transparent pixels must not write depth, or they hide the cards behind them (dark blocks)
+        m.mainPass.depthWrite = false
         this.player.setSlotMesh(i, this.crossedPlanes(), m)
       })
       if (my !== this.ticket[i] || this.handedOver) return // the photo was deleted meanwhile
