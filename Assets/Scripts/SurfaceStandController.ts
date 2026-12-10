@@ -147,6 +147,14 @@ export class SurfaceStandController extends BaseScriptComponent {
   @hint("Label displayed on the Fight button when all slots are ready")
   fightButtonLabel: string = "FIGHT"
 
+  @input
+  @hint("FIGHT button centre height above the stand's base (cm, before standScale)")
+  fightButtonHeightCm: number = 11.0
+
+  @input
+  @hint("FIGHT button distance in front of the stand's centre, on your side (cm, before standScale; the pedestal's radius is 22)")
+  fightButtonFrontCm: number = 30.0
+
   private phase: StandPhase = StandPhase.FindSurface
   private leftHand: TrackedHand | null = null
   private rightHand: TrackedHand | null = null
@@ -2893,8 +2901,8 @@ export class SurfaceStandController extends BaseScriptComponent {
     const s = this.standScale
     const btnW = 36.0 * s
     const btnH = 12.6 * s
-    const btnY = 124.0 * s
-    const btnZ = 2.5 * s
+    const btnY = this.fightButtonHeightCm * s
+    const btnZ = this.fightButtonFrontCm * s
 
     const btnRoot = global.scene.createSceneObject("StandFightButton")
     btnRoot.setParent(parent)

@@ -921,6 +921,8 @@
     slotsFullMessage: true
     slotsFullNoticeDurationSec: true
     fightButtonLabel: true
+    fightButtonHeightCm: true
+    fightButtonFrontCm: true
   ScriptTypesDefault:
     {}
   ScriptInputs:
@@ -949,6 +951,8 @@
       slotsFullMessage: Slots full
       slotsFullNoticeDurationSec: 1.900000
       fightButtonLabel: FIGHT
+      fightButtonHeightCm: !<float> 11.000000
+      fightButtonFrontCm: !<float> 30.000000
   ScriptTypes:
     "":
       {}
@@ -1440,7 +1444,10 @@
   Enabled: true
   ScriptAsset: !<reference> 7f454d2e-b50d-4d9a-b9ca-3030edfc808e
   ScriptInputsDefault:
-    engine: true
+    comfyFaces: true
+    comfyTexture: true
+    comfyBackupAfter: true
+    comfyJobTimeout: true
     sf3dVertices: true
     sf3dTexture: true
     sf3dForeground: true
@@ -1453,7 +1460,11 @@
   ScriptInputs:
     "":
       gltfMaterial: !<reference.Material> 811d8573-4f8b-4338-8ee0-3015e85a2d44
-      engine: sf3d
+      engine: comfy
+      comfyFaces: !<float> 8000.000000
+      comfyTexture: !<float> 1024.000000
+      comfyBackupAfter: !<float> 110.000000
+      comfyJobTimeout: !<float> 150.000000
       sf3dVertices: !<float> 4000.000000
       sf3dTexture: !<float> 1024.000000
       sf3dForeground: 0.850000
@@ -3586,8 +3597,8 @@
   ScriptInputsDefault:
     facingDeg: true
     testScans: true
+    testCancelAfter: true
     testAutoFight: true
-    buttonFrontCm: true
   ScriptTypesDefault:
     {}
   ScriptInputs:
@@ -3599,9 +3610,9 @@
       facingDeg: !<float> -90.000000
       statusText: !<reference.Text> eeb0cceb-881d-4eb1-8837-7123f215217e
       testScans: !<float> 0.000000
+      testCancelAfter: !<float> 0.000000
       testAutoFight: false
       testCapture: !<MappingBased.AssignableType_5> 5174a53f-c4d1-43b1-97e8-3418a474c54b
-      buttonFrontCm: !<float> 24.000000
   ScriptTypes:
     "":
       {}

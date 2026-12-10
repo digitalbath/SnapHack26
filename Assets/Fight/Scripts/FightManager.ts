@@ -134,10 +134,6 @@ export class FightManager extends BaseScriptComponent {
   onFightPressed: (() => void) | null = null
   /** Stand mode: the Back button was pressed; the fight has been stopped and the player is free to take back */
   onBackPressed: (() => void) | null = null
-  /** Stand mode: while building, the Fight button sits on the stand (this parent, at this local pose) */
-  private buttonParent: SceneObject = null
-  private buttonLocalPos = vec3.zero()
-  private buttonLocalRot = quat.quatIdentity()
   /** Bumped when a fight is abandoned, so its pending delayed calls do nothing */
   private session = 0
 
@@ -250,7 +246,6 @@ export class FightManager extends BaseScriptComponent {
   adoptPlayer(groundY: number) {
     if (!this.arena || !this.player) return
     this.placed = true
-    this.detachButton()
     const pt = this.player.getSceneObject().getTransform()
     const pos = pt.getWorldPosition()
     let f = this.player.facingWorld()
@@ -477,32 +472,11 @@ export class FightManager extends BaseScriptComponent {
     else button.enabled = on
   }
 
-  /** Stand mode: keep the Fight button on the stand (local pose under parent) until the fight starts */
-  attachButton(parent: SceneObject, localPos: vec3, localRot: quat) {
-    this.buttonParent = parent
-    this.buttonLocalPos = localPos
-    this.buttonLocalRot = localRot
-  }
-
-  private detachButton() {
-    if (!this.fightButton) return
-    const holder = this.fightButton.getParent() || this.fightButton
-    if (holder.getParent()) holder.setParent(null)
-  }
-
-  /** Put the button on the stand while building, else in front of you, below eye level, facing you
-   *  (moves its holder, never the button) */
+  /** Put the button in front of you, below eye level, facing you (moves its holder, never the button).
+   *  In stand mode BACK moves with it, to its left, so the two never overlap after you've turned. */
   private placeButton() {
-    if (this.buttonParent && !this.placed && this.fightButton) {
-      const holder = this.fightButton.getParent() || this.fightButton
-      if (holder.getParent() !== this.buttonParent) holder.setParent(this.buttonParent)
-      const t = holder.getTransform()
-      t.setLocalPosition(this.buttonLocalPos)
-      t.setLocalRotation(this.buttonLocalRot)
-      return
-    }
-    this.detachButton()
     this.placeHolder(this.fightButton, 0)
+    if (this.waitForStand && this.backButton) this.placeHolder(this.backButton, -this.backButtonLeftCm)
   }
 
   /** right: sideways offset (cm, + = to your right) */

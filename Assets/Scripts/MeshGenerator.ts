@@ -7,11 +7,15 @@ export interface GeneratedPart {
 }
 
 /**
- * Photo -> 3D mesh, straight from the lens. Two engines:
- *  - "sf3d" (default): Stability's Stable Fast 3D through Comfy's Stability-compatible API (stability.comfy.org).
+ * Photo -> 3D mesh, straight from the lens. Three engines:
+ *  - "comfy" (default): one Comfy Cloud workflow (cloud.comfy.org, needs a paid Comfy Cloud plan): Nano Banana 3
+ *    cuts the object out, TRELLIS.2 builds it, the mesh is decimated to comfyFaces and its texture baked
+ *    (~60 s, ~1.5 MB). Upload photo -> submit workflow -> poll -> download the GLB. Token: 'comfyUI'.
+ *    Jobs that run at once depend on the Comfy plan (Standard 1, Creator 3, Pro 5); extra ones queue.
+ *  - "sf3d": Stability's Stable Fast 3D through Comfy's Stability-compatible API (stability.comfy.org).
  *    One call: it removes the background itself and answers with a textured GLB (~8-20 s, ~0.4 MB at 4000 verts).
  *    Token: GatewayTokens.ts 'comfyUI' (a Comfy workspace API key). Needs a photo of at least 640 px a side.
- *  - "replicate": the older route below.
+ *  - "replicate" (default): Nano Banana cut-out + TRELLIS, below. Slower, but better meshes.
  *
  * Replicate route straight from the lens (logic from the SpectaclesTest capture project):
  *  1. Nano Banana 3 cuts the framed object out onto plain white (not transparent: TRELLIS then builds
@@ -20,6 +24,14 @@ export interface GeneratedPart {
  *  3. the GLB is loaded and its mesh + material handed back.
  * Token: Assets/Secrets/GatewayTokens.ts 'replicate' (git-ignored; see GatewayTokens.example.ts).
  */
+const CUTOUT_PROMPT =
+  "Cut out the single most prominent object in this photo - the one the person framed - including what it sits in " +
+  "or is attached to (a plant with its pot, a mug with its handle). Keep the object exactly as it is: same shape, " +
+  "colours, texture, size and position in the frame. Remove everything else, including the floor or table it stands " +
+  "on: put it on a plain, flat, pure white background with no shadow."
+
+const COMFY = "https://cloud.comfy.org"
+
 @component
 export class MeshGenerator extends BaseScriptComponent {
   @input
@@ -27,8 +39,24 @@ export class MeshGenerator extends BaseScriptComponent {
   gltfMaterial: Material
 
   @input
-  @hint("Engine: 'sf3d' = Stable Fast 3D via Comfy (fast, one call), 'replicate' = Nano Banana cut-out + TRELLIS")
-  engine: string = "sf3d"
+  @hint("Engine: 'comfy' = Nano Banana 3 + TRELLIS.2 on Comfy Cloud, 'replicate' = Nano Banana + TRELLIS on Replicate, 'sf3d' = Stable Fast 3D via Comfy (fastest, roughest)")
+  engine: string = "comfy"
+
+  @input
+  @hint("Comfy TRELLIS.2: triangle count the mesh is decimated to")
+  comfyFaces: number = 8000
+
+  @input
+  @hint("Comfy TRELLIS.2: baked texture size (512 / 1024 / 2048)")
+  comfyTexture: number = 1024
+
+  @input
+  @hint("Comfy: if a job isn't done after this many seconds, send a second copy and take whichever finishes first (normal: 35-75 s)")
+  comfyBackupAfter: number = 110
+
+  @input
+  @hint("Comfy: give up on a scan after this many seconds")
+  comfyJobTimeout: number = 420
 
   @input
   @hint("Stable Fast 3D: target vertex count (remeshed; -1 = the model's own, much bigger file)")
@@ -67,8 +95,24 @@ export class MeshGenerator extends BaseScriptComponent {
    * Make a mesh from the part of the photo inside crop (-1..1 on both axes, like PhotoCaptureController's).
    * Resolves with the GLB's meshes (usually one).
    */
+  private runGen: {[tag: string]: number} = {}
+  private runJobs: {[tag: string]: string[]} = {}
+
+  /** Stop the scan running under this tag (e.g. its photo was deleted): its Comfy jobs are cancelled so they
+   * stop costing money and free a job place. The generate() call for it then throws "cancelled". */
+  cancel(tag: string) {
+    this.runGen[tag] = (this.runGen[tag] || 0) + 1
+    const jobs = this.runJobs[tag] || []
+    delete this.runJobs[tag]
+    if (jobs.length) {
+      print(`[MeshGenerator]${tag} cancelling Comfy job(s) ${jobs.map((j) => j.substring(0, 8)).join(", ")}`)
+      this.comfyCancel(jobs)
+    }
+  }
+
   async generate(photo: Texture, crop: Rect, tag: string = ""): Promise<GeneratedPart[]> {
     if (this.engine === "sf3d") return this.generateSf3d(photo, crop, tag)
+    if (this.engine === "comfy") return this.generateComfy(photo, crop, tag)
     if (!GATEWAY_TOKENS.replicate) throw "no Replicate token (Assets/Secrets/GatewayTokens.ts 'replicate')"
     const t0 = getTime()
     const jpeg = await this.cropJpeg(photo, crop, 768)
@@ -78,11 +122,7 @@ export class MeshGenerator extends BaseScriptComponent {
     if (!this.skipCutout) {
       try {
         const nb = await this.replicate("models/google/nano-banana-3/predictions", {
-          prompt:
-            "Cut out the single most prominent object in this photo - the one the person framed - including what it sits in " +
-            "or is attached to (a plant with its pot, a mug with its handle). Keep the object exactly as it is: same shape, " +
-            "colours, texture, size and position in the frame. Remove everything else, including the floor or table it stands " +
-            "on: put it on a plain, flat, pure white background with no shadow.",
+          prompt: CUTOUT_PROMPT,
           image_input: [photoUri],
           transparent_background: false,
           output_format: "jpg",
@@ -169,6 +209,229 @@ export class MeshGenerator extends BaseScriptComponent {
     )
     if (parts.length == 0) throw "the GLB had no mesh"
     return parts
+  }
+
+  /** Comfy Cloud: photo -> Nano Banana 3 cut-out -> TRELLIS.2 -> low-poly textured GLB, as one workflow */
+  private async generateComfy(photo: Texture, crop: Rect, tag: string): Promise<GeneratedPart[]> {
+    const key = (GATEWAY_TOKENS as any).comfyUI
+    if (!key) throw "no Comfy API key (Assets/Secrets/GatewayTokens.ts 'comfyUI')"
+    const auth = {Authorization: "Bearer " + key}
+    const t0 = getTime()
+
+    const myGen = this.runGen[tag] || 0
+    const live = () => (this.runGen[tag] || 0) === myGen
+    // 1. upload the square crop
+    const jpeg = Base64.decode(await this.cropJpeg(photo, crop, 768, 640))
+    const boundary = "----lens" + Math.floor(Math.random() * 1e12)
+    const name = "scan_" + Math.floor(Math.random() * 1e12) + ".jpg"
+    const body = this.concat([
+      this.ascii(
+        `--${boundary}\r\nContent-Disposition: form-data; name="image"; filename="${name}"\r\nContent-Type: image/jpeg\r\n\r\n`
+      ),
+      jpeg,
+      this.ascii(`\r\n--${boundary}\r\nContent-Disposition: form-data; name="overwrite"\r\n\r\ntrue\r\n--${boundary}--\r\n`)
+    ])
+    const up = await this.comfyJson("/api/upload/image", {
+      method: "POST",
+      headers: {...auth, "Content-Type": "multipart/form-data; boundary=" + boundary},
+      body: body
+    })
+    const image = up.subfolder ? up.subfolder + "/" + up.name : up.name
+
+    // 2-3. submit and wait. Now and then Comfy puts a job on a cold server that first loads the models (can take
+    // minutes), so after comfyBackupAfter s a second copy goes in; whichever finishes first wins, the other is cancelled.
+    if (!live()) throw "cancelled"
+    const jobs: string[] = []
+    this.runJobs[tag] = jobs
+    jobs.push(await this.comfySubmit(image, key, auth, tag, t0))
+    const seen: {[id: string]: string} = {}
+    let id = ""
+    let backupSent = false
+    const start = getTime()
+    while (!id) {
+      if (!live()) {
+        this.comfyCancel(jobs) // a job submitted while cancel() ran
+        throw "cancelled"
+      }
+      if (getTime() - start > this.comfyJobTimeout) throw `Comfy didn't finish in ${this.comfyJobTimeout} s`
+      await this.sleep(2)
+      for (const j of jobs.slice()) {
+        const st = await this.comfyJson(`/api/job/${j}/status`, {method: "GET", headers: auth}, true)
+        if (!live()) break // deleted meanwhile: the check at the top of the loop cancels and stops
+        if (!st) continue
+        if (st.status !== seen[j]) {
+          seen[j] = st.status
+          if (st.status !== "success")
+            print(`[MeshGenerator]${tag} Comfy job ${j.substring(0, 8)} ${st.status} at ${(getTime() - t0).toFixed(0)} s`)
+        }
+        if (st.status === "success" || st.status === "completed") {
+          id = j
+          break
+        }
+        if (st.status === "error" || st.status === "failed" || st.status === "cancelled") {
+          jobs.splice(jobs.indexOf(j), 1)
+          if (jobs.length == 0 && backupSent) throw "Comfy job " + st.status + ": " + JSON.stringify(st).substring(0, 300)
+          if (jobs.length == 0) {
+            jobs.push(await this.comfySubmit(image, key, auth, tag, t0))
+            backupSent = true
+          }
+        }
+      }
+      if (!id && live() && !backupSent && getTime() - start > this.comfyBackupAfter) {
+        print(`[MeshGenerator]${tag} Comfy job slow (${this.comfyBackupAfter} s), sending a backup copy`)
+        jobs.push(await this.comfySubmit(image, key, auth, tag, t0))
+        backupSent = true
+      }
+    }
+    if (this.runJobs[tag] === jobs) delete this.runJobs[tag]
+    this.comfyCancel(jobs.filter((j) => j !== id))
+    if (!live()) throw "cancelled"
+
+    // 4. find and download the GLB
+    let hist = await this.comfyJson(`/api/history_v2/${id}`, {method: "GET", headers: auth})
+    if (hist && hist[id]) hist = hist[id]
+    const files = hist && hist.outputs && hist.outputs["32"] && hist.outputs["32"]["3d"]
+    if (!files || !files.length) throw "Comfy job has no GLB: " + JSON.stringify(hist).substring(0, 300)
+    const f = files[0]
+    // ask for the signed storage link as JSON (redirect=false), then fetch it without the key
+    const view = await this.comfyJson(
+      `/api/view?filename=${encodeURIComponent(f.filename)}` +
+        `&subfolder=${encodeURIComponent(f.subfolder || "")}&type=${f.type || "output"}&redirect=false`,
+      {method: "GET", headers: auth}
+    )
+    if (!view || !view.url) throw "Comfy gave no GLB link: " + JSON.stringify(view).substring(0, 200)
+    const res: any = await this.withTimeout(this.internet.fetch(view.url, {method: "GET"} as any), 60, "GLB download timed out")
+    if (res.status !== 200) throw `Comfy GLB download ${res.status}`
+    const glb = await res.bytes()
+    const tNet = getTime() - t0
+    const gltf = await new Promise<GltfAsset>((ok, fail) =>
+      this.remoteMedia.loadResourceAsGltfAsset(DynamicResource.createWithBuffer(glb), ok, (e) => fail("GLB load: " + e))
+    )
+    const parts = this.extract(gltf)
+    print(
+      `[MeshGenerator]${tag} Comfy TRELLIS.2 mesh: ${(glb.length / 1024).toFixed(0)} KB in ${tNet.toFixed(1)} s, ` +
+        `total ${(getTime() - t0).toFixed(1)} s, ${parts.length} mesh(es)`
+    )
+    if (parts.length == 0) throw "the GLB had no mesh"
+    return parts
+  }
+
+  private comfyCancel(jobs: string[]) {
+    if (!jobs.length) return
+    this.comfyJson(
+      "/api/queue",
+      {
+        method: "POST",
+        headers: {Authorization: "Bearer " + GATEWAY_TOKENS.comfyUI, "Content-Type": "application/json"},
+        body: JSON.stringify({delete: jobs})
+      },
+      true
+    )
+  }
+
+  private async comfySubmit(image: string, key: string, auth: any, tag: string, t0: number): Promise<string> {
+    const job = await this.comfyJson("/api/prompt", {
+      method: "POST",
+      headers: {...auth, "Content-Type": "application/json"},
+      body: JSON.stringify({prompt: this.comfyWorkflow(image), extra_data: {api_key_comfy_org: key}})
+    })
+    if (!job.prompt_id) throw "Comfy gave no job id: " + JSON.stringify(job).substring(0, 200)
+    print(`[MeshGenerator]${tag} Comfy job ${job.prompt_id} submitted at ${(getTime() - t0).toFixed(1)} s`)
+    return job.prompt_id
+  }
+
+  /** JSON from a Comfy Cloud call, with a few retries on 429 / 5xx. soft: return null instead of throwing */
+  private async comfyJson(path: string, opts: any, soft = false): Promise<any> {
+    for (let attempt = 0; ; attempt++) {
+      const res: any = await this.withTimeout(this.internet.fetch(COMFY + path, opts), 60, "Comfy gave no answer in 60 s")
+      if ((res.status === 429 || res.status >= 500) && attempt < 4) {
+        await this.sleep(2 + attempt * 2 + Math.random())
+        continue
+      }
+      const text = await res.text()
+      if (res.status !== 200) {
+        if (soft) return null
+        throw `Comfy ${path.split("?")[0]} ${res.status}: ${text}`.substring(0, 300)
+      }
+      return JSON.parse(text)
+    }
+  }
+
+  /** The API-format workflow (node ids matter: "32" is the GLB output) */
+  private comfyWorkflow(image: string): any {
+    const seed = Math.floor(Math.random() * 1e9)
+    const ks = (model: string, seed: number, steps: number, cfg: number, sched: string, cond: string, latent: any[]) => ({
+      class_type: "KSampler",
+      inputs: {
+        model: [model, 0], seed: seed, steps: steps, cfg: cfg, sampler_name: "euler", scheduler: sched,
+        positive: [cond, 0], negative: [cond, 1], latent_image: latent, denoise: 1
+      }
+    })
+    const tex = Math.round(this.comfyTexture)
+    return {
+      "1": {class_type: "LoadImage", inputs: {image: image}},
+      "2": {
+        class_type: "GeminiNanoBanana3",
+        inputs: {
+          "images.image_1": ["1", 0], prompt: CUTOUT_PROMPT, resolution: "1K", "resolution.aspect_ratio": "1:1",
+          background: "opaque", thinking_level: "MINIMAL", seed: seed, response_modalities: "IMAGE"
+        }
+      },
+      "3": {class_type: "LoadBackgroundRemovalModel", inputs: {bg_removal_name: "birefnet.safetensors"}},
+      "4": {class_type: "RemoveBackground", inputs: {bg_removal_model: ["3", 0], image: ["2", 0]}},
+      "5": {
+        class_type: "ImageCropToMask",
+        inputs: {images: ["2", 0], masks: ["4", 0], width: 1024, height: 1024, pad_factor: 1.1, grow_mask: 0, background: "#000000"}
+      },
+      "6": {class_type: "CLIPVisionLoader", inputs: {clip_name: "dino_v3_vit_l.safetensors"}},
+      "7": {class_type: "Trellis2Conditioning", inputs: {clip_vision_model: ["6", 0], image: ["5", 0]}},
+      "8": {class_type: "UNETLoader", inputs: {unet_name: "trellis_2_int8_convrot.safetensors", weight_dtype: "default"}},
+      "9": {class_type: "VAELoader", inputs: {vae_name: "trellis_2_shape_vae_bf16.safetensors"}},
+      "10": {class_type: "VAELoader", inputs: {vae_name: "trellis_2_texture_vae_bf16.safetensors"}},
+      // sparse structure
+      "11": {class_type: "CFGOverride", inputs: {model: ["8", 0], cfg: 1, start_percent: 0.667, end_percent: 1}},
+      "12": {class_type: "RescaleCFG", inputs: {model: ["11", 0], multiplier: 0.7}},
+      "13": {class_type: "ModelSamplingSD3", inputs: {model: ["12", 0], shift: 5}},
+      "14": {class_type: "EmptyTrellis2LatentStructure", inputs: {batch_size: 1}},
+      "15": ks("13", 56, 12, 7.5, "normal", "7", ["14", 0]),
+      "16": {class_type: "VaeDecodeStructureTrellis2", inputs: {samples: ["15", 0], vae: ["9", 0], resolution: "32"}},
+      // shape
+      "17": {class_type: "Trellis2ShapeStage", inputs: {positive: ["7", 0], negative: ["7", 1], voxel: ["16", 0]}},
+      "18": {class_type: "CFGOverride", inputs: {model: ["8", 0], cfg: 1, start_percent: 0.769, end_percent: 1}},
+      "19": {class_type: "RescaleCFG", inputs: {model: ["18", 0], multiplier: 0.5}},
+      "20": ks("19", 42, 20, 7.5, "normal", "17", ["17", 2]),
+      "21": {
+        class_type: "Trellis2UpsampleStage",
+        inputs: {positive: ["17", 0], negative: ["17", 1], shape_latent: ["20", 0], vae: ["9", 0], target_resolution: 1536}
+      },
+      "22": ks("19", 42, 12, 7.5, "simple", "21", ["21", 2]),
+      "23": {class_type: "VaeDecodeShapeTrellis", inputs: {samples: ["22", 0], vae: ["9", 0]}},
+      // texture
+      "24": {class_type: "Trellis2TextureStage", inputs: {positive: ["21", 0], negative: ["21", 1], shape_latent: ["22", 0]}},
+      "25": ks("8", 43, 12, 1, "normal", "24", ["24", 2]),
+      "26": {class_type: "VaeDecodeTextureTrellis", inputs: {samples: ["25", 0], vae: ["10", 0], shape_subdivides: ["23", 1]}},
+      // low-poly for Spectacles, texture baked from the voxels
+      // TRELLIS.2's raw surface has double shells: rebuild one closed mesh first, or decimating tears holes in it
+      "40": {
+        class_type: "RemeshMesh",
+        inputs: {
+          mesh: ["23", 0], resolution: 512, sign_mode: "solid", "sign_mode.fill": 20.0, "sign_mode.qef": false, band: 1.0,
+          project_back: 0.0, fix_poles: false, smooth_iters: 20, drop_small_components: 0.01, precluster_max_verts: 20000000
+        }
+      },
+      "27": {
+        class_type: "DecimateMesh",
+        inputs: {mesh: ["40", 0], target_face_count: Math.round(this.comfyFaces), placement_mode: "midpoint"}
+      },
+      "28": {class_type: "MeshSmoothNormals", inputs: {mesh: ["27", 0], crease_angle: 180}},
+      "29": {class_type: "UnwrapMesh", inputs: {mesh: ["28", 0], segmenter: "pec", resolution: tex, padding: 1, weld_distance: 0.0002}},
+      "30": {
+        class_type: "BakeTextureFromVoxel",
+        inputs: {mesh: ["29", 0], voxel_colors: ["26", 0], reference_mesh: ["23", 0], texture_size: tex}
+      },
+      "31": {class_type: "ApplyTextureToMesh", inputs: {mesh: ["29", 0], base_color: ["30", 0]}},
+      "32": {class_type: "SaveGLB", inputs: {mesh: ["31", 0], filename_prefix: "3d/scan"}}
+    }
   }
 
   private ascii(s: string): Uint8Array {
