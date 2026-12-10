@@ -305,7 +305,8 @@ export class FightManager extends BaseScriptComponent {
       const dist = new vec3(to.x, 0, to.z).length
       c.yaw = Math.atan2(to.x, to.z)
       const reach = (c.frontCm * 0.9 + 4) * this.fightSpacing
-      if (dist > reach && this.introEnd < 0) {
+      // +0.5 cm: stepping exactly to reach can leave float error, and they'd 'walk' on the spot forever
+      if (dist > reach + 0.5 && this.introEnd < 0) {
         met = false
         if (c.clip != c.walkClip) c.play(c.walkClip, true)
         const step = Math.min(this.walkSpeedCm * 1.3 * dt, dist - reach)
@@ -356,8 +357,44 @@ export class FightManager extends BaseScriptComponent {
     t.setWorldRotation(quat.angleAxis(Math.atan2(-flat.x, -flat.z), vec3.up()))
   }
 
+  /** Diagnostics: every 2 s of intro / fight, one line with frame rate and where the fighters are */
+  private diagFrames = 0
+  private diagGame = 0
+  private diagT = -1
+  private diag(dt: number) {
+    if (this.state != "intro" && this.state != "fighting") {
+      this.diagT = -1
+      return
+    }
+    const now = getTime()
+    if (this.diagT < 0) {
+      this.diagT = now
+      this.diagFrames = 0
+      this.diagGame = 0
+    }
+    this.diagFrames++
+    this.diagGame += dt
+    const real = now - this.diagT
+    if (real < 2) return
+    const [a, b] = this.fighters
+    const to = b.c.basePos.sub(a.c.basePos)
+    const dist = new vec3(to.x, 0, to.z).length
+    const reach = (a.c.frontCm * 0.9 + 4) * this.fightSpacing
+    const who = (f: F) =>
+      `${f.c.displayName} ${f.c.clip || "-"} hp ${f.c.hp.toFixed(0)}` +
+      (f.attackT >= 0 ? ` attacking ${f.attackT.toFixed(1)}/${f.attackLen.toFixed(1)}s` : ` cool ${f.cool.toFixed(1)}`)
+    print(
+      `[Fight] diag ${this.state}: ${(this.diagFrames / real).toFixed(0)} fps, game time x${(this.diagGame / real).toFixed(2)}, ` +
+        `gap ${dist.toFixed(0)} cm (reach ${reach.toFixed(0)}) | ${who(a)} | ${who(b)}`
+    )
+    this.diagT = now
+    this.diagFrames = 0
+    this.diagGame = 0
+  }
+
   private tick(dt: number) {
     this.updateLabels()
+    this.diag(dt)
     if (this.state == "intro" && dt > 0) this.walkIn(dt)
     if (this.state != "fighting" || dt <= 0) return
     // alternate who goes first so neither always lands the first blow
@@ -404,7 +441,7 @@ export class FightManager extends BaseScriptComponent {
     }
 
     me.cool -= dt
-    if (dist > reach) {
+    if (dist > reach + 0.5) {
       if (c.clip != c.walkClip) c.play(c.walkClip, true)
       const step = Math.min(this.walkSpeedCm * dt, dist - reach)
       c.basePos = c.basePos.add(new vec3(to.x, 0, to.z).normalize().uniformScale(step))

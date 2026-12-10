@@ -26,6 +26,8 @@ interface Part {
   key?: string
   /** 0..1 pop-in when the part is added */
   grow?: number
+  /** Flat stand-in card: turns around its bone to face lookAtObject */
+  billboard?: boolean
 }
 
 interface Bone {
@@ -166,7 +168,7 @@ export class Creature extends BaseScriptComponent {
   private keys: string[] = []
   private keyBones: {[k: string]: Bone[]} = {}
   private owner: number[] = []
-  private slotMeshes: ({mesh: RenderMesh; mat: Material} | null)[] = []
+  private slotMeshes: ({mesh: RenderMesh; mat: Material; billboard: boolean} | null)[] = []
   private sticks: SceneObject[] = []
   /** Eyes: like parts, but they only come off when the creature dies */
   private eyes: Part[] = []
@@ -315,12 +317,13 @@ export class Creature extends BaseScriptComponent {
    * takes a fair share of bones from the meshes already on it; a removed mesh's bones go back to the others.
    * Only between fights.
    */
-  setSlotMesh(slot: number, mesh: RenderMesh | null, mat: Material | null) {
+  /** billboard: the mesh is a flat card (a cut-out stand-in) that turns around its bone to face the viewer */
+  setSlotMesh(slot: number, mesh: RenderMesh | null, mat: Material | null, billboard = false) {
     if (!this.built) this.build()
     if (slot < 0 || slot >= this.slotMeshes.length) return
     const before = this.owner.slice()
     const had = this.slotMeshes[slot] != null
-    this.slotMeshes[slot] = mesh && mat ? {mesh, mat} : null
+    this.slotMeshes[slot] = mesh && mat ? {mesh, mat, billboard} : null
     const filled = () => this.slotMeshes.map((m, i) => (m ? i : -1)).filter((i) => i >= 0)
     const count = (s: number) => this.owner.filter((o) => o === s).length
     if (this.slotMeshes[slot] && !had) {
@@ -379,6 +382,7 @@ export class Creature extends BaseScriptComponent {
     for (const b of this.keyBones[k]) {
       const p = this.attach(b, m.mesh, m.mat, this.hash(k + ":" + this.seed))
       p.key = k
+      p.billboard = m.billboard
       p.grow = 0
       p.o.getTransform().setLocalScale(vec3.zero())
       this.parts.push(p)
@@ -709,8 +713,21 @@ export class Creature extends BaseScriptComponent {
       const e = 1 + 2.70158 * k * k * k + 1.70158 * k * k // ease out back
       p.o.getTransform().setLocalScale(p.ls.uniformScale(e))
     }
+    this.faceCards()
     this.aimEyes(dt)
     this.flyParts(dt)
+  }
+
+  /** Stand-in cards turn about their bone's long axis (local y) so their face points at the viewer */
+  private faceCards() {
+    if (!this.lookAtObject) return
+    const eye = this.lookAtObject.getTransform().getWorldPosition()
+    for (const p of this.parts) {
+      if (!p.billboard || !p.attached) continue
+      const c = p.bone.getTransform().getInvertedWorldTransform().multiplyPoint(eye)
+      if (c.x * c.x + c.z * c.z < 1e-6) continue
+      p.o.getTransform().setLocalRotation(quat.angleAxis(Math.atan2(c.x, c.z), vec3.up()))
+    }
   }
 
   private flyParts(dt: number) {

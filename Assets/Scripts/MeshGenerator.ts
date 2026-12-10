@@ -52,7 +52,7 @@ export class MeshGenerator extends BaseScriptComponent {
 
   @input
   @hint("Comfy: if a job isn't done after this many seconds, send a second copy and take whichever finishes first (normal: 35-75 s)")
-  comfyBackupAfter: number = 110
+  comfyBackupAfter: number = 75
 
   @input
   @hint("Comfy: give up on a scan after this many seconds")
@@ -110,9 +110,18 @@ export class MeshGenerator extends BaseScriptComponent {
     }
   }
 
-  async generate(photo: Texture, crop: Rect, tag: string = ""): Promise<GeneratedPart[]> {
+  /**
+   * onCutout (comfy engine only): called with the transparent cut-out as soon as Comfy has it, well before the
+   * mesh - good for a stand-in while TRELLIS.2 works.
+   */
+  async generate(
+    photo: Texture,
+    crop: Rect,
+    tag: string = "",
+    onCutout: ((tex: Texture) => void) | null = null
+  ): Promise<GeneratedPart[]> {
     if (this.engine === "sf3d") return this.generateSf3d(photo, crop, tag)
-    if (this.engine === "comfy") return this.generateComfy(photo, crop, tag)
+    if (this.engine === "comfy") return this.generateComfy(photo, crop, tag, onCutout)
     if (!GATEWAY_TOKENS.replicate) throw "no Replicate token (Assets/Secrets/GatewayTokens.ts 'replicate')"
     const t0 = getTime()
     const jpeg = await this.cropJpeg(photo, crop, 768)
@@ -212,7 +221,12 @@ export class MeshGenerator extends BaseScriptComponent {
   }
 
   /** Comfy Cloud: photo -> Nano Banana 3 cut-out -> TRELLIS.2 -> low-poly textured GLB, as one workflow */
-  private async generateComfy(photo: Texture, crop: Rect, tag: string): Promise<GeneratedPart[]> {
+  private async generateComfy(
+    photo: Texture,
+    crop: Rect,
+    tag: string,
+    onCutout: ((tex: Texture) => void) | null
+  ): Promise<GeneratedPart[]> {
     const key = (GATEWAY_TOKENS as any).comfyUI
     if (!key) throw "no Comfy API key (Assets/Secrets/GatewayTokens.ts 'comfyUI')"
     const auth = {Authorization: "Bearer " + key}
@@ -247,6 +261,7 @@ export class MeshGenerator extends BaseScriptComponent {
     const seen: {[id: string]: string} = {}
     let id = ""
     let backupSent = false
+    let cutoutAsked = false
     const start = getTime()
     while (!id) {
       if (!live()) {
@@ -275,6 +290,15 @@ export class MeshGenerator extends BaseScriptComponent {
             jobs.push(await this.comfySubmit(image, key, auth, tag, t0))
             backupSent = true
           }
+        }
+      }
+      if (!id && onCutout && !cutoutAsked && live()) {
+        const got = await this.comfyCutoutLink(jobs, auth)
+        if (got) {
+          cutoutAsked = true
+          this.loadCutout(got, tag, t0).then((tex) => {
+            if (tex && live()) onCutout(tex)
+          })
         }
       }
       if (!id && live() && !backupSent && getTime() - start > this.comfyBackupAfter) {
@@ -314,6 +338,38 @@ export class MeshGenerator extends BaseScriptComponent {
     )
     if (parts.length == 0) throw "the GLB had no mesh"
     return parts
+  }
+
+  /** Signed link to the cut-out PNG of one of these jobs, once Comfy has saved it (assets appear mid-job) */
+  private async comfyCutoutLink(jobs: string[], auth: any): Promise<string | null> {
+    // the job_id filter is ignored by Comfy today (newest assets come back), so match job ids here too
+    const list = await this.comfyJson(`/api/assets?job_id=${jobs[0]}`, {method: "GET", headers: auth}, true)
+    const assets: any[] = (list && list.assets) || []
+    const a = assets.find((x) => jobs.indexOf(x.job_id) >= 0 && /^cutout/.test(x.display_name || ""))
+    if (!a) return null
+    const file = a.hash && a.hash.indexOf(":") < 0 ? a.hash : a.loader_path
+    const view = await this.comfyJson(
+      `/api/view?filename=${encodeURIComponent(file)}&subfolder=&type=output&redirect=false`,
+      {method: "GET", headers: auth},
+      true
+    )
+    return view && view.url ? view.url : null
+  }
+
+  private async loadCutout(url: string, tag: string, t0: number): Promise<Texture | null> {
+    try {
+      const res: any = await this.withTimeout(this.internet.fetch(url, {method: "GET"} as any), 30, "cut-out download timed out")
+      if (res.status !== 200) throw "status " + res.status
+      const png = await res.bytes()
+      const tex = await new Promise<Texture>((ok, fail) =>
+        this.remoteMedia.loadResourceAsImageTexture(DynamicResource.createWithBuffer(png), ok, fail)
+      )
+      print(`[MeshGenerator]${tag} cut-out ready at ${(getTime() - t0).toFixed(1)} s`)
+      return tex
+    } catch (e) {
+      print(`[MeshGenerator]${tag} cut-out failed (the mesh still comes): ${e}`)
+      return null
+    }
   }
 
   private comfyCancel(jobs: string[]) {
@@ -411,6 +467,14 @@ export class MeshGenerator extends BaseScriptComponent {
       "25": ks("8", 43, 12, 1, "normal", "24", ["24", 2]),
       "26": {class_type: "VaeDecodeTextureTrellis", inputs: {samples: ["25", 0], vae: ["10", 0], shape_subdivides: ["23", 1]}},
       // low-poly for Spectacles, texture baked from the voxels
+      // the cut-out with alpha, saved early so the lens can show it while the mesh is built
+      "41": {class_type: "InvertMask", inputs: {mask: ["4", 0]}},
+      "42": {class_type: "JoinImageWithAlpha", inputs: {image: ["2", 0], alpha: ["41", 0]}},
+      "43": {
+        class_type: "ImageScale",
+        inputs: {image: ["42", 0], upscale_method: "bilinear", width: 512, height: 512, crop: "disabled"}
+      },
+      "44": {class_type: "SaveImage", inputs: {images: ["43", 0], filename_prefix: "cutout"}},
       // TRELLIS.2's raw surface has double shells: rebuild one closed mesh first, or decimating tears holes in it
       "40": {
         class_type: "RemeshMesh",
