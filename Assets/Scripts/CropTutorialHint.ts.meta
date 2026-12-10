@@ -64,7 +64,7 @@
     - '// @input AssignableType_1 stand {"hint":"SurfaceStandController whose onStandReady triggers the prompt"}'
     - '// @input AssignableType_2 photoCaptureController {"hint":"Optional PhotoCaptureController (kept for scene compatibility; no capture interception)"}'
     - '// @input Asset.Material unlitBaseMaterial {"hint":"Base Unlit material cloned for the prompt banner"}'
-    - '// @input string donePromptText = "Capture 3 objects\nto build a creature" {"hint":"Short prompt text shown when the stand is ready"}'
+    - '// @input string donePromptText = "Capture 3 real objects!\n(not black)" {"hint":"Short prompt text shown when the stand is ready"}'
     - '// @input float startDelaySec = 0.45 {"hint":"Seconds to wait after the stand + creature appear before showing the prompt"}'
     - '// @input float hudDepthCm = 78 {"hint":"Distance in cm in front of the camera where the prompt floats"}'
     - '// @input float doneVerticalOffsetCm = 2 {"hint":"Vertical offset in cm for the prompt banner"}'

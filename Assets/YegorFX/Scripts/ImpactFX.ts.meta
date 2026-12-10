@@ -1,0 +1,50 @@
+- !<AssetImportMetadata/e3f66b88-1e44-4318-91a4-d8d2de20b5e1>
+  ImportedAssetIds:
+    TypeScriptAsset: !<reference> cacd7a12-52eb-4526-a776-6e193996583b
+  ImporterName: TypeScriptAssetImporter
+  PrimaryAsset: !<reference> cacd7a12-52eb-4526-a776-6e193996583b
+  PackageType: NotAPackage
+  LegacyPackagePolicy: ~
+  ExtraData:
+    {}
+  AssetDataMap:
+    TypeScriptAsset: !<own> f2d515d8-3f11-4936-a12f-6310694a0064
+  DependentFiles:
+    []
+  ImporterSettings: !<AssetImporterSettings>
+    {}
+  CompressionSettings: !<own> 00000000-0000-0000-0000-000000000000
+- !<TypeScriptAssetData/f2d515d8-3f11-4936-a12f-6310694a0064>
+  SvgIcon: ""
+  SetupScript:
+    code: ""
+  Description: ""
+  VersionMajor: 0
+  VersionMinor: 0
+  VersionPatch: 0
+  VersionPrerelease: ""
+  UpdateOrder: 0
+  RunInEditor: false
+  ComponentUid: d5c34147-075f-4819-bab6-4609018357dc
+  ExportUid: 00000000-0000-0000-0000-000000000000
+  PackagePolicy: CanBeUnpacked
+  ScriptInputsHidden:
+    poolSize: false
+    vfxAsset: false
+  ScriptTypesHidden:
+    {}
+  ReadMe: !<reference> 00000000-0000-0000-0000-000000000000
+  DeclarationFile: !<reference> 00000000-0000-0000-0000-000000000000
+  Tags:
+    []
+  Attachments:
+    []
+  DefaultScriptInputs:
+    - vfxAsset: !<reference.VFXAsset> 00000000-0000-0000-0000-000000000000
+      poolSize: !<float> 4.000000
+  ScriptTypes:
+    -
+      {}
+  InputLines:
+    - '// @input Asset.VFXAsset vfxAsset {"hint":"One of the Assets/BattleFX graphs"}'
+    - '// @input float poolSize = 4 {"hint":"How many bursts of this effect can be alive at the same time"}'

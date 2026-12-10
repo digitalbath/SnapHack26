@@ -1,0 +1,57 @@
+- !<AssetImportMetadata/3920d986-4e05-42d4-a2d5-38896c931342>
+  ImportedAssetIds:
+    TypeScriptAsset: !<reference> c3d33c81-3218-4971-ad7f-82cd6f627e01
+  ImporterName: TypeScriptAssetImporter
+  PrimaryAsset: !<reference> c3d33c81-3218-4971-ad7f-82cd6f627e01
+  PackageType: NotAPackage
+  LegacyPackagePolicy: ~
+  ExtraData:
+    {}
+  AssetDataMap:
+    TypeScriptAsset: !<own> 9c4d46e1-6411-4dfe-abd3-68d3ac21bb09
+  DependentFiles:
+    []
+  ImporterSettings: !<AssetImporterSettings>
+    {}
+  CompressionSettings: !<own> 00000000-0000-0000-0000-000000000000
+- !<TypeScriptAssetData/9c4d46e1-6411-4dfe-abd3-68d3ac21bb09>
+  SvgIcon: ""
+  SetupScript:
+    code: ""
+  Description: ""
+  VersionMajor: 0
+  VersionMinor: 0
+  VersionPatch: 0
+  VersionPrerelease: ""
+  UpdateOrder: 0
+  RunInEditor: false
+  ComponentUid: 5b744075-3e5d-4a6f-b4bd-afec8bb9409a
+  ExportUid: 00000000-0000-0000-0000-000000000000
+  PackagePolicy: CanBeUnpacked
+  ScriptInputsHidden:
+    burstOnStart: false
+    emitPoints: false
+    poolSize: false
+    sparksAsset: false
+  ScriptTypesHidden:
+    {}
+  ReadMe: !<reference> 00000000-0000-0000-0000-000000000000
+  DeclarationFile: !<reference> 00000000-0000-0000-0000-000000000000
+  Tags:
+    []
+  Attachments:
+    []
+  DefaultScriptInputs:
+    - sparksAsset: !<reference.VFXAsset> 00000000-0000-0000-0000-000000000000
+      poolSize: !<float> 8.000000
+      emitPoints: !<reference.SceneObject[]>
+        []
+      burstOnStart: false
+  ScriptTypes:
+    -
+      {}
+  InputLines:
+    - '// @input Asset.VFXAsset sparksAsset {"hint":"ClashSparks.graphVfx"}'
+    - '// @input float poolSize = 8 {"hint":"How many bursts can be alive at the same time"}'
+    - '// @input SceneObject[] emitPoints = {} {"hint":"Optional emission points: world position = origin, local +Z (blue axis) = direction"}'
+    - '// @input bool burstOnStart {"hint":"Fire a burst from every emit point on start (handy for tuning)"}'

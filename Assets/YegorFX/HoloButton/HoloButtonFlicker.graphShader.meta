@@ -1,0 +1,16 @@
+- !<AssetImportMetadata/b73f21f2-da17-45f5-966c-3896ce5cb553>
+  ImportedAssetIds:
+    ShaderGraph: !<reference> 3e70e029-62d7-4684-8879-514d31b30a85
+  ImporterName: ShaderGraphPassImporter
+  PrimaryAsset: !<reference> 3e70e029-62d7-4684-8879-514d31b30a85
+  PackageType: NotAPackage
+  LegacyPackagePolicy: ~
+  ExtraData:
+    {}
+  AssetDataMap:
+    {}
+  DependentFiles:
+    []
+  ImporterSettings: !<AssetImporterSettings>
+    {}
+  CompressionSettings: !<own> 00000000-0000-0000-0000-000000000000

@@ -36,10 +36,13 @@
     backButtonLeftCm: false
     buttonBelowEyesCm: false
     buttonDistanceCm: false
+    coolantFX: false
     cooldown: false
+    debrisFX: false
     distanceCm: false
     enemy: false
     enemyLabel: false
+    explosionFX: false
     fightButton: false
     fightButtonText: false
     fightSpacing: false
@@ -47,9 +50,11 @@
     floorBelowEyesCm: false
     head: false
     hitAt: false
+    plasmaFX: false
     player: false
     playerLabel: false
     sounds: false
+    sparks: false
     startGapCm: false
     statusText: false
     waitForStand: false
@@ -91,6 +96,11 @@
       waitForStand: false
       walkInGapCm: !<float> 110.000000
       autoStartSeconds: !<float> -1.000000
+      sparks: !<MappingBased.AssignableType_3> 00000000-0000-0000-0000-000000000000
+      plasmaFX: !<MappingBased.AssignableType_4> 00000000-0000-0000-0000-000000000000
+      debrisFX: !<MappingBased.AssignableType_5> 00000000-0000-0000-0000-000000000000
+      explosionFX: !<MappingBased.AssignableType_6> 00000000-0000-0000-0000-000000000000
+      coolantFX: !<MappingBased.AssignableType_7> 00000000-0000-0000-0000-000000000000
   ScriptTypes:
     -
       {}
@@ -121,3 +131,8 @@
     - '// @input bool waitForStand {"hint":"Stand mode: the player is built on a stand first. Rival, labels and button stay hidden until showFightButton / the stand hands the player over (adoptPlayer)"}'
     - '// @input float walkInGapCm = 110 {"hint":"Stand mode: how far apart they start on the first fight, so they walk in to meet (cm)"}'
     - '// @input float autoStartSeconds = -1 {"hint":"Testing: start this many seconds after the lens starts (-1 = wait for the button)"}'
+    - "// @input AssignableType_3 sparks {\"hint\":\"Yegor's VFX: sparks on every hit (your hits fire-orange, the rival's electric-blue)\"}"
+    - "// @input AssignableType_4 plasmaFX {\"hint\":\"Yegor's VFX: plasma burst when a hit knocks parts off\"}"
+    - "// @input AssignableType_5 debrisFX {\"hint\":\"Yegor's VFX: metal debris from every part that flies off\"}"
+    - "// @input AssignableType_6 explosionFX {\"hint\":\"Yegor's VFX: explosion on the K.O.\"}"
+    - "// @input AssignableType_7 coolantFX {\"hint\":\"Yegor's VFX: coolant leak on the K.O.\"}"

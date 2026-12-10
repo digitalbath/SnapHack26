@@ -14,6 +14,8 @@
     - !<own> 77c4e7c9-d6ec-4c33-9571-7fd4401927d4
     - !<own> 18802084-b20e-41dc-87b6-99f4c278ecec
     - !<own> 60ac45b8-a23a-4307-8abf-04b9f6cbc869
+    - !<own> c02d1331-ea61-4f89-bab9-6c35743c15c3
+    - !<own> 3b0c3c2a-61b4-40d8-a86c-2cab113a5105
   layers: !<Layers/267ee9a7-aff2-4f9d-9a49-f71214747d03>
     userLayers:
       []
@@ -219,6 +221,21 @@
     - !<own> b5093cf1-1a7f-4254-9610-d2960719d734
   Components:
     []
+- !<SceneObject/03355c98-de7c-4755-9de9-0cdac40b1521>
+  PrefabRemaps:
+    []
+  Name: FX_Plasma
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Scale: {x: 1.000000, y: 1.000000, z: 1.000000}
+    HasSegmentScaleCompensation: false
+  Children:
+    []
+  Components:
+    - !<own> 40471357-bd02-40ba-80d1-0b340ead2f57
 - !<SceneObject/04eff826-841e-4526-a5c2-1536ecfdd320>
   PrefabRemaps:
     []
@@ -651,6 +668,21 @@
     []
   Components:
     []
+- !<SceneObject/2946efb4-f94a-4081-9e66-081841ad4981>
+  PrefabRemaps:
+    []
+  Name: FX_Explosion
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Scale: {x: 1.000000, y: 1.000000, z: 1.000000}
+    HasSegmentScaleCompensation: false
+  Children:
+    []
+  Components:
+    - !<own> c3d1ec98-1831-4070-883f-bff87e59fca0
 - !<SceneObject/2a9c48d6-d2dd-4dbe-90cf-d21353c2323e>
   PrefabRemaps:
     []
@@ -951,6 +983,21 @@
     - !<own> 8b08ebc0-7147-45cf-8afb-c9d87b5de098
   Components:
     []
+- !<SceneObject/3b0c3c2a-61b4-40d8-a86c-2cab113a5105>
+  PrefabRemaps:
+    []
+  Name: SplashScreen
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Scale: {x: 1.000000, y: 1.000000, z: 1.000000}
+    HasSegmentScaleCompensation: false
+  Children:
+    []
+  Components:
+    - !<own> d9de1fba-dffc-4e10-9cee-3a11bbececfd
 - !<SceneObject/3bad8fe6-cbfa-46f3-a3d5-557481d5b4ab>
   PrefabRemaps:
     []
@@ -1048,6 +1095,23 @@
   BlendNormals: false
   BlendShapes:
     {}
+- !<ScriptComponent/40471357-bd02-40ba-80d1-0b340ead2f57>
+  PrefabRemaps:
+    []
+  Name: ImpactFX
+  Enabled: true
+  ScriptAsset: !<reference> cacd7a12-52eb-4526-a776-6e193996583b
+  ScriptInputsDefault:
+    {}
+  ScriptTypesDefault:
+    {}
+  ScriptInputs:
+    "":
+      vfxAsset: !<reference.VFXAsset> ca581f9c-1800-49a3-ace0-df6e1ee01d15
+      poolSize: !<float> 3.000000
+  ScriptTypes:
+    "":
+      {}
 - !<RenderMeshVisual/40677ff8-b0ea-49b5-9856-e542eebbe8d7>
   PrefabRemaps:
     []
@@ -2421,13 +2485,15 @@
   Enabled: true
   ScriptAsset: !<reference> aefc3897-0cd0-4a34-9d10-f84ecdcb07ab
   ScriptInputsDefault:
-    {}
+    holoStyle: true
   ScriptTypesDefault:
     {}
   ScriptInputs:
     "":
       font: !<reference.Font> e5d2f1fb-01df-4fcf-b974-15c5ae695f2c
       solidMaterial: !<reference.Material> f9d6c034-e9dd-45cd-a24f-b1f993c2e411
+      holoStyle: true
+      fightLabel: !<reference.Texture> 9bd8f6e5-dbee-4ee3-ab94-63d57a35086c
   ScriptTypes:
     "":
       {}
@@ -2480,6 +2546,28 @@
     - !<own> 312ae798-2be4-480b-95b6-11ea8aa544c7
   Components:
     []
+- !<ScriptComponent/9b6f2ada-c0f4-4096-a5d6-1a8b49d4531b>
+  PrefabRemaps:
+    []
+  Name: SparkEmitter
+  Enabled: true
+  ScriptAsset: !<reference> c3d33c81-3218-4971-ad7f-82cd6f627e01
+  ScriptInputsDefault:
+    poolSize: true
+    emitPoints: true
+    burstOnStart: true
+  ScriptTypesDefault:
+    {}
+  ScriptInputs:
+    "":
+      sparksAsset: !<reference.VFXAsset> 97d3f9bd-73c1-4ee0-9c4f-9575377a0d0b
+      poolSize: !<float> 8.000000
+      emitPoints: !<reference.SceneObject[]>
+        []
+      burstOnStart: false
+  ScriptTypes:
+    "":
+      {}
 - !<AnimationPlayer/9f471484-d97b-4fc4-9d53-4f9926c45755>
   PrefabRemaps:
     []
@@ -2762,6 +2850,23 @@
     []
   Components:
     - !<own> 2c55472d-c6eb-4b40-bab1-bb05da3a4bf8
+- !<ScriptComponent/b46b2f12-1eb5-4ea8-80ab-83d5e974d762>
+  PrefabRemaps:
+    []
+  Name: ImpactFX
+  Enabled: true
+  ScriptAsset: !<reference> cacd7a12-52eb-4526-a776-6e193996583b
+  ScriptInputsDefault:
+    {}
+  ScriptTypesDefault:
+    {}
+  ScriptInputs:
+    "":
+      vfxAsset: !<reference.VFXAsset> a555c49a-cae6-4354-857e-5beb5c95b827
+      poolSize: !<float> 2.000000
+  ScriptTypes:
+    "":
+      {}
 - !<ScriptComponent/b498c189-0c11-4882-8a88-f1275c904082>
   PrefabRemaps:
     []
@@ -2895,6 +3000,11 @@
       waitForStand: true
       walkInGapCm: !<float> 110.000000
       autoStartSeconds: !<float> -1.000000
+      sparks: !<MappingBased.AssignableType_3> 9b6f2ada-c0f4-4096-a5d6-1a8b49d4531b
+      plasmaFX: !<MappingBased.AssignableType_4> 40471357-bd02-40ba-80d1-0b340ead2f57
+      debrisFX: !<MappingBased.AssignableType_5> f2e341bc-ffbe-412f-9ed4-3a8b38d6a715
+      explosionFX: !<MappingBased.AssignableType_6> c3d1ec98-1831-4070-883f-bff87e59fca0
+      coolantFX: !<MappingBased.AssignableType_7> b46b2f12-1eb5-4ea8-80ab-83d5e974d762
   ScriptTypes:
     "":
       {}
@@ -2962,6 +3072,24 @@
   MaxDistance: 100.000000
   EnableDirectivityEffect: false
   EnablePositionEffect: false
+- !<SceneObject/c02d1331-ea61-4f89-bab9-6c35743c15c3>
+  PrefabRemaps:
+    []
+  Name: FightFX
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Scale: {x: 1.000000, y: 1.000000, z: 1.000000}
+    HasSegmentScaleCompensation: false
+  Children:
+    - !<own> 03355c98-de7c-4755-9de9-0cdac40b1521
+    - !<own> f4bd9a7e-4839-4653-8a51-f9e6a7723f4d
+    - !<own> 2946efb4-f94a-4081-9e66-081841ad4981
+    - !<own> d4462501-ad1e-48c3-b60f-cee9f15923f5
+  Components:
+    - !<own> 9b6f2ada-c0f4-4096-a5d6-1a8b49d4531b
 - !<SceneObject/c0d9ecdf-ca4f-4e40-ade0-f1b4417be4ff>
   PrefabRemaps:
     - 2aef2ed8-0083-447c-b24d-0ea4d6398f53: ec9007e0-836a-49f7-637b-1d87929e09a3
@@ -3008,6 +3136,23 @@
     - !<own> 491e79ee-fa00-42e2-967f-9ae1a118552b
   Components:
     []
+- !<ScriptComponent/c3d1ec98-1831-4070-883f-bff87e59fca0>
+  PrefabRemaps:
+    []
+  Name: ImpactFX
+  Enabled: true
+  ScriptAsset: !<reference> cacd7a12-52eb-4526-a776-6e193996583b
+  ScriptInputsDefault:
+    {}
+  ScriptTypesDefault:
+    {}
+  ScriptInputs:
+    "":
+      vfxAsset: !<reference.VFXAsset> 5557b4bd-866f-49ae-9fed-d35f2bb5630c
+      poolSize: !<float> 2.000000
+  ScriptTypes:
+    "":
+      {}
 - !<AnimationPlayer/c477ecd5-998f-4df8-8c6f-75cd53dbce2b>
   PrefabRemaps:
     []
@@ -3201,6 +3346,47 @@
     - !<own> a441dfe3-31a8-4b1f-b298-83fe0d39d0e6
   Components:
     []
+- !<SceneObject/d4462501-ad1e-48c3-b60f-cee9f15923f5>
+  PrefabRemaps:
+    []
+  Name: FX_Coolant
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Scale: {x: 1.000000, y: 1.000000, z: 1.000000}
+    HasSegmentScaleCompensation: false
+  Children:
+    []
+  Components:
+    - !<own> b46b2f12-1eb5-4ea8-80ab-83d5e974d762
+- !<ScriptComponent/d9de1fba-dffc-4e10-9cee-3a11bbececfd>
+  PrefabRemaps:
+    []
+  Name: SplashScreen
+  Enabled: true
+  ScriptAsset: !<reference> 190da050-b2c3-45b7-bb01-2c6b206160cb
+  ScriptInputsDefault:
+    camera: true
+    widthCm: true
+    distanceCm: true
+    holdSeconds: true
+    fadeSeconds: true
+    showSplash: true
+  ScriptTypesDefault:
+    {}
+  ScriptInputs:
+    "":
+      camera: !<reference.Camera> 00000000-0000-0000-0000-000000000000
+      widthCm: !<float> 70.000000
+      distanceCm: !<float> 120.000000
+      holdSeconds: 4.500000
+      fadeSeconds: 0.800000
+      showSplash: true
+  ScriptTypes:
+    "":
+      {}
 - !<ScriptComponent/da7d2232-c5b9-45f3-945f-2a64d51e1883>
   PrefabRemaps:
     []
@@ -3595,6 +3781,38 @@
     CapitalizationOverride: None
   DepthTest: false
   TwoSided: false
+- !<ScriptComponent/f2e341bc-ffbe-412f-9ed4-3a8b38d6a715>
+  PrefabRemaps:
+    []
+  Name: ImpactFX
+  Enabled: true
+  ScriptAsset: !<reference> cacd7a12-52eb-4526-a776-6e193996583b
+  ScriptInputsDefault:
+    {}
+  ScriptTypesDefault:
+    {}
+  ScriptInputs:
+    "":
+      vfxAsset: !<reference.VFXAsset> e4716a43-cfc6-43a5-9513-7dae5f7ce113
+      poolSize: !<float> 6.000000
+  ScriptTypes:
+    "":
+      {}
+- !<SceneObject/f4bd9a7e-4839-4653-8a51-f9e6a7723f4d>
+  PrefabRemaps:
+    []
+  Name: FX_Debris
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Scale: {x: 1.000000, y: 1.000000, z: 1.000000}
+    HasSegmentScaleCompensation: false
+  Children:
+    []
+  Components:
+    - !<own> f2e341bc-ffbe-412f-9ed4-3a8b38d6a715
 - !<SceneObject/fa8f3161-4a79-4353-82e1-e7e7fa4ec74a>
   PrefabRemaps:
     []

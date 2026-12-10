@@ -19,6 +19,8 @@ export interface RetroPalette {
   glow: vec4
 }
 
+import {HoloButtonFX} from "../YegorFX/HoloButton/HoloButtonFX"
+
 const rgb = (hex: number, a = 1) => new vec4(((hex >> 16) & 255) / 255, ((hex >> 8) & 255) / 255, (hex & 255) / 255, a)
 
 /** Science Gothic metrics (from the TTF, 2000 units per em): H is 1400 tall; advance widths in ems */
@@ -52,6 +54,9 @@ export const RETRO = {
 export class RetroButtonVisual {
   root: SceneObject
   text: Text | null = null
+  /** Yegor's hologram frame (replaces the panel when RetroUI.holoStyle is on) */
+  holo: HoloButtonFX | null = null
+  private shownFight: boolean | null = null
   private mats: {[part: string]: Material} = {}
   private palette: RetroPalette
 
@@ -64,6 +69,10 @@ export class RetroButtonVisual {
   /** alpha fades the whole button; hover 0..1 lights the panel and edge up */
   setPalette(p: RetroPalette, alpha = 1, hover = 0) {
     this.palette = p
+    if (this.holo) {
+      this.holo.setOpacity(alpha)
+      this.holo.setHover(hover > 0.5)
+    }
     const set = (k: string, c: vec4, a: number) => {
       if (this.mats[k]) this.mats[k].mainPass.baseColor = new vec4(c.x, c.y, c.z, Math.min(1, c.w * a))
     }
@@ -82,6 +91,16 @@ export class RetroButtonVisual {
         alpha
       )
   }
+
+  /** While the label reads FIGHT, show Yegor's fire FIGHT image instead of the text (cheap: only acts on change) */
+  syncLabel() {
+    if (!this.holo || !this.text || !RetroUI.instance || !RetroUI.instance.fightLabel) return
+    const fight = this.text.text.toUpperCase().replace(/[^A-Z]/g, "") == "FIGHT"
+    if (fight === this.shownFight) return
+    this.shownFight = fight
+    this.holo.setLabelTexture(fight ? RetroUI.instance.fightLabel : null)
+    this.text.enabled = !fight
+  }
 }
 
 @component
@@ -94,10 +113,39 @@ export class RetroUI extends BaseScriptComponent {
   @hint("Plain unlit colour material (baseColor) to clone for the button panels, e.g. StandUnlitMat")
   solidMaterial: Material
 
+  @input
+  @hint("Yegor's hologram button frames (HoloButtonFX) instead of the dark chamfered panels")
+  holoStyle: boolean = true
+
+  @input
+  @allowUndefined
+  @hint("Shown in place of the text whenever a button reads FIGHT (btn_text_fight)")
+  fightLabel: Texture
+
   static instance: RetroUI | null = null
+  private visuals: RetroButtonVisual[] = []
 
   onAwake() {
     RetroUI.instance = this
+    this.createEvent("UpdateEvent").bind(() => {
+      this.visuals = this.visuals.filter((v) => v.root && !isNull(v.root))
+      for (const v of this.visuals) v.syncLabel()
+    })
+  }
+
+  /** Yegor's flickering hologram frame around a w x h button (the frame art has a margin, so it's drawn larger) */
+  static holoFrame(root: SceneObject, w: number, h: number, renderOrder: number, overlay: boolean): HoloButtonFX {
+    const o = global.scene.createSceneObject("HoloFrame")
+    o.setParent(root)
+    const fx = o.createComponent(HoloButtonFX.getTypeName()) as HoloButtonFX
+    fx.size = new vec2(w * 1.25, h * 1.4)
+    fx.offset = new vec3(0, 0, -0.02)
+    fx.autoHookInteractable = false
+    fx.labelScale = 1.1
+    fx.renderOrder = renderOrder
+    fx.overlay = overlay
+    fx.refresh()
+    return fx
   }
 
   /**
@@ -133,12 +181,19 @@ export class RetroUI extends BaseScriptComponent {
         mats[k] = m
       }
     }
+    const holo = RetroUI.instance && RetroUI.instance.holoStyle
     const g = edge * 2
+    if (!holo) {
     part("glow", RetroUI.ring(RetroUI.chamfer(w + 2 * g, h + 2 * g, cut + g * 0.6), RetroUI.chamfer(w, h, cut)), -0.06, renderOrder)
     part("face", RetroUI.fan(RetroUI.chamfer(w, h, cut)), -0.04, renderOrder + 1)
     part("edge", RetroUI.ring(RetroUI.chamfer(w, h, cut), RetroUI.chamfer(w - 2 * edge, h - 2 * edge, cut - edge * 0.6)), -0.02, renderOrder + 2)
     part("brackets", RetroUI.brackets(w, h, edge), -0.02, renderOrder + 2)
+    }
     const vis = new RetroButtonVisual(root, mats, palette)
+    if (holo) {
+      vis.holo = RetroUI.holoFrame(root, w, h, renderOrder, overlay)
+      RetroUI.instance.visuals.push(vis)
+    }
     if (labels.length) {
       const to = global.scene.createSceneObject("HUD label")
       to.setParent(root)

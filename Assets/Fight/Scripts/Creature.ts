@@ -149,6 +149,8 @@ export class Creature extends BaseScriptComponent {
   backCm = 20
   /** Called when a knocked-off part first hits the floor */
   onPartLanded: () => void = null
+  /** Called with the world position of every part the moment it's knocked off (for debris effects) */
+  onPartKnocked: (worldPos: vec3) => void = null
   /** Parts knocked off by the last hit */
   lastKnocked = 0
 
@@ -644,6 +646,7 @@ export class Creature extends BaseScriptComponent {
     p.resting = false
     p.landed = false
     p.o.setParentPreserveWorldTransform(this.getSceneObject().getParent())
+    if (this.onPartKnocked) this.onPartKnocked(p.o.getTransform().getWorldPosition())
     const side = new vec3(Math.random() - 0.5, 0, Math.random() - 0.5).uniformScale(80)
     p.vel = dir.uniformScale(120 * force).add(side).add(new vec3(0, 160 + Math.random() * 140, 0).uniformScale(force))
     p.spin = new vec3(Math.random() - 0.5, Math.random() - 0.5, Math.random() - 0.5).uniformScale(14)

@@ -1,0 +1,62 @@
+- !<AssetImportMetadata/2f2e898e-ab54-46f5-963c-6ef137395286>
+  ImportedAssetIds:
+    TypeScriptAsset: !<reference> 190da050-b2c3-45b7-bb01-2c6b206160cb
+  ImporterName: TypeScriptAssetImporter
+  PrimaryAsset: !<reference> 190da050-b2c3-45b7-bb01-2c6b206160cb
+  PackageType: NotAPackage
+  LegacyPackagePolicy: ~
+  ExtraData:
+    {}
+  AssetDataMap:
+    TypeScriptAsset: !<own> 3a3792b7-a14e-49ed-985c-641c2a74638d
+  DependentFiles:
+    []
+  ImporterSettings: !<AssetImporterSettings>
+    {}
+  CompressionSettings: !<own> 00000000-0000-0000-0000-000000000000
+- !<TypeScriptAssetData/3a3792b7-a14e-49ed-985c-641c2a74638d>
+  SvgIcon: ""
+  SetupScript:
+    code: ""
+  Description: ""
+  VersionMajor: 0
+  VersionMinor: 0
+  VersionPatch: 0
+  VersionPrerelease: ""
+  UpdateOrder: 0
+  RunInEditor: false
+  ComponentUid: ca00ee99-fd9a-4e88-8bff-6c6648e49988
+  ExportUid: 00000000-0000-0000-0000-000000000000
+  PackagePolicy: CanBeUnpacked
+  ScriptInputsHidden:
+    camera: false
+    distanceCm: false
+    fadeSeconds: false
+    holdSeconds: false
+    showSplash: false
+    widthCm: false
+  ScriptTypesHidden:
+    {}
+  ReadMe: !<reference> 00000000-0000-0000-0000-000000000000
+  DeclarationFile: !<reference> 00000000-0000-0000-0000-000000000000
+  Tags:
+    []
+  Attachments:
+    []
+  DefaultScriptInputs:
+    - camera: !<reference.Camera> 00000000-0000-0000-0000-000000000000
+      widthCm: !<float> 70.000000
+      distanceCm: !<float> 120.000000
+      holdSeconds: 4.500000
+      fadeSeconds: 0.800000
+      showSplash: true
+  ScriptTypes:
+    -
+      {}
+  InputLines:
+    - '// @input Component.Camera camera {"hint":"Your head camera (found automatically if empty)"}'
+    - '// @input float widthCm = 70 {"hint":"Board width in cm (the logo art is 16:9)"}'
+    - '// @input float distanceCm = 120 {"hint":"Distance in front of you, cm"}'
+    - '// @input float holdSeconds = 4.5 {"hint":"Seconds the logo stays up before fading"}'
+    - // @input float fadeSeconds = 0.8
+    - '// @input bool showSplash = true {"hint":"Show the splash (off = skip it, e.g. while testing)"}'

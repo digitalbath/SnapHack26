@@ -1,0 +1,93 @@
+- !<AssetImportMetadata/893170e2-b385-49ab-9dd5-f11a5728cf40>
+  ImportedAssetIds:
+    VFXGraph: !<reference> 97d3f9bd-73c1-4ee0-9c4f-9575377a0d0b
+  ImporterName: VFXAssetImporter
+  PrimaryAsset: !<reference> 97d3f9bd-73c1-4ee0-9c4f-9575377a0d0b
+  PackageType: NotAPackage
+  LegacyPackagePolicy: ~
+  ExtraData:
+    {}
+  AssetDataMap:
+    VFXGraph: !<own> e8404abf-1aea-4303-8674-b5fea206f82e
+  DependentFiles:
+    []
+  ImporterSettings: !<AssetImporterSettings>
+    {}
+  CompressionSettings: !<own> 00000000-0000-0000-0000-000000000000
+- !<VFXAssetData/e8404abf-1aea-4303-8674-b5fea206f82e>
+  SystemPassProperties:
+    0: !<VFXSystemPassProperties>
+      PassPropertiesMap:
+        feedback_0: !<VFXPassProperties>
+          PropertyMap:
+            {}
+          Defines:
+            []
+          Mesh: !<reference> 00000000-0000-0000-0000-000000000000
+        render_0_0: !<VFXPassProperties>
+          PropertyMap:
+            intensity:
+              typeIdx: 1
+              value: 2.000000
+            stretch:
+              typeIdx: 1
+              value: 0.035000
+          Defines:
+            []
+          Mesh: !<reference> 00000000-0000-0000-0000-000000000000
+        simulate_0: !<VFXPassProperties>
+          PropertyMap:
+            spawnPosition:
+              typeIdx: 4
+              value: {x: 0.000000, y: 0.000000, z: 0.000000}
+            spawnDirection:
+              typeIdx: 4
+              value: {x: 0.000000, y: 0.000000, z: 0.000000}
+            spreadAngle:
+              typeIdx: 1
+              value: 35.000000
+            speedMinMax:
+              typeIdx: 3
+              value: {x: 60.000000, y: 60.000000}
+            lifeMinMax:
+              typeIdx: 3
+              value: {x: 0.250000, y: 0.250000}
+            sizeMinMax:
+              typeIdx: 3
+              value: {x: 0.150000, y: 0.150000}
+            positionJitter:
+              typeIdx: 1
+              value: 0.500000
+            gravity:
+              typeIdx: 1
+              value: 450.000000
+            drag:
+              typeIdx: 1
+              value: 1.500000
+            electricJitter:
+              typeIdx: 1
+              value: 0.000000
+            flicker:
+              typeIdx: 1
+              value: 0.200000
+            colorHot:
+              typeIdx: 5
+              value: {x: 1.000000, y: 1.000000, z: 1.000000, w: 1.000000}
+            colorCool:
+              typeIdx: 5
+              value: {x: 1.000000, y: 1.000000, z: 1.000000, w: 1.000000}
+            burstCount:
+              typeIdx: 1
+              value: 60.000000
+            floorY:
+              typeIdx: 1
+              value: -100000.000000
+            bounce:
+              typeIdx: 1
+              value: 0.350000
+            floorFriction:
+              typeIdx: 1
+              value: 0.600000
+          Defines:
+            []
+          Mesh: !<reference> 00000000-0000-0000-0000-000000000000
