@@ -22,8 +22,8 @@ interface Part {
   radius: number
   resting: boolean
   landed: boolean
-  /** Scan slot the part came from (-1 = fixed part) */
-  slot?: number
+  /** Bone group the part dresses (scan-slot parts only) */
+  key?: string
   /** 0..1 pop-in when the part is added */
   grow?: number
 }
@@ -154,8 +154,12 @@ export class Creature extends BaseScriptComponent {
   private death = -1
   private deathAxis = vec3.right()
   private built = false
-  /** Bones of each scan slot's group */
-  private slotBones: Bone[][] = []
+  /** Bone groups (a bone, or a left/right pair), and which scan slot's mesh each one wears (-1 = bare) */
+  private keys: string[] = []
+  private keyBones: {[k: string]: Bone[]} = {}
+  private owner: number[] = []
+  private slotMeshes: ({mesh: RenderMesh; mat: Material} | null)[] = []
+  private sticks: SceneObject[] = []
   /** Eyes: like parts, but they only come off when the creature dies */
   private eyes: Part[] = []
   private looks: {t: Transform; eye: Transform; axis: vec3; cur: quat; wob: vec3; wobVel: vec3; part: Part}[] = []
@@ -216,14 +220,21 @@ export class Creature extends BaseScriptComponent {
 
   /** Split the bones into slotCount groups, evenly, left and right of a pair in the same group */
   private groupBones() {
-    const keys: string[] = []
+    this.keys = []
+    this.keyBones = {}
     for (const b of this.bones) {
-      const k = b.o.name.replace(/_[LR]$/, "")
-      if (keys.indexOf(k) < 0) keys.push(k)
+      const k = b.o.name.replace(/_[LR]$/, "") // left and right of a pair always share a mesh
+      if (!this.keyBones[k]) {
+        this.keys.push(k)
+        this.keyBones[k] = []
+      }
+      this.keyBones[k].push(b)
     }
-    this.slotBones = []
-    for (let g = 0; g < this.slotCount; g++) this.slotBones.push([])
-    for (const b of this.bones) this.slotBones[keys.indexOf(b.o.name.replace(/_[LR]$/, "")) % this.slotCount].push(b)
+    // a fixed shuffle, so which bones change hands looks random but is the same every time
+    this.keys.sort((x, y) => this.hash(x + ":" + this.seed) - this.hash(y + ":" + this.seed))
+    this.owner = this.keys.map(() => -1)
+    this.slotMeshes = []
+    for (let i = 0; i < this.slotCount; i++) this.slotMeshes.push(null)
   }
 
   /** Thin sticks along the bones so the skeleton is visible while it's bare */
@@ -236,6 +247,7 @@ export class Creature extends BaseScriptComponent {
       if (/root/i.test(b.o.name)) continue // floor-to-hips bone: as a stick it reads as an extra leg
       const o = global.scene.createSceneObject(b.o.name + " stick")
       o.setParent(b.o)
+      this.sticks.push(o)
       const v = o.createComponent("Component.RenderMeshVisual")
       v.mesh = this.boneMesh
       v.mainMaterial = this.boneMaterial
@@ -246,24 +258,79 @@ export class Creature extends BaseScriptComponent {
     }
   }
 
-  /** Put a scanned mesh on its slot's bones (null takes them off). Only between fights. */
+  /**
+   * A scan slot got a mesh (or lost it: null). The first mesh covers the whole creature; each later one
+   * takes a fair share of bones from the meshes already on it; a removed mesh's bones go back to the others.
+   * Only between fights.
+   */
   setSlotMesh(slot: number, mesh: RenderMesh | null, mat: Material | null) {
     if (!this.built) this.build()
-    if (slot < 0 || slot >= this.slotBones.length) return
+    if (slot < 0 || slot >= this.slotMeshes.length) return
+    const before = this.owner.slice()
+    const had = this.slotMeshes[slot] != null
+    this.slotMeshes[slot] = mesh && mat ? {mesh, mat} : null
+    const filled = () => this.slotMeshes.map((m, i) => (m ? i : -1)).filter((i) => i >= 0)
+    const count = (s: number) => this.owner.filter((o) => o === s).length
+    if (this.slotMeshes[slot] && !had) {
+      const others = filled().filter((i) => i !== slot)
+      if (others.length == 0) {
+        // first mesh: everything
+        for (let i = 0; i < this.owner.length; i++) this.owner[i] = slot
+      } else {
+        // take a fair share, always from whichever mesh has the most
+        const want = Math.round(this.keys.length / (others.length + 1))
+        for (let n = 0; n < want; n++) {
+          let from = others[0]
+          for (const o of others) if (count(o) > count(from)) from = o
+          const i = this.owner.indexOf(from)
+          if (i < 0) break
+          this.owner[i] = slot
+        }
+      }
+    } else if (!this.slotMeshes[slot]) {
+      // removed: its bones go to whichever remaining mesh has the fewest
+      const rest = filled()
+      for (let i = 0; i < this.owner.length; i++) {
+        if (this.owner[i] !== slot) continue
+        if (rest.length == 0) {
+          this.owner[i] = -1
+          continue
+        }
+        let to = rest[0]
+        for (const o of rest) if (count(o) < count(to)) to = o
+        this.owner[i] = to
+      }
+    }
+    // rebuild the bone groups that changed hands (or whose slot got a new mesh)
+    for (let i = 0; i < this.keys.length; i++) {
+      if (this.owner[i] === before[i] && !(this.owner[i] === slot && had)) continue
+      this.dressKey(i)
+    }
+    const bare = this.owner.every((o) => o < 0)
+    for (const st of this.sticks) st.enabled = bare
+    print(
+      `[Creature] ${this.displayName}: slot ${slot + 1} ${mesh ? "on" : "off"} -> ` +
+        this.slotMeshes.map((m, i) => `${i + 1}:${count(i)}`).join(" ") + ` of ${this.keys.length} bone groups`
+    )
+  }
+
+  /** (Re)put the right mesh on one bone group */
+  private dressKey(i: number) {
+    const k = this.keys[i]
     this.parts = this.parts.filter((p) => {
-      if (p.slot !== slot) return true
+      if (p.key !== k) return true
       p.o.destroy()
       return false
     })
-    if (!mesh || !mat) return
-    for (const b of this.slotBones[slot]) {
-      const p = this.attach(b, mesh, mat, this.hash(b.o.name.replace(/_[LR]$/, "") + ":" + this.seed))
-      p.slot = slot
+    const m = this.owner[i] >= 0 ? this.slotMeshes[this.owner[i]] : null
+    if (!m) return
+    for (const b of this.keyBones[k]) {
+      const p = this.attach(b, m.mesh, m.mat, this.hash(k + ":" + this.seed))
+      p.key = k
       p.grow = 0
       p.o.getTransform().setLocalScale(vec3.zero())
       this.parts.push(p)
     }
-    print(`[Creature] ${this.displayName}: slot ${slot + 1} -> ${this.slotBones[slot].length} bones, ${this.parts.length} parts`)
   }
 
   /** Which way it faces, in world space */

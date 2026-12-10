@@ -35,6 +35,9 @@ interface SlotVisual {
   hovered: boolean
   hoverAlpha: number
   fillAnimElapsed: number
+  /** The generated 3D model shown in the slot once it arrives (replaces the photo) */
+  modelObj?: SceneObject | null
+  modelAnim?: number
 }
 
 @component
@@ -386,6 +389,39 @@ export class SurfaceStandController extends BaseScriptComponent {
     for (const cb of this.onSlotFilled) cb(index, tex, crop)
   }
 
+  /** Show the slot's generated 3D model in place of its photo (a small spinning model inside the hexagon) */
+  public showSlotModel(index: number, mesh: RenderMesh, material: Material): void {
+    if (index < 0 || index >= this.slots.length) return
+    const slot = this.slots[index]
+    if (!slot.filled) return
+    this.removeSlotModel(slot)
+    const o = global.scene.createSceneObject("SlotModel_" + index)
+    o.setParent(slot.root)
+    const holder = global.scene.createSceneObject("Mesh")
+    holder.setParent(o)
+    const v = holder.createComponent("Component.RenderMeshVisual") as RenderMeshVisual
+    v.mesh = mesh
+    v.mainMaterial = material
+    // centre the mesh on the slot and fit it inside the hexagon
+    const ext = mesh.aabbMax.sub(mesh.aabbMin)
+    const ctr = mesh.aabbMin.add(mesh.aabbMax).uniformScale(0.5)
+    const k = (15.0 * this.standScale) / Math.max(ext.x, ext.y, ext.z, 1e-4)
+    holder.getTransform().setLocalScale(vec3.one().uniformScale(k))
+    holder.getTransform().setLocalPosition(ctr.uniformScale(-k))
+    o.getTransform().setLocalPosition(new vec3(0, 0, 2.6 * this.standScale + ext.z * k * 0.5))
+    o.getTransform().setLocalScale(vec3.zero())
+    slot.modelObj = o
+    slot.modelAnim = 0
+    slot.photoDiscObj.enabled = false
+    slot.filledOrbObj.enabled = false
+    if (this.slotFillAudio) this.slotFillAudio.play(1)
+  }
+
+  private removeSlotModel(slot: SlotVisual): void {
+    if (slot.modelObj) slot.modelObj.destroy()
+    slot.modelObj = null
+  }
+
   public clearSlot(index: number): void {
     if (index < 0 || index >= this.slots.length) {
       return
@@ -404,6 +440,7 @@ export class SurfaceStandController extends BaseScriptComponent {
     slot.filledOrbObj.enabled = false
     slot.photoDiscObj.enabled = false
     slot.deleteIconObj.enabled = false
+    this.removeSlotModel(slot)
     if (slot.collider) {
       slot.collider.enabled = false
     }
@@ -447,6 +484,7 @@ export class SurfaceStandController extends BaseScriptComponent {
       slot.filledOrbObj.enabled = false
       slot.photoDiscObj.enabled = false
       slot.deleteIconObj.enabled = false
+      this.removeSlotModel(slot)
       if (slot.collider) {
         slot.collider.enabled = false
       }
@@ -948,7 +986,15 @@ export class SurfaceStandController extends BaseScriptComponent {
         const overshoot = popT < 1.0 ? 1.0 + Math.sin(popT * Math.PI) * 0.24 : 1.0
         const breathe = 1.0 + Math.sin(this.idleTime * 3.2 + i) * 0.03
 
-        if (slot.hasPhotoTexture) {
+        if (slot.modelObj) {
+          // pop in, then turn slowly
+          slot.modelAnim = (slot.modelAnim || 0) + dt
+          const pt = Math.min(1.0, slot.modelAnim / 0.4)
+          const pop = pt < 1.0 ? Math.sin(pt * Math.PI * 0.5) * (1.0 + Math.sin(pt * Math.PI) * 0.25) : 1.0
+          const mt = slot.modelObj.getTransform()
+          mt.setLocalScale(vec3.one().uniformScale(Math.max(0.0001, pop * breathe)))
+          mt.setLocalRotation(quat.angleAxis(this.idleTime * 0.9 + i * 2.1, vec3.up()))
+        } else if (slot.hasPhotoTexture) {
           const photoDiam = 15.8 * this.standScale * overshoot * breathe
           slot.photoDiscObj.getTransform().setLocalScale(new vec3(photoDiam, photoDiam, 1.0))
         } else {
@@ -1654,7 +1700,7 @@ export class SurfaceStandController extends BaseScriptComponent {
     this.slots = []
 
     const slotXs = [-27.0 * this.standScale, 0.0, 27.0 * this.standScale]
-    const slotY = 114.0 * this.standScale
+    const slotY = 92.0 * this.standScale
     const hexDiameter = 22.0 * this.standScale
     const hexDepth = 2.6 * this.standScale
     const cubeSize = 9.0 * this.standScale

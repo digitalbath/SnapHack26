@@ -88,7 +88,7 @@ export class GameFlow extends BaseScriptComponent {
     if (this.statusText) {
       const so = this.statusText.getSceneObject()
       so.setParent(root)
-      so.getTransform().setLocalPosition(new vec3(0, 118, 0))
+      so.getTransform().setLocalPosition(new vec3(0, 100, 0))
       so.getTransform().setLocalRotation(quat.quatIdentity())
     }
     this.say("Frame 3 objects to build your fighter")
@@ -123,6 +123,7 @@ export class GameFlow extends BaseScriptComponent {
       const parts = await this.generator.generate(tex, crop, ` slot ${i + 1}`)
       if (my !== this.ticket[i] || this.handedOver) return // the photo was deleted meanwhile
       this.player.setSlotMesh(i, parts[0].mesh, parts[0].material)
+      this.stand.showSlotModel(i, parts[0].mesh, parts[0].material)
       this.ready[i] = true
     } catch (e) {
       print(`[GameFlow] slot ${i + 1}: mesh failed: ${e}`)
