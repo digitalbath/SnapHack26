@@ -10,18 +10,18 @@
   </defs>
 
   <!-- Outer target circle only (exact same r=214 as viewfinder_circle.svg, no inner center ring) -->
-  <circle cx="256" cy="256" r="214" fill="none" stroke="#7DD3FC" stroke-opacity="0.75" stroke-width="6" stroke-dasharray="22 18" filter="url(#glow)"/>
-  <circle cx="256" cy="256" r="214" fill="none" stroke="#E0F2FE" stroke-opacity="0.9" stroke-width="2.5" stroke-dasharray="22 18"/>
+  <circle cx="256" cy="256" r="214" fill="none" stroke="#FFD66B" stroke-opacity="0.78" stroke-width="6" stroke-dasharray="22 18" filter="url(#glow)"/>
+  <circle cx="256" cy="256" r="214" fill="none" stroke="#FFF1B8" stroke-opacity="0.92" stroke-width="2.5" stroke-dasharray="22 18"/>
 
   <!-- 2 pinch guide arcs rotated 45 deg: top-left & bottom-right -->
   <g transform="rotate(45 256 256)">
-    <g fill="none" stroke="#38BDF8" stroke-width="14" stroke-linecap="round" filter="url(#glow)">
+    <g fill="none" stroke="#F7B733" stroke-width="14" stroke-linecap="round" filter="url(#glow)">
       <!-- Bottom-right arc -->
       <path d="M 460 190 A 214 214 0 0 1 460 322"/>
       <!-- Top-left arc -->
       <path d="M 52 322 A 214 214 0 0 1 52 190"/>
     </g>
-    <g fill="none" stroke="#E0F2FE" stroke-width="5" stroke-linecap="round">
+    <g fill="none" stroke="#FFF1B8" stroke-width="5" stroke-linecap="round">
       <path d="M 461 194 A 214 214 0 0 1 461 318"/>
       <path d="M 51 318 A 214 214 0 0 1 51 194"/>
     </g>

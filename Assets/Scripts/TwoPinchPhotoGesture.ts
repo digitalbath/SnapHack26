@@ -358,6 +358,10 @@ export class TwoPinchPhotoGesture extends BaseScriptComponent {
     }
   }
 
+  public isCurrentlyFraming(): boolean {
+    return this.isFraming || this.previewDemoFraming
+  }
+
   public onInteractionDeactivated(): void {
     this.leftDown = false
     this.rightDown = false

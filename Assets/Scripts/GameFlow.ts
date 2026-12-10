@@ -104,7 +104,7 @@ export class GameFlow extends BaseScriptComponent {
       so.getTransform().setLocalPosition(new vec3(0, 100, 0))
       so.getTransform().setLocalRotation(quat.quatIdentity())
     }
-    this.say("Frame 3 objects to build your fighter")
+    this.say("")
     if (this.testScans > 0 && this.testCapture) this.testScan(this.testScans)
     if (this.testScans > 0 && this.testCancelAfter > 0) {
       let done = false
@@ -178,7 +178,10 @@ export class GameFlow extends BaseScriptComponent {
     } catch (e) {
       if (e === "cancelled") return
       print(`[GameFlow] slot ${i + 1}: mesh failed: ${e}`)
-      if (my === this.ticket[i]) this.say("That one didn't work - delete it and try again")
+      if (my === this.ticket[i]) {
+        this.stand.setSlotError(i)
+        this.say("That one didn't work - delete it and try again")
+      }
     } finally {
       this.busy--
       this.updateButton()
@@ -237,7 +240,8 @@ export class GameFlow extends BaseScriptComponent {
     }
     if (all) this.say("")
     else if (this.busy > 0) this.say(`Making a mesh... (${n}/${this.slotCount})`)
-    else if (this.mounted) this.say(`Frame ${this.slotCount - n} more object${this.slotCount - n == 1 ? "" : "s"}`)
+    else if (this.mounted && n > 0) this.say(`Frame ${this.slotCount - n} more object${this.slotCount - n == 1 ? "" : "s"}`)
+    else this.say("")
   }
 
   /** From the fight back to building: the stand grows back and the creature walks onto it again */
