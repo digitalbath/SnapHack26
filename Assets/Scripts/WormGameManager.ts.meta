@@ -1,0 +1,77 @@
+- !<AssetImportMetadata/5050be0a-307a-4cfd-9759-94d7a43360d0>
+  ImportedAssetIds:
+    TypeScriptAsset: !<reference> d5c64f5f-b3db-4f0d-a670-394c623f8426
+  ImporterName: TypeScriptAssetImporter
+  PrimaryAsset: !<reference> d5c64f5f-b3db-4f0d-a670-394c623f8426
+  PackageType: NotAPackage
+  LegacyPackagePolicy: ~
+  ExtraData:
+    {}
+  AssetDataMap:
+    TypeScriptAsset: !<own> 214b8ee9-9a8d-4fe2-9225-a437153a2433
+  DependentFiles:
+    []
+  ImporterSettings: !<AssetImporterSettings>
+    {}
+  CompressionSettings: !<own> 00000000-0000-0000-0000-000000000000
+- !<TypeScriptAssetData/214b8ee9-9a8d-4fe2-9225-a437153a2433>
+  SvgIcon: ""
+  SetupScript:
+    code: ""
+  Description: ""
+  VersionMajor: 0
+  VersionMinor: 0
+  VersionPatch: 0
+  VersionPrerelease: ""
+  UpdateOrder: 0
+  RunInEditor: false
+  ComponentUid: 874c111a-151f-4e5e-9ca0-9866a5c62432
+  ExportUid: 00000000-0000-0000-0000-000000000000
+  PackagePolicy: CanBeUnpacked
+  ScriptInputsHidden:
+    basePBRMaterial: false
+    baseUnlitMaterial: false
+    cameraObject: false
+    realityPeelMaterial: false
+    sfxGazeLock: false
+    sfxHydraulicRise: false
+    sfxTowerCelebrate: false
+    sfxTowerStack: false
+    sfxWormPull: false
+    sfxWormSplit: false
+    sfxWormStretch: false
+  ScriptTypesHidden:
+    {}
+  ReadMe: !<reference> 00000000-0000-0000-0000-000000000000
+  DeclarationFile: !<reference> 00000000-0000-0000-0000-000000000000
+  Tags:
+    []
+  Attachments:
+    []
+  DefaultScriptInputs:
+    - cameraObject: !<reference.SceneObject> 00000000-0000-0000-0000-000000000000
+      basePBRMaterial: !<reference.Material> 00000000-0000-0000-0000-000000000000
+      baseUnlitMaterial: !<reference.Material> 00000000-0000-0000-0000-000000000000
+      realityPeelMaterial: !<reference.Material> 00000000-0000-0000-0000-000000000000
+      sfxGazeLock: !<reference.AudioTrackAsset> 00000000-0000-0000-0000-000000000000
+      sfxHydraulicRise: !<reference.AudioTrackAsset> 00000000-0000-0000-0000-000000000000
+      sfxWormPull: !<reference.AudioTrackAsset> 00000000-0000-0000-0000-000000000000
+      sfxWormStretch: !<reference.AudioTrackAsset> 00000000-0000-0000-0000-000000000000
+      sfxWormSplit: !<reference.AudioTrackAsset> 00000000-0000-0000-0000-000000000000
+      sfxTowerStack: !<reference.AudioTrackAsset> 00000000-0000-0000-0000-000000000000
+      sfxTowerCelebrate: !<reference.AudioTrackAsset> 00000000-0000-0000-0000-000000000000
+  ScriptTypes:
+    -
+      {}
+  InputLines:
+    - '// @input SceneObject cameraObject {"hint":"Main Spectacles Camera Object"}'
+    - '// @input Asset.Material basePBRMaterial {"hint":"Reusable SimplePBR material cloned for wooden hatch, pistons, and worms"}'
+    - '// @input Asset.Material baseUnlitMaterial {"hint":"Reusable Unlit material cloned for glowing rings, ghost tower, particles, and HUD"}'
+    - '// @input Asset.Material realityPeelMaterial {"hint":"Camera-feed Screen-UV material for the lifting patch of reality"}'
+    - // @input Asset.AudioTrackAsset sfxGazeLock
+    - // @input Asset.AudioTrackAsset sfxHydraulicRise
+    - // @input Asset.AudioTrackAsset sfxWormPull
+    - // @input Asset.AudioTrackAsset sfxWormStretch
+    - // @input Asset.AudioTrackAsset sfxWormSplit
+    - // @input Asset.AudioTrackAsset sfxTowerStack
+    - // @input Asset.AudioTrackAsset sfxTowerCelebrate
