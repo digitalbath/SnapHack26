@@ -1643,6 +1643,10 @@
   Enabled: true
   ScriptAsset: !<reference> 7f454d2e-b50d-4d9a-b9ca-3030edfc808e
   ScriptInputsDefault:
+    engine: true
+    sf3dVertices: true
+    sf3dTexture: true
+    sf3dForeground: true
     trellisVersion: true
     trellisTexture: true
     trellisSimplify: true
@@ -1652,6 +1656,10 @@
   ScriptInputs:
     "":
       gltfMaterial: !<reference.Material> 811d8573-4f8b-4338-8ee0-3015e85a2d44
+      engine: sf3d
+      sf3dVertices: !<float> 4000.000000
+      sf3dTexture: !<float> 1024.000000
+      sf3dForeground: 0.850000
       trellisVersion: e8f6c45206993f297372f5436b90350817bd9b4a0d52d2a76df50c1c8afa2b3c
       trellisTexture: !<float> 1024.000000
       trellisSimplify: 0.950000

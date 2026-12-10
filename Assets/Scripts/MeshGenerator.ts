@@ -7,7 +7,13 @@ export interface GeneratedPart {
 }
 
 /**
- * Photo -> 3D mesh on Replicate, straight from the lens (logic from the SpectaclesTest capture project):
+ * Photo -> 3D mesh, straight from the lens. Two engines:
+ *  - "sf3d" (default): Stability's Stable Fast 3D through Comfy's Stability-compatible API (stability.comfy.org).
+ *    One call: it removes the background itself and answers with a textured GLB (~8-20 s, ~0.4 MB at 4000 verts).
+ *    Token: GatewayTokens.ts 'comfyUI' (a Comfy workspace API key). Needs a photo of at least 640 px a side.
+ *  - "replicate": the older route below.
+ *
+ * Replicate route straight from the lens (logic from the SpectaclesTest capture project):
  *  1. Nano Banana 3 cuts the framed object out onto plain white (not transparent: TRELLIS then builds
  *     a floor plate under it),
  *  2. TRELLIS turns that into a textured GLB,
@@ -19,6 +25,22 @@ export class MeshGenerator extends BaseScriptComponent {
   @input
   @hint("Template material for the GLB: an unlit glTF material (ENABLE_GLTF_LIGHTING off), or the meshes come out near black")
   gltfMaterial: Material
+
+  @input
+  @hint("Engine: 'sf3d' = Stable Fast 3D via Comfy (fast, one call), 'replicate' = Nano Banana cut-out + TRELLIS")
+  engine: string = "sf3d"
+
+  @input
+  @hint("Stable Fast 3D: target vertex count (remeshed; -1 = the model's own, much bigger file)")
+  sf3dVertices: number = 4000
+
+  @input
+  @hint("Stable Fast 3D: texture size (512 / 1024 / 2048)")
+  sf3dTexture: number = 1024
+
+  @input
+  @hint("Stable Fast 3D: how much of the image the object should fill (0.1-1)")
+  sf3dForeground: number = 0.85
 
   @input
   @hint("TRELLIS model version (firtoz/trellis)")
@@ -46,6 +68,7 @@ export class MeshGenerator extends BaseScriptComponent {
    * Resolves with the GLB's meshes (usually one).
    */
   async generate(photo: Texture, crop: Rect, tag: string = ""): Promise<GeneratedPart[]> {
+    if (this.engine === "sf3d") return this.generateSf3d(photo, crop, tag)
     if (!GATEWAY_TOKENS.replicate) throw "no Replicate token (Assets/Secrets/GatewayTokens.ts 'replicate')"
     const t0 = getTime()
     const jpeg = await this.cropJpeg(photo, crop, 768)
@@ -94,6 +117,76 @@ export class MeshGenerator extends BaseScriptComponent {
     )
     if (parts.length == 0) throw "the GLB had no mesh"
     return parts
+  }
+
+  /** Stable Fast 3D through Comfy: one multipart POST, the answer is the GLB itself */
+  private async generateSf3d(photo: Texture, crop: Rect, tag: string): Promise<GeneratedPart[]> {
+    const key = (GATEWAY_TOKENS as any).comfyUI
+    if (!key) throw "no Comfy API key (Assets/Secrets/GatewayTokens.ts 'comfyUI')"
+    const t0 = getTime()
+    const jpeg = Base64.decode(await this.cropJpeg(photo, crop, 768, 640))
+    const boundary = "----lens" + Math.floor(Math.random() * 1e12)
+    const field = (name: string, value: string) =>
+      `--${boundary}\r\nContent-Disposition: form-data; name="${name}"\r\n\r\n${value}\r\n`
+    const head =
+      field("texture_resolution", "" + this.sf3dTexture) +
+      field("foreground_ratio", "" + this.sf3dForeground) +
+      (this.sf3dVertices > 0 ? field("remesh", "triangle") + field("vertex_count", "" + Math.round(this.sf3dVertices)) : "") +
+      `--${boundary}\r\nContent-Disposition: form-data; name="image"; filename="photo.jpg"\r\nContent-Type: image/jpeg\r\n\r\n`
+    const body = this.concat([this.ascii(head), jpeg, this.ascii(`\r\n--${boundary}--\r\n`)])
+    let res: any
+    for (let attempt = 0; ; attempt++) {
+      res = await this.withTimeout(
+        this.internet.fetch("https://stability.comfy.org/v2beta/3d/stable-fast-3d", {
+          method: "POST",
+          headers: {Authorization: "Bearer " + key, "Content-Type": "multipart/form-data; boundary=" + boundary},
+          body: body
+        } as any),
+        120,
+        "Stable Fast 3D gave no answer in 120 s"
+      )
+      // busy / throttled / a hiccup on their side: wait a moment and try again
+      if ((res.status === 429 || res.status >= 500) && attempt < 4) {
+        print(`[MeshGenerator]${tag} Stable Fast 3D ${res.status}, retrying`)
+        await this.sleep(2 + attempt * 2 + Math.random())
+        continue
+      }
+      break
+    }
+    if (res.status !== 200) {
+      const why = await res.text()
+      throw `Stable Fast 3D ${res.status}: ${why}`.substring(0, 240)
+    }
+    const glb = await res.bytes()
+    const tNet = getTime() - t0
+    const gltf = await new Promise<GltfAsset>((ok, fail) =>
+      this.remoteMedia.loadResourceAsGltfAsset(DynamicResource.createWithBuffer(glb), ok, (e) => fail("GLB load: " + e))
+    )
+    const parts = this.extract(gltf)
+    print(
+      `[MeshGenerator]${tag} Stable Fast 3D mesh: ${(glb.length / 1024).toFixed(0)} KB in ${tNet.toFixed(1)} s, ` +
+        `total ${(getTime() - t0).toFixed(1)} s, ${parts.length} mesh(es)`
+    )
+    if (parts.length == 0) throw "the GLB had no mesh"
+    return parts
+  }
+
+  private ascii(s: string): Uint8Array {
+    const out = new Uint8Array(s.length)
+    for (let i = 0; i < s.length; i++) out[i] = s.charCodeAt(i) & 0xff
+    return out
+  }
+
+  private concat(parts: Uint8Array[]): Uint8Array {
+    let n = 0
+    for (const p of parts) n += p.length
+    const out = new Uint8Array(n)
+    let o = 0
+    for (const p of parts) {
+      out.set(p, o)
+      o += p.length
+    }
+    return out
   }
 
   /** Instantiate the GLB out of sight and take its meshes + materials */
@@ -170,8 +263,8 @@ export class MeshGenerator extends BaseScriptComponent {
     )
   }
 
-  /** Square crop around the crop rect's centre, as JPEG base64 (shrunk to maxSide) */
-  private cropJpeg(photo: Texture, crop: Rect, maxSide: number): Promise<string> {
+  /** Square crop around the crop rect's centre, as JPEG base64 (shrunk to maxSide, or grown to minSide) */
+  private cropJpeg(photo: Texture, crop: Rect, maxSide: number, minSide = 0): Promise<string> {
     const W = photo.getWidth()
     const H = photo.getHeight()
     const u0 = Math.max(0, (crop.left + 1) / 2),
@@ -187,9 +280,9 @@ export class MeshGenerator extends BaseScriptComponent {
     const src = ProceduralTextureProvider.createFromTexture(photo).control as ProceduralTextureProvider
     const px = new Uint8Array(side * side * 4)
     src.getPixels(x0, y0, side, side, px)
-    const n = side > maxSide ? maxSide : side
+    const n = side > maxSide ? maxSide : side < minSide ? minSide : side
     let outPx = px
-    if (n < side) {
+    if (n != side) {
       outPx = new Uint8Array(n * n * 4)
       const f = side / n
       for (let y = 0; y < n; y++) {
