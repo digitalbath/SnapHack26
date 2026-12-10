@@ -32,6 +32,8 @@
     arena: false
     attackSpeed: false
     autoStartSeconds: false
+    backButton: false
+    backButtonLeftCm: false
     buttonBelowEyesCm: false
     buttonDistanceCm: false
     cooldown: false
@@ -80,6 +82,8 @@
       enemyLabel: !<reference.Text> 00000000-0000-0000-0000-000000000000
       fightButton: !<reference.SceneObject> 00000000-0000-0000-0000-000000000000
       fightButtonText: !<reference.Text> 00000000-0000-0000-0000-000000000000
+      backButton: !<reference.SceneObject> 00000000-0000-0000-0000-000000000000
+      backButtonLeftCm: !<float> 22.000000
       buttonDistanceCm: !<float> 50.000000
       buttonBelowEyesCm: !<float> 25.000000
       sounds: !<reference.AudioTrackAsset[]>
@@ -109,6 +113,8 @@
     - // @input Component.Text enemyLabel
     - '// @input SceneObject fightButton {"hint":"Optional: a UIKit button or SIK Interactable. Pinching it starts / restarts the fight"}'
     - "// @input Component.Text fightButtonText {\"hint\":\"Optional: the button's label\"}"
+    - '// @input SceneObject backButton {"hint":"Stand mode: a UIKit button shown during the fight that takes you back to building your creature"}'
+    - '// @input float backButtonLeftCm = 22 {"hint":"Back button: how far left of the Fight button (cm)"}'
     - '// @input float buttonDistanceCm = 50 {"hint":"Fight button distance in front of you (cm)"}'
     - '// @input float buttonBelowEyesCm = 25 {"hint":"Fight button height below your eyes (cm)"}'
     - '// @input Asset.AudioTrackAsset[] sounds = {} {"hint":"Sound effects and announcer lines, matched by asset name"}'

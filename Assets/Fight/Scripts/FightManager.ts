@@ -88,6 +88,15 @@ export class FightManager extends BaseScriptComponent {
   fightButtonText: Text
 
   @input
+  @allowUndefined
+  @hint("Stand mode: a UIKit button shown during the fight that takes you back to building your creature")
+  backButton: SceneObject
+
+  @input
+  @hint("Back button: how far left of the Fight button (cm)")
+  backButtonLeftCm: number = 22
+
+  @input
   @hint("Fight button distance in front of you (cm)")
   buttonDistanceCm: number = 50
 
@@ -121,6 +130,10 @@ export class FightManager extends BaseScriptComponent {
   private gapOverride = -1
   /** Stand mode: the button press goes here until the player has been handed over (adoptPlayer) */
   onFightPressed: (() => void) | null = null
+  /** Stand mode: the Back button was pressed; the fight has been stopped and the player is free to take back */
+  onBackPressed: (() => void) | null = null
+  /** Bumped when a fight is abandoned, so its pending delayed calls do nothing */
+  private session = 0
 
   onAwake() {
     this.createEvent("OnStartEvent").bind(() => this.start())
@@ -142,6 +155,8 @@ export class FightManager extends BaseScriptComponent {
         this.sfx("part_clatter", 0.6)
       }
     this.hookButton()
+    this.hook(this.backButton, () => this.goBack())
+    this.showHolder(this.backButton, false)
     if (this.waitForStand) {
       this.setStatus("")
       this.showButton(false)
@@ -165,19 +180,47 @@ export class FightManager extends BaseScriptComponent {
   }
 
   private hookButton() {
-    if (!this.fightButton) return
-    for (const c of this.fightButton.getComponents("Component.ScriptComponent") as any[]) {
+    if (this.fightButton && !this.hook(this.fightButton, () => this.pressFight()))
+      print("[Fight] fightButton has no UIKit button / Interactable - use autoStartSeconds or add one")
+  }
+
+  private hook(button: SceneObject, fn: () => void): boolean {
+    if (!button) return false
+    for (const c of button.getComponents("Component.ScriptComponent") as any[]) {
       // UIKit buttons have onTriggerUp, SIK Interactables onTriggerEnd
       const ev = c && (c.onTriggerUp || c.onTriggerEnd)
       if (ev && ev.add) {
         ev.add(() => {
           this.sfx("button_click")
-          this.pressFight()
+          fn()
         })
-        return
+        return true
       }
     }
-    print("[Fight] fightButton has no UIKit button / Interactable - use autoStartSeconds or add one")
+    return false
+  }
+
+  /** Stand mode: stop the fight, put both creatures back together and hand the player back (onBackPressed) */
+  goBack() {
+    if (!this.waitForStand || !this.placed) return
+    this.session++
+    this.state = "waiting"
+    this.placed = false
+    this.finishSaid = false
+    this.setStatus("")
+    this.showButton(false)
+    this.showHolder(this.backButton, false)
+    this.showLabels(false)
+    if (this.fightButtonText) this.fightButtonText.text = "FIGHT!"
+    for (const f of this.fighters) {
+      f.attackT = -1
+      f.c.reset()
+    }
+    this.player.foe = null
+    this.enemy.foe = null
+    if (this.enemy) this.enemy.getSceneObject().enabled = false
+    print("[Fight] back to the stand")
+    if (this.onBackPressed) this.onBackPressed()
   }
 
   private pressFight() {
@@ -237,6 +280,10 @@ export class FightManager extends BaseScriptComponent {
     }
     this.finishSaid = false
     this.showButton(false)
+    if (this.waitForStand && this.backButton) {
+      this.placeHolder(this.backButton, -this.backButtonLeftCm)
+      this.showHolder(this.backButton, true)
+    }
     // arcade intro: "Round one... FIGHT!"
     this.state = "intro"
     this.setStatus("ROUND 1")
@@ -407,19 +454,34 @@ export class FightManager extends BaseScriptComponent {
   private showButton(on: boolean) {
     if (!this.fightButton) return
     if (on) this.placeButton()
-    const holder = this.fightButton.getParent()
+    this.showHolder(this.fightButton, on)
+  }
+
+  private showHolder(button: SceneObject, on: boolean) {
+    if (!button) return
+    const holder = button.getParent()
     if (holder) holder.getTransform().setLocalScale(vec3.one().uniformScale(on ? 1 : 0.0001))
-    else this.fightButton.enabled = on
+    else button.enabled = on
   }
 
   /** Put the button in front of you, below eye level, facing you (moves its holder, never the button) */
   private placeButton() {
-    if (!this.fightButton || !this.head) return
-    const holder = this.fightButton.getParent() || this.fightButton
+    this.placeHolder(this.fightButton, 0)
+  }
+
+  /** right: sideways offset (cm, + = to your right) */
+  private placeHolder(button: SceneObject, right: number) {
+    if (!button || !this.head) return
+    const holder = button.getParent() || button
     const h = this.head.getTransform()
     const look = h.forward.uniformScale(-1)
     const flat = new vec3(look.x, 0, look.z).normalize()
-    const p = h.getWorldPosition().add(flat.uniformScale(this.buttonDistanceCm)).add(new vec3(0, -this.buttonBelowEyesCm, 0))
+    const side = new vec3(-flat.z, 0, flat.x) // your right
+    const p = h
+      .getWorldPosition()
+      .add(flat.uniformScale(this.buttonDistanceCm))
+      .add(new vec3(0, -this.buttonBelowEyesCm, 0))
+      .add(side.uniformScale(right))
     const t = holder.getTransform()
     t.setWorldPosition(p)
     t.setWorldRotation(quat.angleAxis(Math.atan2(-flat.x, -flat.z), vec3.up()))
@@ -445,7 +507,10 @@ export class FightManager extends BaseScriptComponent {
 
   private after(seconds: number, fn: () => void) {
     const e = this.createEvent("DelayedCallbackEvent")
-    e.bind(fn)
+    const s = this.session
+    e.bind(() => {
+      if (s === this.session) fn()
+    })
     e.reset(seconds)
   }
 }

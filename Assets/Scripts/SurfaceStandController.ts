@@ -8,6 +8,7 @@ enum StandPhase {
   Emerging = 1,
   Active = 2,
   Dismissing = 3,
+  Restoring = 5,
   Gone = 4
 }
 
@@ -661,6 +662,9 @@ export class SurfaceStandController extends BaseScriptComponent {
       case StandPhase.Gone:
         this.hideOffscreenIndicator(true)
         break
+      case StandPhase.Restoring:
+        this.updateRestore(dt)
+        break
       case StandPhase.Active:
         this.updateHorizontalFollow(dt)
         this.updateIdleAnimations(dt)
@@ -704,9 +708,46 @@ export class SurfaceStandController extends BaseScriptComponent {
   private readonly slotStaggerSec = 0.12
   private readonly baseShrinkSec = 0.45
 
+  /** Bring the stand back after dismiss(): the same animation played backwards, slots keep what they had */
+  public restore(onDone: () => void): void {
+    if (this.phase !== StandPhase.Gone && this.phase !== StandPhase.Dismissing) return
+    this.phase = StandPhase.Restoring
+    this.dismissT = (this.slots.length - 1) * this.slotStaggerSec + this.slotShrinkSec + this.baseShrinkSec
+    this.dismissDone = onDone
+    if (this.standRoot) this.standRoot.enabled = true
+    this.applyDismissPose(this.dismissT)
+  }
+
+  private updateRestore(dt: number): void {
+    this.dismissT = Math.max(0, this.dismissT - dt * 1.3)
+    this.applyDismissPose(this.dismissT)
+    if (this.dismissT > 0) return
+    for (const slot of this.slots) {
+      slot.root.getTransform().setLocalScale(vec3.one())
+      if (!slot.filled) continue
+      if (slot.interactable) slot.interactable.enabled = true
+      if (slot.collider) slot.collider.enabled = true
+    }
+    this.phase = StandPhase.Active
+    const done = this.dismissDone
+    this.dismissDone = null
+    if (done) done()
+  }
+
   private updateDismiss(dt: number): void {
     this.dismissT += dt
-    const t = this.dismissT
+    const b = this.applyDismissPose(this.dismissT)
+    if (b >= 1) {
+      this.phase = StandPhase.Gone
+      if (this.standRoot) this.standRoot.enabled = false
+      const done = this.dismissDone
+      this.dismissDone = null
+      if (done) done()
+    }
+  }
+
+  /** Scales for time t into the dismiss animation; returns how far the base has shrunk (0..1) */
+  private applyDismissPose(t: number): number {
     // slots: quick pop up then down, one after another
     for (let i = 0; i < this.slots.length; i++) {
       const k = Math.max(0, Math.min(1, (t - i * this.slotStaggerSec) / this.slotShrinkSec))
@@ -723,13 +764,7 @@ export class SurfaceStandController extends BaseScriptComponent {
       const ps = 62.0 * this.standScale * Math.max(0.0001, e)
       this.portalRingObj.getTransform().setLocalScale(new vec3(ps, 1.0, ps))
     }
-    if (b >= 1) {
-      this.phase = StandPhase.Gone
-      if (this.standRoot) this.standRoot.enabled = false
-      const done = this.dismissDone
-      this.dismissDone = null
-      if (done) done()
-    }
+    return b
   }
 
   private updateFindSurface(dt: number): void {

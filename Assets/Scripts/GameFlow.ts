@@ -66,6 +66,7 @@ export class GameFlow extends BaseScriptComponent {
     this.stand.onSlotFilled.push((i, tex, crop) => this.make(i, tex, crop))
     this.stand.onSlotCleared.push((i) => this.clear(i))
     this.fight.onFightPressed = () => this.toFight()
+    this.fight.onBackPressed = () => this.backToStand()
     // keep the creature hidden until the stand is up
     this.player.getSceneObject().enabled = false
   }
@@ -157,6 +158,23 @@ export class GameFlow extends BaseScriptComponent {
   }
 
   /** Fight pressed: hand the creature to the arena, animate the stand away, then start the walk-in */
+  /** From the fight back to building: the stand grows back and the creature walks onto it again */
+  private backToStand() {
+    if (!this.handedOver) return
+    const root = this.stand.getMountRoot()
+    if (!root) return
+    const o = this.player.getSceneObject()
+    o.setParent(root)
+    this.player.basePos = new vec3(0, this.stand.getPedestalTopY(), 0)
+    this.player.yaw = (this.facingDeg * Math.PI) / 180
+    this.player.play(this.player.walkClip, true)
+    this.stand.restore(() => {
+      this.handedOver = false
+      this.updateButton()
+      if (this.ready.every((r) => r)) this.say("")
+    })
+  }
+
   private toFight() {
     if (this.handedOver) return
     this.handedOver = true

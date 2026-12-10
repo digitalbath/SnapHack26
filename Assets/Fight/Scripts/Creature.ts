@@ -223,6 +223,7 @@ export class Creature extends BaseScriptComponent {
     this.keys = []
     this.keyBones = {}
     for (const b of this.bones) {
+      if (/root/i.test(b.o.name)) continue // floor-to-hips bone: a mesh on it reads as a third leg
       const k = b.o.name.replace(/_[LR]$/, "") // left and right of a pair always share a mesh
       if (!this.keyBones[k]) {
         this.keys.push(k)
