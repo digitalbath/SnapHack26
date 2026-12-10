@@ -74,6 +74,7 @@ export class GameFlow extends BaseScriptComponent {
     this.stand.onStandReady.push(() => this.mount())
     this.stand.onSlotFilled.push((i, tex, crop) => this.make(i, tex, crop))
     this.stand.onSlotCleared.push((i) => this.clear(i))
+    this.createEvent("UpdateEvent").bind(() => this.pulseCards())
     this.stand.setFightButtonReady(false)
     this.stand.addFightListener(() => this.toFight())
     this.fight.onFightPressed = () => this.toFight()
@@ -166,9 +167,11 @@ export class GameFlow extends BaseScriptComponent {
         m.mainPass.baseTex = cut
         // transparent pixels must not write depth, or they hide the cards behind them (dark blocks)
         m.mainPass.depthWrite = false
-        this.player.setSlotMesh(i, this.crossedPlanes(), m)
+        this.cutMats[i] = m
+        this.player.setSlotMesh(i, this.card(), m, true)
       })
       if (my !== this.ticket[i] || this.handedOver) return // the photo was deleted meanwhile
+      this.cutMats[i] = null
       this.player.setSlotMesh(i, parts[0].mesh, parts[0].material)
       this.stand.showSlotModel(i, parts[0].mesh, parts[0].material)
       this.ready[i] = true
@@ -182,10 +185,10 @@ export class GameFlow extends BaseScriptComponent {
     }
   }
 
-  /** Two unit quads crossed at right angles along y, so the cut-out reads from any side (built once) */
-  private planes: RenderMesh = null
-  private crossedPlanes(): RenderMesh {
-    if (this.planes) return this.planes
+  /** One unit card, a hair taller than wide so the creature runs its long side along the bone (built once) */
+  private cardMesh: RenderMesh = null
+  private card(): RenderMesh {
+    if (this.cardMesh) return this.cardMesh
     const b = new MeshBuilder([
       {name: "position", components: 3},
       {name: "normal", components: 3},
@@ -194,23 +197,26 @@ export class GameFlow extends BaseScriptComponent {
     b.topology = MeshTopology.Triangles
     b.indexType = MeshIndexType.UInt16
     const v: number[] = []
-    const idx: number[] = []
-    for (const [ax, az, nx, nz] of [[1, 0, 0, 1], [0, 1, 1, 0]]) {
-      const base = v.length / 8
-      for (const [u, w] of [[0, 0], [1, 0], [1, 1], [0, 1]]) v.push((u - 0.5) * ax, w - 0.5, (u - 0.5) * az, nx, 0, nz, u, w)
-      idx.push(base, base + 1, base + 2, base, base + 2, base + 3)
-    }
+    for (const [u, w] of [[0, 0], [1, 0], [1, 1], [0, 1]]) v.push((u - 0.5) * 0.98, w - 0.5, 0, 0, 0, 1, u, w)
     b.appendVerticesInterleaved(v)
-    b.appendIndices(idx)
+    b.appendIndices([0, 1, 2, 0, 2, 3])
     b.updateMesh()
-    this.planes = b.getMesh()
-    return this.planes
+    this.cardMesh = b.getMesh()
+    return this.cardMesh
+  }
+
+  /** Cut-out stand-ins breathe in and out a little, so they read as "not done yet" */
+  private cutMats: Material[] = []
+  private pulseCards() {
+    const a = 0.72 + 0.2 * Math.sin(getTime() * 3.5)
+    for (const m of this.cutMats) if (m) m.mainPass.baseColor = new vec4(1, 1, 1, a)
   }
 
   private clear(i: number) {
     if (i < 0 || i >= this.slotCount || this.handedOver) return
     this.ticket[i]++
     this.generator.cancel(` slot ${i + 1}`) // stop its Comfy job: frees a job place and stops the cost
+    this.cutMats[i] = null
     this.ready[i] = false
     this.player.setSlotMesh(i, null, null)
     this.updateButton()
