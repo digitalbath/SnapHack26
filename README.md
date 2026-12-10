@@ -4,7 +4,7 @@ Scan 3 real objects, build a junk T-rex out of them, and watch it brawl a rival.
 
 1. **Find a surface** – look at the floor; the stand rises with a bare T-rex skeleton and 3 empty slots.
 2. **Scan** – pinch with both hands to frame an object, release to shoot. The photo flies into the next slot and is
-   turned into a 3D mesh on Replicate (Nano Banana cut-out + TRELLIS, ~30-50 s; MeshGenerator's `engine` can be set to `sf3d` for Stable Fast 3D via Comfy, faster but rougher). Each mesh pops
+   turned into a 3D mesh by one Comfy Cloud workflow: Nano Banana 3 cuts the object out, TRELLIS.2 builds it (~35-75 s; needs a paid Comfy Cloud plan for API jobs, and the plan sets how many run at once). MeshGenerator's `engine` can also be `replicate` (Nano Banana + TRELLIS) or `sf3d` (Stable Fast 3D, fastest, roughest). Each mesh pops
    onto its slot's bones. Point at a filled slot to delete it (its parts come off again).
 3. **Fight** – when all 3 meshes are on, the FIGHT button appears. Pinch it: the slots shrink away, the base
    sinks, your creature walks out to meet the rival and the arcade fight starts (ROUND 1, FINISH HIM!, K.O.…).

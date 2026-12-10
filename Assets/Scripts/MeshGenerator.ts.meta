@@ -29,6 +29,9 @@
   ExportUid: 00000000-0000-0000-0000-000000000000
   PackagePolicy: CanBeUnpacked
   ScriptInputsHidden:
+    comfyFaces: false
+    comfyJobTimeout: false
+    comfyTexture: false
     engine: false
     gltfMaterial: false
     sf3dForeground: false
@@ -49,6 +52,9 @@
   DefaultScriptInputs:
     - gltfMaterial: !<reference.Material> 00000000-0000-0000-0000-000000000000
       engine: sf3d
+      comfyFaces: !<float> 8000.000000
+      comfyTexture: !<float> 1024.000000
+      comfyJobTimeout: !<float> 150.000000
       sf3dVertices: !<float> 4000.000000
       sf3dTexture: !<float> 1024.000000
       sf3dForeground: 0.850000
@@ -61,7 +67,10 @@
       {}
   InputLines:
     - '// @input Asset.Material gltfMaterial {"hint":"Template material for the GLB: an unlit glTF material (ENABLE_GLTF_LIGHTING off), or the meshes come out near black"}'
-    - "// @input string engine = \"replicate\" {\"hint\":\"Engine: 'sf3d' = Stable Fast 3D via Comfy (fast, one call), 'replicate' = Nano Banana cut-out + TRELLIS\"}"
+    - "// @input string engine = \"comfy\" {\"hint\":\"Engine: 'comfy' = Nano Banana 3 + TRELLIS.2 on Comfy Cloud, 'replicate' = Nano Banana + TRELLIS on Replicate, 'sf3d' = Stable Fast 3D via Comfy (fastest, roughest)\"}"
+    - '// @input float comfyFaces = 8000 {"hint":"Comfy TRELLIS.2: triangle count the mesh is decimated to"}'
+    - '// @input float comfyTexture = 1024 {"hint":"Comfy TRELLIS.2: baked texture size (512 / 1024 / 2048)"}'
+    - '// @input float comfyJobTimeout = 150 {"hint":"Comfy: seconds before a job counts as stuck and is sent again (once). Normal jobs take 35-75 s"}'
     - "// @input float sf3dVertices = 4000 {\"hint\":\"Stable Fast 3D: target vertex count (remeshed; -1 = the model's own, much bigger file)\"}"
     - '// @input float sf3dTexture = 1024 {"hint":"Stable Fast 3D: texture size (512 / 1024 / 2048)"}'
     - '// @input float sf3dForeground = 0.85 {"hint":"Stable Fast 3D: how much of the image the object should fill (0.1-1)"}'
