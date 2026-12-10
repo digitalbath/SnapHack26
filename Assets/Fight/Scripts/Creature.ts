@@ -137,6 +137,10 @@ export class Creature extends BaseScriptComponent {
   @input
   deathClip: string = "death"
 
+  @input
+  @hint("Default cross-fade duration (seconds) when transitioning between animation clips")
+  defaultBlendSec: number = 0.35
+
   hp = 100
   alive = true
   /** Where the creature stands, in the arena (cm). The fight moves this; offsets are added on top. */
@@ -155,6 +159,12 @@ export class Creature extends BaseScriptComponent {
   lastKnocked = 0
 
   private anim: AnimationPlayer
+  private activeClip: AnimationClip | null = null
+  private blendFrom: AnimationClip | null = null
+  private blendTo: AnimationClip | null = null
+  private blendElapsed = 0
+  private blendDur = 0
+  private blendToAfterFrom = true
   private bones: Bone[] = []
   private parts: Part[] = []
   private scale = 1
@@ -172,6 +182,7 @@ export class Creature extends BaseScriptComponent {
   private owner: number[] = []
   private slotMeshes: ({mesh: RenderMesh; mat: Material; billboard: boolean} | null)[] = []
   private sticks: SceneObject[] = []
+  private stickKeys: {o: SceneObject; key: string}[] = []
   /** Eyes: like parts, but they only come off when the creature dies */
   private eyes: Part[] = []
   private looks: {t: Transform; eye: Transform; axis: vec3; cur: quat; wob: vec3; wobVel: vec3; part: Part}[] = []
@@ -266,7 +277,7 @@ export class Creature extends BaseScriptComponent {
     }
     this.addEyes()
     this.hp = this.maxHp
-    this.play(this.idleClip, true)
+    this.play(this.idleClip, true, 1, 0)
     print(
       `[Creature] ${this.displayName}: ${this.parts.length} parts on ${this.bones.length} bones, ` +
         `x${this.scale.toFixed(3)}, front ${this.frontCm.toFixed(0)} cm, back ${this.backCm.toFixed(0)} cm`
@@ -304,6 +315,7 @@ export class Creature extends BaseScriptComponent {
       const o = global.scene.createSceneObject(b.o.name + " stick")
       o.setParent(b.o)
       this.sticks.push(o)
+      this.stickKeys.push({o, key: b.o.name.replace(/_[LR]$/, "")})
       const v = o.createComponent("Component.RenderMeshVisual")
       v.mesh = this.boneMesh
       v.mainMaterial = this.boneMaterial
@@ -320,7 +332,14 @@ export class Creature extends BaseScriptComponent {
    * Only between fights.
    */
   /** billboard: the mesh is a flat card (a cut-out stand-in) that turns around its bone to face the viewer */
-  setSlotMesh(slot: number, mesh: RenderMesh | null, mat: Material | null, billboard = false) {
+  setSlotMesh(
+    slot: number,
+    mesh: RenderMesh | null,
+    mat: Material | null,
+    billboard = false,
+    rebalance = true,
+    instant = false
+  ) {
     if (!this.built) this.build()
     if (slot < 0 || slot >= this.slotMeshes.length) return
     const before = this.owner.slice()
@@ -345,8 +364,8 @@ export class Creature extends BaseScriptComponent {
         }
       }
     } else if (!this.slotMeshes[slot]) {
-      // removed: its bones go to whichever remaining mesh has the fewest
-      const rest = filled()
+      // removed: either leave those bones bare (intro strip-off) or redistribute to remaining meshes
+      const rest = rebalance ? filled() : []
       for (let i = 0; i < this.owner.length; i++) {
         if (this.owner[i] !== slot) continue
         if (rest.length == 0) {
@@ -361,10 +380,13 @@ export class Creature extends BaseScriptComponent {
     // rebuild the bone groups that changed hands (or whose slot got a new mesh)
     for (let i = 0; i < this.keys.length; i++) {
       if (this.owner[i] === before[i] && !(this.owner[i] === slot && had)) continue
-      this.dressKey(i)
+      this.dressKey(i, instant)
     }
     const bare = this.owner.every((o) => o < 0)
-    for (const st of this.sticks) st.enabled = bare
+    for (const sk of this.stickKeys) {
+      const ki = this.keys.indexOf(sk.key)
+      sk.o.enabled = ki < 0 ? bare : this.owner[ki] < 0
+    }
     print(
       `[Creature] ${this.displayName}: slot ${slot + 1} ${mesh ? "on" : "off"} -> ` +
         this.slotMeshes.map((m, i) => `${i + 1}:${count(i)}`).join(" ") + ` of ${this.keys.length} bone groups`
@@ -372,7 +394,7 @@ export class Creature extends BaseScriptComponent {
   }
 
   /** (Re)put the right mesh on one bone group */
-  private dressKey(i: number) {
+  private dressKey(i: number, instant = false) {
     const k = this.keys[i]
     this.parts = this.parts.filter((p) => {
       if (p.key !== k) return true
@@ -385,8 +407,8 @@ export class Creature extends BaseScriptComponent {
       const p = this.attach(b, m.mesh, m.mat, this.hash(k + ":" + this.seed))
       p.key = k
       p.billboard = m.billboard
-      p.grow = 0
-      p.o.getTransform().setLocalScale(vec3.zero())
+      p.grow = instant ? 1 : 0
+      if (!instant) p.o.getTransform().setLocalScale(vec3.zero())
       this.parts.push(p)
     }
   }
@@ -577,28 +599,120 @@ export class Creature extends BaseScriptComponent {
     return this.findClip(keyword) != null
   }
 
-  /** Play one clip on its own. Returns its length in seconds (0 if the rig doesn't have it) */
-  play(keyword: string, loop: boolean, speed = 1): number {
+  /** Play a clip, cross-fading smoothly from the previous clip over blendSec seconds. Returns remaining length in seconds (0 if missing) */
+  play(keyword: string, loop: boolean, speed = 1, blendSec?: number, startTimeSec = 0): number {
     const c = this.findClip(keyword)
     if (!c) {
       // no idle clip yet: hold the walk clip's first frame (the breathing bob is added in code)
       if (keyword == this.idleClip && this.findClip(this.walkClip)) {
-        this.play(this.walkClip, true, 0)
+        this.play(this.walkClip, true, 0, blendSec)
         this.current = keyword
       }
       return 0
     }
-    for (const o of this.anim.clips) if (o.name != c.name) this.anim.setClipEnabled(o.name, false)
-    this.anim.setClipEnabled(c.name, true)
-    c.playbackMode = loop ? PlaybackMode.Loop : PlaybackMode.Single
-    c.playbackSpeed = speed
-    this.anim.playClipAt(c.name, 0)
+    const fade = blendSec !== undefined ? blendSec : this.defaultBlendSec
+    const prev = this.activeClip
+    const clips = this.anim.clips
+    const clipStart = Math.max(0, startTimeSec)
+    if (prev && prev.name != c.name && fade > 0.001) {
+      // Cross-fade: keep only prev and c enabled, ramp weight in clip-list order
+      for (const o of clips) {
+        if (o.name != c.name && o.name != prev.name) {
+          this.anim.setClipEnabled(o.name, false)
+          o.weight = 1
+        }
+      }
+      const prevClip = this.anim.getClip(prev.name) || prev
+      const nextClip = this.anim.getClip(c.name) || c
+      this.anim.setClipEnabled(prevClip.name, true)
+      this.anim.setClipEnabled(nextClip.name, true)
+      nextClip.playbackMode = loop ? PlaybackMode.Loop : PlaybackMode.Single
+      nextClip.playbackSpeed = speed
+      this.anim.playClipAt(nextClip.name, clipStart)
+      const idxFrom = clips.findIndex((o) => o.name === prevClip.name)
+      const idxTo = clips.findIndex((o) => o.name === nextClip.name)
+      this.blendFrom = prevClip
+      this.blendTo = nextClip
+      this.blendElapsed = 0
+      this.blendDur = fade
+      this.blendToAfterFrom = idxTo > idxFrom
+      if (this.blendToAfterFrom) {
+        prevClip.weight = 1
+        nextClip.weight = 0
+      } else {
+        nextClip.weight = 1
+        prevClip.weight = 1
+      }
+      print(
+        `[Creature] ${this.displayName}: blend ${prevClip.name}[${idxFrom}] -> ${nextClip.name}[${idxTo}] (${fade.toFixed(2)}s, start=${clipStart.toFixed(2)}s, len=${(nextClip.end - nextClip.begin).toFixed(2)}s)`
+      )
+    } else {
+      for (const o of clips) {
+        if (o.name != c.name) {
+          this.anim.setClipEnabled(o.name, false)
+          o.weight = 1
+        }
+      }
+      this.blendFrom = null
+      this.blendTo = null
+      this.blendDur = 0
+      this.anim.setClipEnabled(c.name, true)
+      c.weight = 1
+      c.playbackMode = loop ? PlaybackMode.Loop : PlaybackMode.Single
+      c.playbackSpeed = speed
+      this.anim.playClipAt(c.name, clipStart)
+    }
+    this.activeClip = c
     this.current = keyword
-    return speed > 0 ? (c.end - c.begin) / speed : 0
+    return speed > 0 ? Math.max(0, c.end - c.begin - clipStart) / speed : 0
+  }
+
+  private stepAnimBlend(dt: number) {
+    if (!this.blendFrom || !this.blendTo || this.blendDur <= 0) return
+    this.blendElapsed += dt
+    const t = Math.min(1, this.blendElapsed / this.blendDur)
+    // Smoothstep ease so start & end of the transition have zero jerk
+    const u = t * t * (3 - 2 * t)
+    const fromClip = this.anim.getClip(this.blendFrom.name) || this.blendFrom
+    const toClip = this.anim.getClip(this.blendTo.name) || this.blendTo
+    if (this.blendToAfterFrom) {
+      fromClip.weight = 1
+      toClip.weight = u
+    } else {
+      toClip.weight = 1
+      fromClip.weight = 1 - u
+    }
+    if (t >= 1) {
+      this.anim.setClipEnabled(fromClip.name, false)
+      fromClip.weight = 1
+      toClip.weight = 1
+      this.blendFrom = null
+      this.blendTo = null
+      this.blendDur = 0
+    }
   }
 
   get clip() {
     return this.current
+  }
+
+  /** Current playback time (seconds) of the active clip, or -1 if none */
+  getActiveClipTime(): number {
+    if (!this.anim || !this.activeClip) return -1
+    return this.anim.getClipCurrentTime(this.activeClip.name)
+  }
+
+  /** Unscaled duration (seconds) of the active clip */
+  getActiveClipDuration(): number {
+    if (!this.activeClip) return 0
+    return this.activeClip.end - this.activeClip.begin
+  }
+
+  /** Adjust playback speed of the active clip smoothly at runtime */
+  setActiveClipSpeed(speed: number) {
+    if (!this.anim || !this.activeClip) return
+    const c = this.anim.getClip(this.activeClip.name) || this.activeClip
+    c.playbackSpeed = speed
   }
 
   // ---------- fight events ----------
@@ -680,6 +794,7 @@ export class Creature extends BaseScriptComponent {
   private tick(dt: number) {
     if (!this.built || dt <= 0) return
     dt = Math.min(dt, 0.05)
+    this.stepAnimBlend(dt)
     // knockback slide
     if (this.knockVel.length > 1) {
       this.basePos = this.basePos.add(this.knockVel.uniformScale(dt))
