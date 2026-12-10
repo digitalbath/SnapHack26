@@ -222,6 +222,7 @@ export class SurfaceStandController extends BaseScriptComponent {
   private dismissT = 0
   private dismissDone: (() => void) | null = null
   private fightReadyOverride: boolean | null = null
+  private followLocked = false
 
   // Shared procedural meshes
   private unitBoxMesh: RenderMesh | null = null
@@ -357,6 +358,11 @@ export class SurfaceStandController extends BaseScriptComponent {
       this.hitTestSession = null
       print("[SurfaceStandController] WorldQueryModule unavailable (using preview floor fallback): " + e)
     }
+  }
+
+  /** Lock or unlock horizontal leash-following (used to keep the stand stationary during the intro scene) */
+  public setFollowLocked(locked: boolean): void {
+    this.followLocked = locked
   }
 
   public isStandActive(): boolean {
@@ -719,6 +725,7 @@ export class SurfaceStandController extends BaseScriptComponent {
   }
 
   public resetToFindSurface(): void {
+    this.followLocked = false
     this.orbFlyPending = false
     this.orbFlyTimer = 0
     this.orbReadySoundPlayed = false
@@ -1117,6 +1124,10 @@ export class SurfaceStandController extends BaseScriptComponent {
    * inside leashRadiusCm; once you step beyond leashRadiusCm, smoothly pulls along on the ground (Y = groundY).
    */
   private updateHorizontalFollow(dt: number): void {
+    if (this.followLocked) {
+      this.applyStandWorldTransform()
+      return
+    }
     const camTr = this.camera.getSceneObject().getTransform()
     const camPos = camTr.getWorldPosition()
 
@@ -1248,7 +1259,7 @@ export class SurfaceStandController extends BaseScriptComponent {
           const mt = slot.modelObj.getTransform()
           if (slot.demoPopElapsed !== undefined && slot.demoPopElapsed >= 0) {
             slot.demoPopElapsed += dt
-            const popDur = 0.24
+            const popDur = 0.42
             const p = Math.min(1.0, slot.demoPopElapsed / popDur)
             if (p >= 1.0) {
               slot.isIntroDemo = false

@@ -597,8 +597,8 @@ export class Creature extends BaseScriptComponent {
     return this.findClip(keyword) != null
   }
 
-  /** Play a clip, cross-fading smoothly from the previous clip over blendSec seconds. Returns its length in seconds (0 if missing) */
-  play(keyword: string, loop: boolean, speed = 1, blendSec?: number): number {
+  /** Play a clip, cross-fading smoothly from the previous clip over blendSec seconds. Returns remaining length in seconds (0 if missing) */
+  play(keyword: string, loop: boolean, speed = 1, blendSec?: number, startTimeSec = 0): number {
     const c = this.findClip(keyword)
     if (!c) {
       // no idle clip yet: hold the walk clip's first frame (the breathing bob is added in code)
@@ -611,6 +611,7 @@ export class Creature extends BaseScriptComponent {
     const fade = blendSec !== undefined ? blendSec : this.defaultBlendSec
     const prev = this.activeClip
     const clips = this.anim.clips
+    const clipStart = Math.max(0, startTimeSec)
     if (prev && prev.name != c.name && fade > 0.001) {
       // Cross-fade: keep only prev and c enabled, ramp weight in clip-list order
       for (const o of clips) {
@@ -625,7 +626,7 @@ export class Creature extends BaseScriptComponent {
       this.anim.setClipEnabled(nextClip.name, true)
       nextClip.playbackMode = loop ? PlaybackMode.Loop : PlaybackMode.Single
       nextClip.playbackSpeed = speed
-      this.anim.playClipAt(nextClip.name, 0)
+      this.anim.playClipAt(nextClip.name, clipStart)
       const idxFrom = clips.findIndex((o) => o.name === prevClip.name)
       const idxTo = clips.findIndex((o) => o.name === nextClip.name)
       this.blendFrom = prevClip
@@ -641,7 +642,7 @@ export class Creature extends BaseScriptComponent {
         prevClip.weight = 1
       }
       print(
-        `[Creature] ${this.displayName}: blend ${prevClip.name}[${idxFrom}] -> ${nextClip.name}[${idxTo}] (${fade.toFixed(2)}s, len=${(nextClip.end - nextClip.begin).toFixed(2)}s)`
+        `[Creature] ${this.displayName}: blend ${prevClip.name}[${idxFrom}] -> ${nextClip.name}[${idxTo}] (${fade.toFixed(2)}s, start=${clipStart.toFixed(2)}s, len=${(nextClip.end - nextClip.begin).toFixed(2)}s)`
       )
     } else {
       for (const o of clips) {
@@ -657,11 +658,11 @@ export class Creature extends BaseScriptComponent {
       c.weight = 1
       c.playbackMode = loop ? PlaybackMode.Loop : PlaybackMode.Single
       c.playbackSpeed = speed
-      this.anim.playClipAt(c.name, 0)
+      this.anim.playClipAt(c.name, clipStart)
     }
     this.activeClip = c
     this.current = keyword
-    return speed > 0 ? (c.end - c.begin) / speed : 0
+    return speed > 0 ? Math.max(0, c.end - c.begin - clipStart) / speed : 0
   }
 
   private stepAnimBlend(dt: number) {
@@ -691,6 +692,25 @@ export class Creature extends BaseScriptComponent {
 
   get clip() {
     return this.current
+  }
+
+  /** Current playback time (seconds) of the active clip, or -1 if none */
+  getActiveClipTime(): number {
+    if (!this.anim || !this.activeClip) return -1
+    return this.anim.getClipCurrentTime(this.activeClip.name)
+  }
+
+  /** Unscaled duration (seconds) of the active clip */
+  getActiveClipDuration(): number {
+    if (!this.activeClip) return 0
+    return this.activeClip.end - this.activeClip.begin
+  }
+
+  /** Adjust playback speed of the active clip smoothly at runtime */
+  setActiveClipSpeed(speed: number) {
+    if (!this.anim || !this.activeClip) return
+    const c = this.anim.getClip(this.activeClip.name) || this.activeClip
+    c.playbackSpeed = speed
   }
 
   // ---------- fight events ----------
