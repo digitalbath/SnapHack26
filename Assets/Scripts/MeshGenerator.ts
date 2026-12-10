@@ -39,6 +39,11 @@ export class MeshGenerator extends BaseScriptComponent {
   gltfMaterial: Material
 
   @input
+  @allowUndefined
+  @hint("Optional unlit material with baseTex (e.g. PhotoDisplayMat): if set, scanned meshes show their baked colours as-is instead of being lit, which reads brighter on Spectacles")
+  unlitMaterial: Material
+
+  @input
   @hint("Engine: 'comfy' = Nano Banana 3 + TRELLIS.2 on Comfy Cloud, 'replicate' = Nano Banana + TRELLIS on Replicate, 'sf3d' = Stable Fast 3D via Comfy (fastest, roughest)")
   engine: string = "comfy"
 
@@ -517,6 +522,18 @@ export class MeshGenerator extends BaseScriptComponent {
   }
 
   /** Instantiate the GLB out of sight and take its meshes + materials */
+  /** The GLB's own (lit) material, or an unlit copy showing its base colour texture */
+  private unlitOr(lit: Material): Material {
+    if (!this.unlitMaterial) return lit
+    const tex = (lit.mainPass as any).baseColorTexture
+    if (!tex) return lit
+    const m = this.unlitMaterial.clone()
+    m.mainPass.baseTex = tex
+    m.mainPass.baseColor = new vec4(1, 1, 1, 1)
+    m.mainPass.blendMode = BlendMode.Disabled // solid mesh: nothing shows through its dark texels
+    return m
+  }
+
   private extract(gltf: GltfAsset): GeneratedPart[] {
     if (!this.holder) {
       this.holder = global.scene.createSceneObject("MeshGenerator GLBs")
@@ -526,7 +543,7 @@ export class MeshGenerator extends BaseScriptComponent {
     const out: GeneratedPart[] = []
     const walk = (o: SceneObject) => {
       const v = o.getComponent("Component.RenderMeshVisual") as RenderMeshVisual
-      if (v && v.mesh && v.mainMaterial) out.push({mesh: v.mesh, material: v.mainMaterial})
+      if (v && v.mesh && v.mainMaterial) out.push({mesh: v.mesh, material: this.unlitOr(v.mainMaterial)})
       for (let i = 0; i < o.getChildrenCount(); i++) walk(o.getChild(i))
     }
     if (root) {
