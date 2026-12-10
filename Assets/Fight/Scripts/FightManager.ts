@@ -130,6 +130,13 @@ export class FightManager extends BaseScriptComponent {
   private introT = 0
   /** When the meet-up intro animation ends (intro time), -1 = they haven't met yet */
   private introEnd = -1
+  /** Stand mode: the player fights from your right (it walked out that way), on rematches too */
+  private playerOnRight = false
+  /** Stand mode, first fight: the player is still walking out to the right / turning round */
+  private walkOut = false
+  private outPhase: "out" | "turn" | "done" = "done"
+  /** Stand mode, first fight: walk in to meet exactly at the stand's centre */
+  private meetAtCentre = false
   private gapOverride = -1
   /** Stand mode: the button press goes here until the player has been handed over (adoptPlayer) */
   onFightPressed: (() => void) | null = null
@@ -161,7 +168,7 @@ export class FightManager extends BaseScriptComponent {
     // retro arcade look, once UIKit has built its own visuals
     this.after(0.1, () => {
       // the same label list for both, so FIGHT!, REMATCH and BACK all get one text size
-      const labels = ["FIGHT!", "REMATCH", "BACK"]
+      const labels = RETRO.buttonLabels
       this.retroize(this.fightButton, RETRO.primary, labels)
       this.retroize(this.backButton, RETRO.secondary, labels)
     })
@@ -272,26 +279,28 @@ export class FightManager extends BaseScriptComponent {
   }
 
   /**
-   * Stand mode: take the player off the stand. The arena is laid out on the floor (groundY) so the player
-   * stays exactly where it is, facing the way it faces; the rival will come in from in front of it.
+   * Stand mode: take the player off the stand. The arena is centred on the stand (where you were looking while
+   * you built it), on the floor (groundY), with +x to your right. On the first fight the player walks out to your
+   * right, turns round and comes back while the rival comes in from the left, so they meet where the stand was.
    */
   adoptPlayer(groundY: number) {
     if (!this.arena || !this.player) return
     this.placed = true
-    const pt = this.player.getSceneObject().getTransform()
-    const pos = pt.getWorldPosition()
-    let f = this.player.facingWorld()
-    f = new vec3(f.x, 0, f.z).normalize()
-    const half = this.walkInGapCm / 2
+    const pos = this.player.getSceneObject().getTransform().getWorldPosition()
+    let toStand = this.head ? pos.sub(this.head.getTransform().getWorldPosition()) : this.player.facingWorld().uniformScale(-1)
+    toStand = new vec3(toStand.x, 0, toStand.z)
+    const flat = toStand.length > 0.001 ? toStand.normalize() : new vec3(0, 0, -1)
     const t = this.arena.getTransform()
-    // arena +x = the player's facing; the player stands at x = -half - frontCm
-    t.setWorldRotation(quat.angleAxis(Math.atan2(-f.z, f.x), vec3.up()))
-    t.setWorldPosition(new vec3(pos.x, groundY, pos.z).add(f.uniformScale(half + this.player.frontCm)))
+    // arena +z points back at you, so its +x is your right (same as place())
+    t.setWorldRotation(quat.angleAxis(Math.atan2(-flat.x, -flat.z), vec3.up()))
+    t.setWorldPosition(new vec3(pos.x, groundY, pos.z))
     t.setWorldScale(vec3.one())
+    const yaw = this.player.yaw
     this.player.getSceneObject().setParent(this.arena)
-    this.player.basePos = new vec3(-half - this.player.frontCm, 0, 0)
-    this.player.yaw = Math.PI / 2
-    this.gapOverride = this.walkInGapCm
+    this.player.basePos = vec3.zero()
+    this.player.yaw = yaw
+    this.playerOnRight = true
+    this.walkOut = true
   }
 
   private showLabels(on: boolean) {
@@ -328,26 +337,39 @@ export class FightManager extends BaseScriptComponent {
 
   /** Intro: they walk in to meet, both do their intro (roar) face to face, then "FIGHT!" */
   private walkIn(dt: number) {
+    if (this.walkOutStep(dt)) return // (not counted in introT, so the 12 s safety stop still fits)
     this.introT += dt
     let met = true
     const [a, b] = this.fighters
+    const reachOf = (c: Creature) => (c.frontCm * 0.9 + 4) * this.fightSpacing
+    // stand mode: each walks to its own spot either side of the stand's centre (x = 0), so they meet right there
+    const meetHalf = Math.min(reachOf(a.c), reachOf(b.c)) / 2 // within both reaches, so neither has to step in
     for (const [me, foe] of [[a, b], [b, a]]) {
       const c = me.c
       const to = foe.c.basePos.sub(c.basePos)
-      const dist = new vec3(to.x, 0, to.z).length
       c.yaw = Math.atan2(to.x, to.z)
-      const reach = (c.frontCm * 0.9 + 4) * this.fightSpacing
-      // +0.5 cm: stepping exactly to reach can leave float error, and they'd 'walk' on the spot forever
-      if (dist > reach + 0.5 && this.introEnd < 0) {
+      let dir: vec3, left: number
+      if (this.meetAtCentre) {
+        const spot = new vec3(Math.sign(c.basePos.x - foe.c.basePos.x) * meetHalf, 0, 0)
+        const d = spot.sub(c.basePos)
+        left = new vec3(d.x, 0, d.z).length
+        dir = left > 0 ? new vec3(d.x, 0, d.z).normalize() : vec3.zero()
+      } else {
+        const dist = new vec3(to.x, 0, to.z).length
+        left = dist - reachOf(c)
+        dir = new vec3(to.x, 0, to.z).normalize()
+      }
+      // 0.5 cm slack: stepping exactly onto the spot can leave float error, and they'd 'walk' on the spot forever
+      if (left > 0.5 && this.introEnd < 0) {
         met = false
         if (c.clip != c.walkClip) c.play(c.walkClip, true)
-        const step = Math.min(this.walkSpeedCm * 1.3 * dt, dist - reach)
-        c.basePos = c.basePos.add(new vec3(to.x, 0, to.z).normalize().uniformScale(step))
+        c.basePos = c.basePos.add(dir.uniformScale(Math.min(this.walkSpeedCm * 1.3 * dt, left)))
       } else if (this.introEnd < 0 && c.clip != c.idleClip) c.play(c.idleClip, true)
     }
     if (met && this.introEnd < 0) {
       // face to face: both strike their intro pose
       const len = Math.max(a.c.play(a.c.introClip, false), b.c.play(b.c.introClip, false))
+      print(`[Fight] met: player x ${a.c.basePos.x.toFixed(1)}, rival x ${b.c.basePos.x.toFixed(1)} (0 = where the stand was)`)
       this.sfx("roar", 0.8)
       this.introEnd = Math.max(this.introT + Math.min(len, 4), 2)
     }
@@ -368,12 +390,73 @@ export class FightManager extends BaseScriptComponent {
     const half = (this.gapOverride > 0 ? this.gapOverride : this.startGapCm) / 2
     this.gapOverride = -1
     const [a, b] = this.fighters
+    if (this.walkOut) {
+      // first fight from the stand: the player starts on the stand's spot and walks out right; the rival waits
+      // on the left as far out as the player will go, so they meet in the middle
+      const out = this.walkInGapCm / 2
+      const yaw = a.c.yaw
+      a.c.reset()
+      b.c.reset()
+      a.c.basePos = vec3.zero()
+      a.c.yaw = yaw
+      b.c.basePos = new vec3(-out, 0, 0) // mirror of where the player turns round, so they meet at 0
+      b.c.yaw = Math.PI / 2 // facing +x, towards the middle
+      this.outPhase = "out"
+      this.meetAtCentre = true
+      return
+    }
+    this.meetAtCentre = false
+    const side = this.playerOnRight ? -1 : 1 // the side the rival starts on
     a.c.reset()
     b.c.reset()
-    a.c.basePos = new vec3(-half - a.c.frontCm, 0, 0)
-    b.c.basePos = new vec3(half + b.c.frontCm, 0, 0)
-    a.c.yaw = Math.PI / 2 // facing +x
-    b.c.yaw = -Math.PI / 2
+    a.c.basePos = new vec3(-side * (half + a.c.frontCm), 0, 0)
+    b.c.basePos = new vec3(side * (half + b.c.frontCm), 0, 0)
+    a.c.yaw = (side * Math.PI) / 2 // facing the rival
+    b.c.yaw = (-side * Math.PI) / 2
+  }
+
+  /** Turn c towards yaw at up to speed rad/s; true once it's there */
+  private turnTo(c: Creature, yaw: number, speed: number, dt: number): boolean {
+    let d = yaw - c.yaw
+    while (d > Math.PI) d -= 2 * Math.PI
+    while (d < -Math.PI) d += 2 * Math.PI
+    const step = speed * dt
+    if (Math.abs(d) <= step) {
+      c.yaw = yaw
+      return true
+    }
+    c.yaw += Math.sign(d) * step
+    return false
+  }
+
+  /** First fight from the stand: walk out to the right, turn round. True while that's still going on */
+  private walkOutStep(dt: number): boolean {
+    if (this.outPhase == "done") return false
+    const [a, b] = this.fighters
+    const c = a.c
+    if (b.c.clip != b.c.idleClip) b.c.play(b.c.idleClip, true)
+    const out = this.walkInGapCm / 2
+    if (this.outPhase == "out") {
+      const faced = this.turnTo(c, Math.PI / 2, 6, dt) // face your right first
+      const left = out - c.basePos.x
+      if (faced && left > 0.5) {
+        if (c.clip != c.walkClip) c.play(c.walkClip, true)
+        c.basePos = c.basePos.add(new vec3(Math.min(this.walkSpeedCm * 1.3 * dt, left), 0, 0))
+      } else if (faced) {
+        this.outPhase = "turn"
+        c.play(c.idleClip, true)
+        print(`[Fight] walked out to x ${c.basePos.x.toFixed(0)} cm, turning round (rival at x ${b.c.basePos.x.toFixed(0)})`)
+      }
+      return true
+    }
+    // turn round to face the rival, then the normal walk-in takes over
+    if (this.turnTo(c, -Math.PI / 2, 4, dt)) {
+      print("[Fight] turned round, walking in")
+      this.outPhase = "done"
+      this.walkOut = false
+      return false
+    }
+    return true
   }
 
   private place() {

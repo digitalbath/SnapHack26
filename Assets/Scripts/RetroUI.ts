@@ -36,6 +36,13 @@ export const RETRO = {
   primary: {face: rgb(0x1a0d06, 0.82), accent: rgb(0xffa630), text: rgb(0xffe3a3), glow: rgb(0xff7a1a, 0.55)} as RetroPalette,
   /** BACK and other secondary actions: the cyan HUD lines */
   secondary: {face: rgb(0x06121f, 0.82), accent: rgb(0x46d8ff), text: rgb(0xf2fbff), glow: rgb(0x2fbfff, 0.5)} as RetroPalette,
+  /** warnings (SLOTS FULL): a hot coral-red */
+  warning: {face: rgb(0x1f0608, 0.86), accent: rgb(0xff4d3d), text: rgb(0xffe9e6), glow: rgb(0xff2a1a, 0.55)} as RetroPalette,
+  /** every action button is this size (cm), so FIGHT, REMATCH and BACK all match */
+  buttonW: 14,
+  buttonH: 5,
+  /** the labels that share one text size on the action buttons */
+  buttonLabels: ["FIGHT!", "FIGHT", "REMATCH", "BACK"],
   /** label cap height as a share of the button height (smaller if the longest label needs it) */
   textHeight: 0.34,
   /** horizontal room kept free on each side of the label, as a share of the button height */
@@ -104,7 +111,8 @@ export class RetroUI extends BaseScriptComponent {
     palette: RetroPalette,
     labels: string[] = [],
     renderOrder = 20,
-    name = "RetroButton"
+    name = "RetroButton",
+    overlay = false
   ): RetroButtonVisual {
     const root = global.scene.createSceneObject(name)
     root.setParent(parent)
@@ -119,6 +127,7 @@ export class RetroUI extends BaseScriptComponent {
       v.mesh = mesh
       v.setRenderOrder(order)
       const m = RetroUI.solid()
+      if (m && overlay) m.mainPass.depthTest = false
       if (m) {
         v.mainMaterial = m
         mats[k] = m
@@ -136,6 +145,7 @@ export class RetroUI extends BaseScriptComponent {
       to.getTransform().setLocalPosition(new vec3(0, 0, 0.05))
       const t = to.createComponent("Component.Text") as Text
       t.setRenderOrder(renderOrder + 4)
+      if (overlay) t.depthTest = false
       RetroUI.styleLabel(t, w, h, labels)
       vis.text = t
     }
