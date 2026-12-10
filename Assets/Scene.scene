@@ -16,6 +16,7 @@
     - !<own> 60ac45b8-a23a-4307-8abf-04b9f6cbc869
     - !<own> c02d1331-ea61-4f89-bab9-6c35743c15c3
     - !<own> 3b0c3c2a-61b4-40d8-a86c-2cab113a5105
+    - !<own> fa1c8eba-302b-45fa-ae99-86d9aecdb60e
   layers: !<Layers/267ee9a7-aff2-4f9d-9a49-f71214747d03>
     userLayers:
       []
@@ -2170,6 +2171,26 @@
   BlendNormals: false
   BlendShapes:
     {}
+- !<ScriptComponent/8486f96a-7e5c-470e-9a6e-8222c6e7d19e>
+  PrefabRemaps:
+    []
+  Name: ItemUploader
+  Enabled: true
+  ScriptAsset: !<reference> 7dac9bc3-207e-4c3e-8b88-95af97a3d103
+  ScriptInputsDefault:
+    serverUrl: true
+    uploadScans: true
+    testUploadOnStart: true
+  ScriptTypesDefault:
+    {}
+  ScriptInputs:
+    "":
+      serverUrl: "https://web-production-3df27f50.up.railway.app"
+      uploadScans: true
+      testUploadOnStart: false
+  ScriptTypes:
+    "":
+      {}
 - !<ScriptComponent/84be0d6b-a8c7-46c4-86eb-53a96afc7da4>
   PrefabRemaps:
     []
@@ -3838,6 +3859,21 @@
     []
   Components:
     - !<own> f2e341bc-ffbe-412f-9ed4-3a8b38d6a715
+- !<SceneObject/fa1c8eba-302b-45fa-ae99-86d9aecdb60e>
+  PrefabRemaps:
+    []
+  Name: ItemUploader
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Scale: {x: 1.000000, y: 1.000000, z: 1.000000}
+    HasSegmentScaleCompensation: false
+  Children:
+    []
+  Components:
+    - !<own> 8486f96a-7e5c-470e-9a6e-8222c6e7d19e
 - !<SceneObject/fa8f3161-4a79-4353-82e1-e7e7fa4ec74a>
   PrefabRemaps:
     []
