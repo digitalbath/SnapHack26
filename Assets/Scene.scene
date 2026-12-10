@@ -789,7 +789,7 @@
   LocalTransform: !<TransformEntity>
     Position: {x: 0.000000, y: 0.000000, z: 0.000000}
     Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
-    Scale: {x: 10.000000, y: 10.000000, z: 10.000000}
+    Scale: {x: 20.000000, y: 20.000000, z: 20.000000}
     HasSegmentScaleCompensation: false
   Children:
     - !<own> 5abe1159-a8b2-47c9-8692-eaca96f7da1e
@@ -3740,7 +3740,6 @@
     camera: true
     showDelay: true
     distanceCm: true
-    dropCm: true
     smoothing: true
   ScriptTypesDefault:
     {}
@@ -3752,7 +3751,7 @@
       camera: !<reference.Camera> 00000000-0000-0000-0000-000000000000
       showDelay: !<float> 7.000000
       distanceCm: !<float> 45.000000
-      dropCm: !<float> 8.000000
+      dropCm: !<float> 5.000000
       smoothing: 0.080000
   ScriptTypes:
     "":
