@@ -1,0 +1,71 @@
+- !<AssetImportMetadata/6aa97eda-cb87-42c4-a871-537276419bf5>
+  ImportedAssetIds:
+    TypeScriptAsset: !<reference> eb6b0cf7-ad27-44e3-bca7-8bc1b90d91bb
+  ImporterName: TypeScriptAssetImporter
+  PrimaryAsset: !<reference> eb6b0cf7-ad27-44e3-bca7-8bc1b90d91bb
+  PackageType: NotAPackage
+  LegacyPackagePolicy: ~
+  ExtraData:
+    {}
+  AssetDataMap:
+    TypeScriptAsset: !<own> 54c6230e-738a-4c41-ad7c-01cbba8899a4
+  DependentFiles:
+    []
+  ImporterSettings: !<AssetImporterSettings>
+    {}
+  CompressionSettings: !<own> 00000000-0000-0000-0000-000000000000
+- !<TypeScriptAssetData/54c6230e-738a-4c41-ad7c-01cbba8899a4>
+  SvgIcon: ""
+  SetupScript:
+    code: ""
+  Description: ""
+  VersionMajor: 0
+  VersionMinor: 0
+  VersionPatch: 0
+  VersionPrerelease: ""
+  UpdateOrder: 0
+  RunInEditor: false
+  ComponentUid: 693bacc7-5632-4da4-8e12-318ab5e075d6
+  ExportUid: 00000000-0000-0000-0000-000000000000
+  PackagePolicy: CanBeUnpacked
+  ScriptInputsHidden:
+    cardSize: false
+    columns: false
+    gap: false
+    refreshSeconds: false
+    serverUrl: false
+    statusText: false
+    testPullSeconds: false
+    tileSize: false
+    visibleRows: false
+  ScriptTypesHidden:
+    {}
+  ReadMe: !<reference> 00000000-0000-0000-0000-000000000000
+  DeclarationFile: !<reference> 00000000-0000-0000-0000-000000000000
+  Tags:
+    []
+  Attachments:
+    []
+  DefaultScriptInputs:
+    - serverUrl: "https://web-production-3df27f50.up.railway.app"
+      refreshSeconds: !<float> 10.000000
+      columns: !<float> 3.000000
+      visibleRows: !<float> 3.000000
+      tileSize: !<float> 7.000000
+      gap: !<float> 1.000000
+      cardSize: !<float> 15.000000
+      statusText: !<reference.Text> 00000000-0000-0000-0000-000000000000
+      testPullSeconds: !<float> 0.000000
+  ScriptTypes:
+    -
+      {}
+  InputLines:
+    - '// @input string serverUrl = "https://web-production-3df27f50.up.railway.app"'
+    - '// @input float refreshSeconds = 10 {"hint":"Seconds between library polls"}'
+    - // @input float columns = 3
+    - '// @input float visibleRows = 3 {"hint":"Rows visible without scrolling"}'
+    - '// @input float tileSize = 7 {"hint":"Slot size, cm (the place/date lines go under it)"}'
+    - '// @input float gap = 1 {"hint":"Gap between tiles, cm"}'
+    - '// @input float cardSize = 15 {"hint":"Size of a copy placed in the world, cm"}'
+    - '// @input Component.Text statusText {"hint":"Loading / empty / error message, shown over the grid"}'
+    - '// @input float testPullSeconds {"hint":"Combined, testing only: this many seconds after the inventory first loads, pull its first item out as if by hand (0 = off)"}'

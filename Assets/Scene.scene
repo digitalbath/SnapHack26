@@ -17,6 +17,7 @@
     - !<own> c02d1331-ea61-4f89-bab9-6c35743c15c3
     - !<own> 3b0c3c2a-61b4-40d8-a86c-2cab113a5105
     - !<own> fa1c8eba-302b-45fa-ae99-86d9aecdb60e
+    - !<own> 1242380f-8601-42d7-9d8f-4ef1a0b9a768
   layers: !<Layers/267ee9a7-aff2-4f9d-9a49-f71214747d03>
     userLayers:
       []
@@ -404,6 +405,21 @@
     CapitalizationOverride: None
   DepthTest: false
   TwoSided: false
+- !<SceneObject/1242380f-8601-42d7-9d8f-4ef1a0b9a768>
+  PrefabRemaps:
+    []
+  Name: InventoryAnchor
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: 0.000000, y: -5.000000, z: -55.000000}
+    Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Scale: {x: 1.000000, y: 1.000000, z: 1.000000}
+    HasSegmentScaleCompensation: false
+  Children:
+    - !<own> e6cab310-15ed-4cd8-a742-b4c01a62961b
+  Components:
+    - !<own> a9db1356-450d-4099-88b7-f9cf0f8ffb2a
 - !<ScriptComponent/13d26c53-6a76-48b6-a2d3-ba5812d29140>
   PrefabRemaps:
     []
@@ -560,6 +576,34 @@
   BlendNormals: false
   BlendShapes:
     {}
+- !<ScriptComponent/1b5e3763-b352-4feb-9ae3-7fbbef20ae2f>
+  PrefabRemaps:
+    []
+  Name: InventoryPanel
+  Enabled: true
+  ScriptAsset: !<reference> eb6b0cf7-ad27-44e3-bca7-8bc1b90d91bb
+  ScriptInputsDefault:
+    serverUrl: true
+    refreshSeconds: true
+    columns: true
+    visibleRows: true
+    testPullSeconds: true
+  ScriptTypesDefault:
+    {}
+  ScriptInputs:
+    "":
+      serverUrl: "https://web-production-3df27f50.up.railway.app"
+      refreshSeconds: !<float> 10.000000
+      columns: !<float> 3.000000
+      visibleRows: !<float> 3.000000
+      tileSize: !<float> 5.000000
+      gap: 0.800000
+      cardSize: !<float> 10.000000
+      statusText: !<reference.Text> 48aa14c6-4a94-4177-841a-417a5ea22751
+      testPullSeconds: !<float> 0.000000
+  ScriptTypes:
+    "":
+      {}
 - !<SceneObject/1bdaeb58-52b6-4414-9806-7be75f71751c>
   PrefabRemaps:
     []
@@ -1245,6 +1289,91 @@
     - !<own> 4dc9ad16-b0fe-4bf5-bdee-1d2b99cc20b8
   Components:
     []
+- !<Text/48aa14c6-4a94-4177-841a-417a5ea22751>
+  PrefabRemaps:
+    []
+  Name: Text
+  Enabled: true
+  RenderOrder: 0
+  StretchMode: Stretch
+  VerticalAlignment: Center
+  HorizontalAlignment: Center
+  MeshShadowMode: None
+  ShadowColor: {x: 1.000000, y: 1.000000, z: 1.000000, w: 1.000000}
+  ShadowDensity: 1.000000
+  Text: Loading inventory…
+  CustomMaterial: !<reference> 00000000-0000-0000-0000-000000000000
+  Editable: false
+  ShowEditingPreview: true
+  TouchHandler: !<reference> 00000000-0000-0000-0000-000000000000
+  EnableRichText: false
+  SizeToFit: false
+  FontSize: 40.000000
+  FontSource: !<reference> 00000000-0000-0000-0000-000000000000
+  PreferredStyle: Regular
+  LayoutRect:
+    left: -7.500000
+    bottom: -2.250000
+    right: 7.500000
+    top: 2.250000
+  DebugRenderLayoutRect: false
+  OverflowVertical: Overflow
+  OverflowHorizontal: Overflow
+  Fill: !<TextFill>
+    Mode: Solid
+    Color: {x: 1.000000, y: 1.000000, z: 1.000000, w: 1.000000}
+    Texture: !<reference> 00000000-0000-0000-0000-000000000000
+    ColorTint: {x: 1.000000, y: 1.000000, z: 1.000000, w: 1.000000}
+    TileCount: 5.000000
+    TileZone: Rect
+    TextureStretch: FitWidth
+  BlendMode: PremultipliedAlphaAuto
+  Outline: !<OutlineSettings>
+    Enabled: false
+    Fill: !<TextFill>
+      Mode: Solid
+      Color: {x: 0.000000, y: 0.000000, z: 0.000000, w: 1.000000}
+      Texture: !<reference> 00000000-0000-0000-0000-000000000000
+      ColorTint: {x: 1.000000, y: 1.000000, z: 1.000000, w: 1.000000}
+      TileCount: 5.000000
+      TileZone: Rect
+      TextureStretch: FitWidth
+    Size: 0.250000
+  Dropshadow: !<DropshadowSettings>
+    Enabled: false
+    Fill: !<TextFill>
+      Mode: Solid
+      Color: {x: 0.000000, y: 0.000000, z: 0.000000, w: 1.000000}
+      Texture: !<reference> 00000000-0000-0000-0000-000000000000
+      ColorTint: {x: 1.000000, y: 1.000000, z: 1.000000, w: 1.000000}
+      TileCount: 5.000000
+      TileZone: Rect
+      TextureStretch: FitWidth
+    OffsetX: 0.250000
+    OffsetY: 0.250000
+  Background: !<BackgroundSettings>
+    Enabled: false
+    Fill: !<TextFill>
+      Mode: Solid
+      Color: {x: 0.000000, y: 0.000000, z: 0.000000, w: 1.000000}
+      Texture: !<reference> 00000000-0000-0000-0000-000000000000
+      ColorTint: {x: 1.000000, y: 1.000000, z: 1.000000, w: 1.000000}
+      TileCount: 5.000000
+      TileZone: Rect
+      TextureStretch: FitWidth
+    Margins:
+      left: 0.000000
+      bottom: 0.000000
+      right: 0.000000
+      top: 0.000000
+    CornerRadius: 0.000000
+  AdvancedLayout: !<TextAdvancedLayout>
+    ExtentsTarget: !<reference> 00000000-0000-0000-0000-000000000000
+    LetterSpacing: 0.000000
+    LineSpacing: 1.000000
+    CapitalizationOverride: None
+  DepthTest: false
+  TwoSided: false
 - !<RenderMeshVisual/48b43699-1a54-461e-8aec-bfe9f27dca56>
   PrefabRemaps:
     []
@@ -1990,6 +2119,21 @@
     CapitalizationOverride: None
   DepthTest: false
   TwoSided: false
+- !<SceneObject/76b2f412-e2c8-469c-8a71-ea86f05c9bb8>
+  PrefabRemaps:
+    []
+  Name: InventoryStatus
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: 0.000000, y: 0.000000, z: 0.400000}
+    Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Scale: {x: 1.000000, y: 1.000000, z: 1.000000}
+    HasSegmentScaleCompensation: false
+  Children:
+    []
+  Components:
+    - !<own> 48aa14c6-4a94-4177-841a-417a5ea22751
 - !<SceneObject/77b740c3-1cdf-488a-9b59-af83439cd9c4>
   PrefabRemaps:
     []
@@ -2743,6 +2887,35 @@
   BlendNormals: false
   BlendShapes:
     {}
+- !<ScriptComponent/a9db1356-450d-4099-88b7-f9cf0f8ffb2a>
+  PrefabRemaps:
+    []
+  Name: InventoryHandFollow
+  Enabled: true
+  ScriptAsset: !<reference> 59902c13-3b92-4790-8f0c-ca0521f25dea
+  ScriptInputsDefault:
+    sideOffset: true
+    smoothing: true
+    tiltTowardYou: true
+    showFrames: true
+    hideFrames: true
+    fadeSeconds: true
+    editorDistance: true
+  ScriptTypesDefault:
+    {}
+  ScriptInputs:
+    "":
+      panel: !<MappingBased.AssignableType_1> 1b5e3763-b352-4feb-9ae3-7fbbef20ae2f
+      sideOffset: !<float> 16.000000
+      smoothing: 0.100000
+      tiltTowardYou: !<float> 15.000000
+      showFrames: !<float> 3.000000
+      hideFrames: !<float> 3.000000
+      fadeSeconds: 0.300000
+      editorDistance: !<float> 55.000000
+  ScriptTypes:
+    "":
+      {}
 - !<SceneObject/ab1b0665-8f19-41c9-93b2-a3d29aa27d51>
   PrefabRemaps:
     []
@@ -3712,6 +3885,21 @@
     - !<own> 33b10af9-f990-42f4-8ad9-e8beda078ec8
   Components:
     []
+- !<SceneObject/e6cab310-15ed-4cd8-a742-b4c01a62961b>
+  PrefabRemaps:
+    []
+  Name: Inventory
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Scale: {x: 1.000000, y: 1.000000, z: 1.000000}
+    HasSegmentScaleCompensation: false
+  Children:
+    - !<own> 76b2f412-e2c8-469c-8a71-ea86f05c9bb8
+  Components:
+    - !<own> 1b5e3763-b352-4feb-9ae3-7fbbef20ae2f
 - !<SceneObject/ebac902c-fc93-4bf0-9d89-ec37de1d4bb6>
   PrefabRemaps:
     []

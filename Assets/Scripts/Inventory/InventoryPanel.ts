@@ -1,0 +1,462 @@
+// From Max's SpecsHack inventory (Hack26/src/SpecsHack). Combined lens changes are marked "Combined:".
+import {Interactable, TargetingPriority} from "InteractionKit.lspkg/Components/Interaction/Interactable/Interactable"
+import {HandInteractor} from "InteractionKit.lspkg/Core/HandInteractor/HandInteractor"
+import {Interactor, InteractorTriggerType, TargetingMode} from "InteractionKit.lspkg/Core/Interactor/Interactor"
+import {InteractorEvent} from "InteractionKit.lspkg/Core/Interactor/InteractorEvent"
+import TrackedHand from "InteractionKit.lspkg/Providers/HandInputData/TrackedHand"
+import {Frame} from "UIKit.lspkg/Scripts/Components/Frame/Frame"
+import {GridItem} from "UIKit.lspkg/Scripts/Components/Layout2D/Grid/GridItem"
+import {GridLayout} from "UIKit.lspkg/Scripts/Components/Layout2D/Grid/GridLayout"
+import {ContentHorizontalAlignment, ContentVerticalAlignment} from "UIKit.lspkg/Scripts/Components/Layout2D/LayoutTypes"
+import {ScrollWindow} from "UIKit.lspkg/Scripts/Components/ScrollWindow/ScrollWindow"
+import {FontWeight} from "UIKit.lspkg/Scripts/Components/TextStylePresets/TextStylePresets"
+import {RoundedRectangle, RoundedRectBlendMode} from "UIKit.lspkg/Scripts/Visuals/RoundedRectangle/RoundedRectangle"
+import {CanvasController} from "UIKit.lspkg/Scripts/Utility/CanvasController"
+import {IMAGE_MATERIAL_ASSET} from "UIKit.lspkg/Scripts/Utility/Assets"
+import {createChildSceneObjectWithParentLayer} from "UIKit.lspkg/Scripts/Utility/SceneUtilities"
+import {setTextRect} from "UIKit.lspkg/Scripts/Utility/UIKitUtilities"
+import {VisibilityGroup} from "UIKit.lspkg/Scripts/Utility/VisibilityGroup"
+import {WorldCard} from "./WorldCard"
+
+type Item = {name: string; label: string; png: string; glb?: string | null; taken?: string; place?: string | null}
+/** Combined: what a pulled-out card carries, so GameFlow can put the item's 3D model in an empty slot */
+export type PulledItem = Item & {glbUrl: string | null}
+type Fade = {value: number; from: number; to: number; time: number; duration: number}
+type Tile = {item: Item; obj: SceneObject; gridItem: GridItem; cutout: SceneObject; slot: RoundedRectangle; glow: Fade}
+type Gesture = {
+  tile: Tile
+  interactor: Interactor
+  mode: TargetingMode
+  distance: number // ray length to the tile at pinch start (indirect)
+  start: vec3 | null
+  decided: "scroll" | "drag" | null
+  card: WorldCard | null
+}
+
+const DECIDE_CM = 1.5 // hand travel before a pinch is classified as scroll vs drag-out (ScrollWindow waits 2.5 cm)
+const LABEL_CM = 2.2 // room under each slot for the place (up to two lines) + date
+const CUTOUT_FILL = 0.78 // cutout fits inside this share of the slot
+const GLOW_IN = 0.15 // hover rim fade in / out, s (ease-out)
+const GLOW_OUT = 0.2
+const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"]
+
+/**
+ * Inventory of cutouts from the backend's /api/library, in a movable panel with a
+ * vertically scrolling grid.
+ *  - Pinch an item with the ray and pull it sideways or toward you: a copy follows your hand
+ *    and stays where you let go. Pinch-dragging up/down scrolls the grid instead.
+ *  - Pinch an item up close (fingers on the slot): a copy comes out with your pinch in any
+ *    direction and stays where you let go. A fingertip swipe still scrolls.
+ *  - Poke an item: a copy rides on your index fingertip until you open your palm.
+ * The original always stays in the inventory. New photos show up on the next poll.
+ * Each item sits in a glass slot with where and when it was photographed underneath;
+ * hovering a slot fades in a white rim.
+ */
+@component
+export class InventoryPanel extends BaseScriptComponent {
+  @input serverUrl: string = "https://web-production-3df27f50.up.railway.app"
+  @input @hint("Seconds between library polls") refreshSeconds: number = 10
+  @input columns: number = 3
+  @input @hint("Rows visible without scrolling") visibleRows: number = 3
+  @input @hint("Slot size, cm (the place/date lines go under it)") tileSize: number = 7
+  @input @hint("Gap between tiles, cm") gap: number = 1
+  @input @hint("Size of a copy placed in the world, cm") cardSize: number = 15
+  @input @allowUndefined @hint("Loading / empty / error message, shown over the grid") statusText: Text
+  @input
+  @hint("Combined, testing only: this many seconds after the inventory first loads, pull its first item out as if by hand (0 = off)")
+  testPullSeconds: number = 0
+  private testPulled = false
+
+  private internet: InternetModule = require("LensStudio:InternetModule")
+  private media: RemoteMediaModule = require("LensStudio:RemoteMediaModule")
+  private textures: Record<string, Texture> = {}
+  private scroll: ScrollWindow
+  private grid: GridLayout
+  private tiles: Tile[] = []
+  private shownKey: string | null = null
+  private gesture: Gesture | null = null
+  private fingerCards = new Map<TrackedHand, WorldCard>()
+  private pollEvent: DelayedCallbackEvent
+  private loading = false
+  private visibility: VisibilityGroup | null = null
+
+  /** True while a tile is held (pinch or poke in progress, or a copy being dragged out). */
+  get busy(): boolean {
+    return this.gesture !== null
+  }
+
+  /** 0..1 fade of the whole panel: frame, tiles and status text. */
+  set opacity(value: number) {
+    if (!this.visibility) this.visibility = new VisibilityGroup(this.sceneObject)
+    this.visibility.opacity = value
+  }
+
+  onAwake() {
+    this.createEvent("OnStartEvent").bind(() => this.start())
+    this.createEvent("UpdateEvent").bind(() => {
+      this.tickDrag()
+      this.tickGlow()
+    })
+    this.pollEvent = this.createEvent("DelayedCallbackEvent")
+    this.pollEvent.bind(() => this.refresh())
+    // Polling pauses while the panel is hidden; catch up as soon as it is shown again.
+    this.createEvent("OnEnableEvent").bind(() => {
+      if (this.scroll && !this.loading) this.pollEvent.reset(0)
+    })
+  }
+
+  private start() {
+    const cols = Math.max(1, this.columns)
+    const rows = Math.max(1, this.visibleRows)
+    const width = cols * this.tileSize + (cols - 1) * this.gap
+    const height = rows * this.cellHeight + (rows - 1) * this.gap
+
+    const frame = this.sceneObject.createComponent(Frame.getTypeName()) as Frame
+    frame.autoScaleContent = false
+    frame.allowScaling = false
+    frame.allowTranslation = false // the hand carries the panel (InventoryHandFollow)
+    frame.onInitialized.add(() => {
+      frame.innerSize = new vec2(width + 2, height + 2)
+      new CanvasController(this.sceneObject).ensure(new vec2(width + 2, height + 2))
+
+      const scrollObj = createChildSceneObjectWithParentLayer("InventoryScroll", frame.content)
+      scrollObj.getTransform().setLocalPosition(new vec3(0, 0, 0.2)) // one +Z lift off the frame body
+      this.scroll = scrollObj.createComponent(ScrollWindow.getTypeName()) as ScrollWindow
+      this.scroll.contentOrigin = "TopLeft"
+      this.scroll.windowSize = new vec2(width, height)
+      this.scroll.vertical = true
+      this.scroll.horizontal = false
+      this.scroll.initialize()
+
+      const gridObj = createChildSceneObjectWithParentLayer("InventoryGrid", scrollObj)
+      this.grid = gridObj.createComponent(GridLayout.getTypeName()) as GridLayout
+      this.grid.width = width
+      this.grid.horizontalAlignment = ContentHorizontalAlignment.Left
+      this.grid.verticalAlignment = ContentVerticalAlignment.Top
+      this.grid.templateColumns = `repeat(${cols}, ${this.tileSize}cm)`
+      this.grid.templateRows = ""
+      this.grid.autoRows = `${this.cellHeight}cm`
+      this.grid.columnGap = this.gap
+      this.grid.rowGap = this.gap
+      this.scroll.addObject(gridObj)
+      this.scroll.scrollDimensions = new vec2(width, height)
+
+      this.setStatus("Loading inventory…")
+      this.refresh()
+    })
+  }
+
+  // ─── Backend ─────────────────────────────────────────────────────────
+
+  private async refresh() {
+    this.loading = true
+    try {
+      const res = await this.internet.fetch(this.serverUrl + "/api/library", {method: "GET"})
+      if (res.status !== 200) throw new Error("HTTP " + res.status)
+      const items: Item[] = (await res.json()).items
+      const key = items.map((i) => i.name).join(",")
+      // Never rebuild under a hand that is holding a tile; the next poll catches up.
+      if (key !== this.shownKey && !this.gesture) {
+        await Promise.all(items.filter((i) => !this.textures[i.name]).map((i) => this.loadTexture(i)))
+        const ready = items.filter((i) => this.textures[i.name])
+        if (!this.gesture) {
+          this.rebuild(ready)
+          if (ready.length === items.length) this.shownKey = key // else retry the missing ones next poll
+        }
+      }
+    } catch (e) {
+      print("[Inventory] library fetch failed: " + e)
+      if (this.tiles.length === 0) this.setStatus("Can't reach the inventory server")
+    }
+    this.loading = false
+    this.pollEvent.reset(Math.max(1, this.refreshSeconds))
+  }
+
+  private loadTexture(item: Item): Promise<void> {
+    return new Promise((resolve) => {
+      const resource = this.internet.makeResourceFromUrl(this.serverUrl + item.png)
+      this.media.loadResourceAsImageTexture(
+        resource,
+        (tex) => {
+          this.textures[item.name] = tex
+          resolve()
+        },
+        (err) => {
+          print("[Inventory] image failed for " + item.name + ": " + err)
+          resolve()
+        }
+      )
+    })
+  }
+
+  // ─── Grid ────────────────────────────────────────────────────────────
+
+  private rebuild(items: Item[]) {
+    this.grid.removeItems(this.tiles.map((t) => t.gridItem))
+    this.tiles.forEach((t) => t.obj.destroy())
+    this.tiles = items.map((item) => this.createTile(item))
+    this.grid.addItems(this.tiles.map((t) => t.gridItem))
+
+    const cols = Math.max(1, this.columns)
+    const rows = Math.max(Math.max(1, this.visibleRows), Math.ceil(items.length / cols))
+    // Also refreshes ScrollWindow's managed collider set, so the new tiles are targetable.
+    this.scroll.scrollDimensions = new vec2(this.grid.width, rows * this.cellHeight + (rows - 1) * this.gap)
+    this.visibility?.refresh() // new tiles join the current fade
+    this.setStatus(items.length ? "" : "No items yet.\nTake some photos!")
+    print("[Inventory] showing " + items.length + " items")
+    if (this.testPullSeconds > 0 && !this.testPulled && this.tiles.length) {
+      this.testPulled = true
+      const tile = this.tiles.find((t) => t.item.glb) || this.tiles[0]
+      const ev = this.createEvent("DelayedCallbackEvent")
+      ev.bind(() => {
+        print("[Inventory] test pull of " + tile.item.label + " (" + tile.item.name + ")")
+        this.spawnCard(tile, tile.cutout.getTransform().getWorldPosition()).release()
+      })
+      ev.reset(this.testPullSeconds)
+    }
+  }
+
+  private get cellHeight(): number {
+    return this.tileSize + LABEL_CM
+  }
+
+  /**
+   * Item_<name>   box collider + GridItem + Interactable; the grid sizes the box to the cell and only moves the object
+   *  ├─ Slot      glass rounded rectangle; its inset border is the hover rim
+   *  ├─ Cutout    the photo cutout, lifted toward the viewer
+   *  ├─ Place     neighbourhood
+   *  └─ Date      "Dec 10"
+   */
+  private createTile(item: Item): Tile {
+    const obj = createChildSceneObjectWithParentLayer("Item_" + item.name, this.grid.sceneObject)
+    const slotY = this.cellHeight / 2 - this.tileSize / 2 // slot at the top of the cell, labels below
+
+    const slotObj = createChildSceneObjectWithParentLayer("Slot", obj)
+    slotObj.getTransform().setLocalPosition(new vec3(0, slotY, 0))
+    const slot = slotObj.createComponent(RoundedRectangle.getTypeName()) as RoundedRectangle
+    slot.size = new vec2(this.tileSize, this.tileSize)
+    slot.cornerRadius = 0.8
+    slot.blendMode = RoundedRectBlendMode.Normal
+    slot.backgroundColor = new vec4(1, 1, 1, 0.08)
+    slot.border = true
+    slot.borderSize = 0.15
+    slot.borderColor = new vec4(1, 1, 1, 0) // hover rim, faded by tickGlow
+    slot.initialize() // build the mesh now so the panel's fade group sees it
+
+    const cutout = createChildSceneObjectWithParentLayer("Cutout", obj)
+    const ct = cutout.getTransform()
+    ct.setLocalPosition(new vec3(0, slotY, 0.3))
+    ct.setLocalScale(vec3.one().uniformScale(this.tileSize * CUTOUT_FILL))
+    const image = cutout.createComponent("Component.Image") as Image
+    image.mainMaterial = IMAGE_MATERIAL_ASSET.clone()
+    image.mainPass.baseTex = this.textures[item.name]
+    image.stretchMode = StretchMode.Fit
+
+    // Stack the lines down from just under the slot; a long place name wraps and pushes the date down.
+    let top = slotY - this.tileSize / 2 - 0.17
+    const date = formatDate(item.taken)
+    if (item.place) top -= this.label(obj, item.place, top, 20, 0.92, FontWeight.Medium, 2) + 0.08
+    if (date) this.label(obj, date, top, 18, 0.72, FontWeight.Normal, 1)
+
+    const collider = obj.createComponent("Physics.ColliderComponent") as ColliderComponent
+    const box = Shape.createBoxShape()
+    box.size = new vec3(this.tileSize, this.cellHeight, 0.5)
+    collider.shape = box
+    const gridItem = obj.createComponent(GridItem.getTypeName()) as GridItem
+    gridItem.overrideWidth = this.tileSize
+    gridItem.overrideHeight = this.cellHeight
+
+    const tile: Tile = {item, obj, gridItem, cutout, slot, glow: {value: 0, from: 0, to: 0, time: 0, duration: 0}}
+    const interactable = obj.createComponent(Interactable.getTypeName()) as Interactable
+    interactable.targetingMode = TargetingMode.All // default excludes poke
+    // A fingertip touch must pick the tile, not the ScrollWindow's collider in the same plane.
+    interactable.targetingPriority = TargetingPriority.High
+    // Fires on the first hand/ray to arrive and the last to leave, so two hands can't leave it lit.
+    interactable.onHoverEnter.add(() => setFade(tile.glow, 1, GLOW_IN))
+    interactable.onHoverExit.add(() => setFade(tile.glow, 0, GLOW_OUT))
+    interactable.onTriggerStart.add((e) => this.onTileStart(tile, e))
+    interactable.onTriggerUpdate.add((e) => this.onTileUpdate(tile, e))
+    interactable.onTriggerEnd.add(() => this.onTileEnd(tile, false))
+    interactable.onTriggerEndOutside.add(() => this.onTileEnd(tile, false))
+    interactable.onTriggerCanceled.add(() => this.onTileEnd(tile, true))
+    return tile
+  }
+
+  /**
+   * Centered small text whose top edge is at `top`, wrapping to at most `maxLines` lines
+   * (shrinking if it still doesn't fit). Returns the height it actually takes, cm.
+   * Em height in cm = size / 43.886.
+   */
+  private label(parent: SceneObject, s: string, top: number, size: number, grey: number, weight: FontWeight, maxLines: number): number {
+    const lineH = (size / 43.886) * 1.3
+    const boxH = lineH * maxLines
+    const o = createChildSceneObjectWithParentLayer("Label", parent)
+    o.getTransform().setLocalPosition(new vec3(0, top - boxH / 2, 0.05))
+    const t = o.createComponent("Component.Text") as Text
+    t.text = s
+    t.size = size
+    t.weight = weight
+    t.horizontalAlignment = HorizontalAlignment.Center
+    t.verticalAlignment = VerticalAlignment.Top
+    t.horizontalOverflow = HorizontalOverflow.Wrap
+    t.verticalOverflow = VerticalOverflow.Shrink
+    t.textFill.color = new vec4(grey, grey, grey, 1)
+    t.depthTest = true
+    setTextRect(t, o, this.tileSize, boxH)
+    return t.getBoundingBox().getSize().y
+  }
+
+  private tickGlow() {
+    const dt = getDeltaTime()
+    for (const tile of this.tiles) {
+      if (stepFade(tile.glow, dt)) tile.slot.borderColor = new vec4(1, 1, 1, tile.glow.value)
+    }
+  }
+
+  // ─── Tile gestures ───────────────────────────────────────────────────
+
+  private onTileStart(tile: Tile, e: InteractorEvent) {
+    if (this.gesture) return
+    const interactor = e.interactor
+    const tilePos = tile.obj.getTransform().getWorldPosition()
+    const g: Gesture = {
+      tile,
+      interactor,
+      mode: interactor.activeTargetingMode,
+      distance: interactor.startPoint ? interactor.startPoint.distance(interactor.targetHitPosition ?? tilePos) : 0,
+      start: null,
+      decided: null,
+      card: null
+    }
+    g.start = this.pointer(g)
+    this.gesture = g
+    if (g.mode === TargetingMode.Direct) this.scroll.scrollingPaused = true // close pinch = drag-out only
+  }
+
+  private onTileUpdate(tile: Tile, e: InteractorEvent) {
+    const g = this.gesture
+    if (!g || g.tile !== tile || g.decided === "scroll") return
+    if (g.mode === TargetingMode.Poke) {
+      // A close pinch starts as a poke (the fingertip touches first); IK reports the pinch
+      // closing as an update on the same trigger, never a new start. Promote it here.
+      if ((g.interactor.currentTrigger & InteractorTriggerType.Pinch) === 0) return
+      g.mode = TargetingMode.Direct
+      g.start = this.pointer(g)
+      // ScrollWindow tracks the fingertip itself and ignores stopPropagation, so pause it outright.
+      this.scroll.scrollingPaused = true
+      print("[Inventory] close pinch on " + tile.item.label)
+      return
+    }
+    // Until decided, hold the event back from the ScrollWindow so it can't start scrolling first.
+    e.stopPropagation()
+    if (g.decided === "drag") return
+
+    const p = this.pointer(g)
+    if (!p || !g.start) return
+    const delta = p.sub(g.start)
+    if (delta.length < DECIDE_CM) return
+    if (g.mode !== TargetingMode.Direct) {
+      // Ray pinch: up/down scrolls, anything else pulls the item out.
+      const t = this.getTransform()
+      const vertical = Math.abs(delta.dot(t.up))
+      const other = Math.max(Math.abs(delta.dot(t.right)), Math.abs(delta.dot(t.forward)))
+      if (vertical >= other) {
+        g.decided = "scroll" // let the next update through to the ScrollWindow
+        return
+      }
+    }
+    g.decided = "drag"
+    this.scroll.scrollingPaused = true
+    const tilePos = tile.cutout.getTransform().getWorldPosition()
+    g.card = this.spawnCard(tile, tilePos)
+    g.card.followPoint(() => this.pointer(g))
+    print("[Inventory] dragging out " + tile.item.label)
+  }
+
+  private onTileEnd(tile: Tile, canceled: boolean) {
+    const g = this.gesture
+    if (!g || g.tile !== tile) return
+    // A drag-out ends when the hand lets go (tickDrag), not here: the tile can lose the
+    // interactor early once the ray leaves the window and ScrollWindow turns its collider off.
+    if (g.card) return
+    this.gesture = null
+    if (g.mode === TargetingMode.Direct) this.scroll.scrollingPaused = false // close pinch let go without pulling
+    if (g.mode === TargetingMode.Poke && !canceled) this.pokeOut(tile, g.interactor)
+  }
+
+  private tickDrag() {
+    const g = this.gesture
+    if (!g || !g.card || g.interactor.currentTrigger !== InteractorTriggerType.None) return
+    this.gesture = null
+    g.card.release()
+    this.scroll.scrollingPaused = false
+    print("[Inventory] placed " + g.tile.item.label)
+  }
+
+  private pokeOut(tile: Tile, interactor: Interactor) {
+    const tex = this.textures[tile.item.name]
+    if (interactor instanceof HandInteractor) {
+      const hand = interactor.hand
+      const carried = this.fingerCards.get(hand)
+      if (carried && carried.onFinger) return // one copy per finger: a re-poke while pulling away must not stack a second
+      const card = this.spawnCard(tile, hand.indexTip.position)
+      card.attachToFinger(hand)
+      this.fingerCards.set(hand, card)
+      print("[Inventory] " + tile.item.label + " on your finger; open your palm to drop it")
+    } else {
+      // Mouse set to Poke in the editor: no fingertip to ride on, so drop it just in front of the panel.
+      const t = this.getTransform()
+      const pos = tile.cutout.getTransform().getWorldPosition().add(t.forward.uniformScale(this.cardSize))
+      this.spawnCard(tile, pos).release()
+    }
+  }
+
+  /** Combined: a world copy of the tile that knows its item (and its GLB) */
+  private spawnCard(tile: Tile, pos: vec3): WorldCard {
+    const card = WorldCard.spawn(this.textures[tile.item.name], this.cardSize, pos, this.sceneObject.layer)
+    card.item = {...tile.item, glbUrl: tile.item.glb ? this.serverUrl + tile.item.glb : null}
+    return card
+  }
+
+  /** Where the held item should be: the pinch point (close) or the ray at its grab distance (indirect/mouse). */
+  private pointer(g: Gesture): vec3 | null {
+    const i = g.interactor
+    if (g.mode === TargetingMode.Direct) {
+      // Between thumb and index tips; IK's endPoint is the index tip alone.
+      if (i instanceof HandInteractor) return i.hand.indexTip.position.add(i.hand.thumbTip.position).uniformScale(0.5)
+      return i.endPoint
+    }
+    if (!i.startPoint || !i.direction) return null
+    return i.startPoint.add(i.direction.uniformScale(g.distance))
+  }
+
+  private setStatus(msg: string) {
+    if (!this.statusText) return
+    this.statusText.text = msg
+    this.statusText.sceneObject.enabled = msg.length > 0
+  }
+}
+
+/** "2026-12-10T14:32:00" -> "Dec 10" */
+function formatDate(iso?: string): string | null {
+  const m = iso && /^\d{4}-(\d\d)-(\d\d)/.exec(iso)
+  return m ? MONTHS[parseInt(m[1], 10) - 1] + " " + parseInt(m[2], 10) : null
+}
+
+/** Start an ease-out fade toward `to`; a reversal mid-fade starts from the current value and takes proportionally less time. */
+function setFade(f: Fade, to: number, seconds: number) {
+  if (f.to === to) return
+  f.from = f.value
+  f.to = to
+  f.time = 0
+  f.duration = seconds * Math.abs(to - f.value)
+}
+
+/** Advance a fade; true if the value changed. */
+function stepFade(f: Fade, dt: number): boolean {
+  if (f.value === f.to) return false
+  f.time += dt
+  const x = f.duration > 0 ? Math.min(1, f.time / f.duration) : 1
+  f.value = x >= 1 ? f.to : f.from + (f.to - f.from) * (1 - Math.pow(1 - x, 3))
+  return true
+}

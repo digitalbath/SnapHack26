@@ -350,6 +350,21 @@ export class MeshGenerator extends BaseScriptComponent {
     return parts
   }
 
+  /** A ready-made GLB (e.g. an inventory item) -> its meshes, like a finished scan but with no generation */
+  async fromGlbUrl(url: string, tag: string = ""): Promise<GeneratedPart[]> {
+    const t0 = getTime()
+    const res: any = await this.withTimeout(this.internet.fetch(url, {method: "GET"} as any), 60, "GLB download timed out")
+    if (res.status !== 200) throw `GLB download ${res.status}`
+    const glb = await res.bytes()
+    const gltf = await new Promise<GltfAsset>((ok, fail) =>
+      this.remoteMedia.loadResourceAsGltfAsset(DynamicResource.createWithBuffer(glb), ok, (e) => fail("GLB load: " + e))
+    )
+    const parts = this.extract(gltf)
+    print(`[MeshGenerator]${tag} saved GLB: ${(glb.length / 1024).toFixed(0)} KB in ${(getTime() - t0).toFixed(1)} s, ${parts.length} mesh(es)`)
+    if (parts.length == 0) throw "the GLB had no mesh"
+    return parts
+  }
+
   /** Signed link to the cut-out PNG of one of these jobs, once Comfy has saved it (assets appear mid-job) */
   private async comfyCutoutLink(jobs: string[], auth: any): Promise<string | null> {
     // the job_id filter is ignored by Comfy today (newest assets come back), so match job ids here too

@@ -1,0 +1,68 @@
+- !<AssetImportMetadata/e0a959c9-6f0f-4946-a0aa-ff34b19adab2>
+  ImportedAssetIds:
+    TypeScriptAsset: !<reference> 59902c13-3b92-4790-8f0c-ca0521f25dea
+  ImporterName: TypeScriptAssetImporter
+  PrimaryAsset: !<reference> 59902c13-3b92-4790-8f0c-ca0521f25dea
+  PackageType: NotAPackage
+  LegacyPackagePolicy: ~
+  ExtraData:
+    {}
+  AssetDataMap:
+    TypeScriptAsset: !<own> ff5223c0-55a5-4903-b3a7-30f4fb024656
+  DependentFiles:
+    []
+  ImporterSettings: !<AssetImporterSettings>
+    {}
+  CompressionSettings: !<own> 00000000-0000-0000-0000-000000000000
+- !<TypeScriptAssetData/ff5223c0-55a5-4903-b3a7-30f4fb024656>
+  SvgIcon: ""
+  SetupScript:
+    code: ""
+  Description: ""
+  VersionMajor: 0
+  VersionMinor: 0
+  VersionPatch: 0
+  VersionPrerelease: ""
+  UpdateOrder: 0
+  RunInEditor: false
+  ComponentUid: 6e44243e-636b-4099-93e6-a10c160ce1c9
+  ExportUid: 00000000-0000-0000-0000-000000000000
+  PackagePolicy: CanBeUnpacked
+  ScriptInputsHidden:
+    editorDistance: false
+    fadeSeconds: false
+    hideFrames: false
+    panel: false
+    showFrames: false
+    sideOffset: false
+    smoothing: false
+    tiltTowardYou: false
+  ScriptTypesHidden:
+    {}
+  ReadMe: !<reference> 00000000-0000-0000-0000-000000000000
+  DeclarationFile: !<reference> 00000000-0000-0000-0000-000000000000
+  Tags:
+    []
+  Attachments:
+    []
+  DefaultScriptInputs:
+    - panel: !<MappingBased.AssignableType_1> 00000000-0000-0000-0000-000000000000
+      sideOffset: !<float> 16.000000
+      smoothing: 0.100000
+      tiltTowardYou: !<float> 15.000000
+      showFrames: !<float> 3.000000
+      hideFrames: !<float> 3.000000
+      fadeSeconds: 0.300000
+      editorDistance: !<float> 55.000000
+  ScriptTypes:
+    -
+      {}
+  InputLines:
+    - // @input AssignableType_1 panel
+    - '// @input float sideOffset = 16 {"hint":"Palm center to panel center, sideways toward the other hand, cm"}'
+    - '// @input float smoothing = 0.1 {"hint":"Catch-up time constant, s (0 = locked to the hand)"}'
+    - "// @input float tiltTowardYou = 15 {\"hint\":\"Extra tilt toward your eyes on top of the palm's tilt, degrees (never past facing you)\"}"
+    - '// @input float showFrames = 3 {"hint":"Frames an open palm must face you before the panel shows"}'
+    - '// @input float hideFrames = 3 {"hint":"Frames the palm must be turned away / closed before the panel hides"}'
+    - '// @input float fadeSeconds = 0.3 {"hint":"Fade in / fade out time, s (ease-out)"}'
+    - '// @input float editorDistance = 55 {"hint":"Editor only (no hand tracking): distance in front of the camera, cm"}'
