@@ -1,0 +1,28 @@
+{
+  "v": 1,
+  "rev": 2,
+  "ideas": [],
+  "talk": [
+    {
+      "id": "e77a6717",
+      "ts": 1796905068793,
+      "role": "system",
+      "by": null,
+      "text": "Jo plans now."
+    }
+  ],
+  "manager": {
+    "peerId": "e26b48aa448a",
+    "name": "Jo",
+    "color": "#4CC9F0"
+  },
+  "status": "ideas",
+  "tasks": [],
+  "notes": [],
+  "source": null,
+  "draftedAt": 0,
+  "sentAt": 0,
+  "ratings": null,
+  "guide": null,
+  "ask": null
+}
