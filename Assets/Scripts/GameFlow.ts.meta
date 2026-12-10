@@ -29,6 +29,7 @@
   ExportUid: 00000000-0000-0000-0000-000000000000
   PackagePolicy: CanBeUnpacked
   ScriptInputsHidden:
+    cutoutMaterial: false
     facingDeg: false
     fight: false
     generator: false
@@ -56,6 +57,7 @@
       statusText: !<reference.Text> 00000000-0000-0000-0000-000000000000
       testScans: !<float> 0.000000
       testCancelAfter: !<float> 0.000000
+      cutoutMaterial: !<reference.Material> 00000000-0000-0000-0000-000000000000
       testAutoFight: false
       testCapture: !<MappingBased.AssignableType_5> 00000000-0000-0000-0000-000000000000
   ScriptTypes:
@@ -70,5 +72,6 @@
     - "// @input Component.Text statusText {\"hint\":\"Optional text above the stand for progress ('Making a mesh...')\"}"
     - '// @input float testScans {"hint":"Editor testing: take this many demo captures automatically once the stand is up (costs Replicate credit!), 0 = off"}'
     - '// @input float testCancelAfter {"hint":"Editor testing: delete slot 1 this many seconds after its test capture (checks the scan is cancelled), 0 = off"}'
+    - '// @input Asset.Material cutoutMaterial {"hint":"Unlit, two-sided, alpha-blended material with baseTex: the cut-out is shown on crossed planes with it until the 3D mesh arrives (empty = no stand-in)"}'
     - '// @input bool testAutoFight {"hint":"Editor testing: press Fight automatically once all slots have meshes"}'
     - '// @input AssignableType_5 testCapture {"hint":"Editor testing: the gesture that takes the demo captures"}'

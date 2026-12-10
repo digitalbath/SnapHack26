@@ -45,6 +45,11 @@ export class GameFlow extends BaseScriptComponent {
   testCancelAfter: number = 0
 
   @input
+  @allowUndefined
+  @hint("Unlit, two-sided, alpha-blended material with baseTex: the cut-out is shown on crossed planes with it until the 3D mesh arrives (empty = no stand-in)")
+  cutoutMaterial: Material
+
+  @input
   @hint("Editor testing: press Fight automatically once all slots have meshes")
   testAutoFight: boolean = false
 
@@ -154,7 +159,13 @@ export class GameFlow extends BaseScriptComponent {
     this.say("Making a mesh...")
     try {
       // scans run side by side: Replicate limits how often jobs can be started, not how many run at once
-      const parts = await this.generator.generate(tex, crop, ` slot ${i + 1}`)
+      const parts = await this.generator.generate(tex, crop, ` slot ${i + 1}`, (cut) => {
+        // stand-in: the cut-out on crossed planes, until the mesh replaces it on the same bones
+        if (my !== this.ticket[i] || this.handedOver || !this.cutoutMaterial) return
+        const m = this.cutoutMaterial.clone()
+        m.mainPass.baseTex = cut
+        this.player.setSlotMesh(i, this.crossedPlanes(), m)
+      })
       if (my !== this.ticket[i] || this.handedOver) return // the photo was deleted meanwhile
       this.player.setSlotMesh(i, parts[0].mesh, parts[0].material)
       this.stand.showSlotModel(i, parts[0].mesh, parts[0].material)
@@ -167,6 +178,31 @@ export class GameFlow extends BaseScriptComponent {
       this.busy--
       this.updateButton()
     }
+  }
+
+  /** Two unit quads crossed at right angles along y, so the cut-out reads from any side (built once) */
+  private planes: RenderMesh = null
+  private crossedPlanes(): RenderMesh {
+    if (this.planes) return this.planes
+    const b = new MeshBuilder([
+      {name: "position", components: 3},
+      {name: "normal", components: 3},
+      {name: "texture0", components: 2}
+    ])
+    b.topology = MeshTopology.Triangles
+    b.indexType = MeshIndexType.UInt16
+    const v: number[] = []
+    const idx: number[] = []
+    for (const [ax, az, nx, nz] of [[1, 0, 0, 1], [0, 1, 1, 0]]) {
+      const base = v.length / 8
+      for (const [u, w] of [[0, 0], [1, 0], [1, 1], [0, 1]]) v.push((u - 0.5) * ax, w - 0.5, (u - 0.5) * az, nx, 0, nz, u, w)
+      idx.push(base, base + 1, base + 2, base, base + 2, base + 3)
+    }
+    b.appendVerticesInterleaved(v)
+    b.appendIndices(idx)
+    b.updateMesh()
+    this.planes = b.getMesh()
+    return this.planes
   }
 
   private clear(i: number) {

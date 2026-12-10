@@ -3611,6 +3611,7 @@
       statusText: !<reference.Text> eeb0cceb-881d-4eb1-8837-7123f215217e
       testScans: !<float> 0.000000
       testCancelAfter: !<float> 0.000000
+      cutoutMaterial: !<reference.Material> 6e393b47-44d6-4d5c-9f33-dfc1d68d17a0
       testAutoFight: false
       testCapture: !<MappingBased.AssignableType_5> 5174a53f-c4d1-43b1-97e8-3418a474c54b
   ScriptTypes:
