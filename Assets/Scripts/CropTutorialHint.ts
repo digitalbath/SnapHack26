@@ -11,7 +11,7 @@ enum TutorialPhase {
 /**
  * Post-stand prompt banner:
  * 1. Waits until the platform + creature appear (SurfaceStandController.onStandReady).
- * 2. Shows the rectangular "Capture objects!" prompt banner in front of the user.
+ * 2. Shows the rectangular "Capture 3 real objects! (not black)" prompt banner in front of the user.
  */
 @component
 export class CropTutorialHint extends BaseScriptComponent {
@@ -34,7 +34,7 @@ export class CropTutorialHint extends BaseScriptComponent {
 
   @input
   @hint("Short prompt text shown when the stand is ready")
-  donePromptText: string = "Capture 3 objects\nto build a creature"
+  donePromptText: string = "Capture 3 real objects!\n(not black)"
 
   @input
   @hint("Seconds to wait after the stand + creature appear before showing the prompt")
@@ -153,7 +153,7 @@ export class CropTutorialHint extends BaseScriptComponent {
     if (this.promptBannerRoot) {
       this.promptBannerRoot.enabled = true
     }
-    const promptText = this.donePromptText || "Capture 3 objects\nto build a creature"
+    const promptText = this.donePromptText || "Capture 3 real objects!\n(not black)"
     if (this.promptTextComp) {
       this.promptTextComp.text = promptText
     }
@@ -242,7 +242,7 @@ export class CropTutorialHint extends BaseScriptComponent {
     bannerRoot.enabled = false
     this.promptBannerRoot = bannerRoot
 
-    const cardW = 35.0
+    const cardW = 42.0
     const cardH = 11.0
     const borderW = 0.7
     const cornerR = 0.65
@@ -272,7 +272,7 @@ export class CropTutorialHint extends BaseScriptComponent {
     txtObj.setParent(bannerRoot)
     txtObj.getTransform().setLocalPosition(new vec3(0, 0, 0.08))
     const txt = txtObj.createComponent("Component.Text") as Text
-    txt.text = this.donePromptText || "Capture 3 objects\nto build a creature"
+    txt.text = this.donePromptText || "Capture 3 real objects!\n(not black)"
     txt.size = 44
     txt.preferredStyle = "Bold"
     txt.horizontalAlignment = HorizontalAlignment.Center

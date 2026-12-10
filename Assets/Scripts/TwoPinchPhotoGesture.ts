@@ -1,17 +1,12 @@
 import {IK} from "InteractionKit.lspkg/IK"
 import TrackedHand from "InteractionKit.lspkg/Providers/HandInputData/TrackedHand"
 import {PhotoCaptureController} from "./PhotoCaptureController"
-import {InteractionModeManager} from "./InteractionModeManager"
 
 @component
 export class TwoPinchPhotoGesture extends BaseScriptComponent {
   @input
   @hint("PhotoCaptureController that takes the screenshot and plays shutter audio")
   photoCaptureController!: PhotoCaptureController
-
-  @input
-  @hint("Optional InteractionModeManager to pause framing when the hand menu is open")
-  modeManager!: InteractionModeManager
 
   @input
   @hint("3D circular viewfinder SceneObject shown between the two pinches")
@@ -300,9 +295,6 @@ export class TwoPinchPhotoGesture extends BaseScriptComponent {
     if (!this.leftHand || !this.rightHand || !this.photoCaptureController) {
       return false
     }
-    if (this.modeManager && this.modeManager.isMenuOpen()) {
-      return false
-    }
     if (this.previewDemoFraming) {
       return false
     }
@@ -440,13 +432,6 @@ export class TwoPinchPhotoGesture extends BaseScriptComponent {
     }
 
     if (!this.leftHand || !this.rightHand || !this.photoCaptureController) {
-      return
-    }
-
-    if (this.modeManager && this.modeManager.isMenuOpen()) {
-      if (this.isFraming) {
-        this.cancelFraming()
-      }
       return
     }
 
