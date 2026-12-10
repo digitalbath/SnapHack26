@@ -40,6 +40,7 @@
     introRoarSlowEndSec: false
     introRoarSlowSpeed: false
     introRoarSlowStartSec: false
+    introRoarStartClipTime: false
     player: false
     stand: false
     statusText: false
@@ -68,8 +69,9 @@
       testAutoFight: false
       testCapture: !<MappingBased.AssignableType_5> 00000000-0000-0000-0000-000000000000
       introDemoEnabled: true
-      introHoldSec: 1.100000
+      introHoldSec: 0.400000
       introRoarSlowSpeed: 0.350000
+      introRoarStartClipTime: 2.250000
       introRoarSlowStartSec: 2.650000
       introRoarSlowEndSec: 3.450000
       introDemoMeshes: !<reference.RenderMesh[]>
@@ -94,6 +96,7 @@
     - '// @input bool introDemoEnabled = true {"hint":"Show 3 demo models on the slots and creature when the stand rises, then pop them off one by one"}'
     - '// @input float introHoldSec = 0.4 {"hint":"Seconds after the stand finishes rising before the roar clip starts"}'
     - '// @input float introRoarSlowSpeed = 0.35 {"hint":"Playback speed specifically during the skyward roar window (2.65s-3.45s of the intro clip)"}'
+    - '// @input float introRoarStartClipTime = 2.25 {"hint":"Seconds into the intro clip to start from (skips the 0-2.25s pre-roar wind-up)"}'
     - '// @input float introRoarSlowStartSec = 2.65 {"hint":"Intro clip time (sec) where the skyward roar slowdown begins"}'
     - '// @input float introRoarSlowEndSec = 3.45 {"hint":"Intro clip time (sec) where the skyward roar slowdown ends"}'
     - '// @input Asset.RenderMesh[] introDemoMeshes {"hint":"Optional 3 demo meshes for the intro (leave empty to borrow from the rival creature)"}'

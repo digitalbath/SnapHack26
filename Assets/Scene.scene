@@ -1389,6 +1389,7 @@
     unlitMaterial: true
     comfyFaces: true
     comfyTexture: true
+    comfyJobTimeout: true
     sf3dVertices: true
     sf3dTexture: true
     sf3dForeground: true
@@ -3284,7 +3285,10 @@
     testAutoFight: true
     introDemoEnabled: true
     introHoldSec: true
-    introPopIntervalSec: true
+    introRoarSlowSpeed: true
+    introRoarStartClipTime: true
+    introRoarSlowStartSec: true
+    introRoarSlowEndSec: true
   ScriptTypesDefault:
     {}
   ScriptInputs:
@@ -3301,8 +3305,11 @@
       testAutoFight: false
       testCapture: !<MappingBased.AssignableType_5> 5174a53f-c4d1-43b1-97e8-3418a474c54b
       introDemoEnabled: true
-      introHoldSec: 1.100000
-      introPopIntervalSec: 0.380000
+      introHoldSec: 0.400000
+      introRoarSlowSpeed: 0.350000
+      introRoarStartClipTime: 2.250000
+      introRoarSlowStartSec: 2.650000
+      introRoarSlowEndSec: 3.450000
       introDemoMeshes: !<reference.RenderMesh[]>
         - !<reference> b8ee723c-9dfc-4529-b8de-801128dd8ff1
         - !<reference> 12bb5017-f19f-4bbe-838c-c5533f3a206c
