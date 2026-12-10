@@ -918,6 +918,11 @@
     indicatorEdgeMargin: true
     indicatorDepthCm: true
     indicatorSizeCm: true
+    slotsFullMessage: true
+    slotsFullNoticeDurationSec: true
+    fightButtonLabel: true
+    fightButtonHeightCm: true
+    fightButtonFrontCm: true
   ScriptTypesDefault:
     {}
   ScriptInputs:
@@ -943,6 +948,11 @@
       indicatorEdgeMargin: 0.800000
       indicatorDepthCm: !<float> 85.000000
       indicatorSizeCm: 3.600000
+      slotsFullMessage: Slots full
+      slotsFullNoticeDurationSec: 1.900000
+      fightButtonLabel: FIGHT
+      fightButtonHeightCm: !<float> 11.000000
+      fightButtonFrontCm: !<float> 30.000000
   ScriptTypes:
     "":
       {}
@@ -3581,7 +3591,6 @@
     facingDeg: true
     testScans: true
     testAutoFight: true
-    buttonFrontCm: true
   ScriptTypesDefault:
     {}
   ScriptInputs:
@@ -3595,7 +3604,6 @@
       testScans: !<float> 0.000000
       testAutoFight: false
       testCapture: !<MappingBased.AssignableType_5> 5174a53f-c4d1-43b1-97e8-3418a474c54b
-      buttonFrontCm: !<float> 24.000000
   ScriptTypes:
     "":
       {}
