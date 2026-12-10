@@ -1444,7 +1444,6 @@
   Enabled: true
   ScriptAsset: !<reference> 7f454d2e-b50d-4d9a-b9ca-3030edfc808e
   ScriptInputsDefault:
-    engine: true
     sf3dVertices: true
     sf3dTexture: true
     sf3dForeground: true
@@ -1457,7 +1456,7 @@
   ScriptInputs:
     "":
       gltfMaterial: !<reference.Material> 811d8573-4f8b-4338-8ee0-3015e85a2d44
-      engine: sf3d
+      engine: replicate
       sf3dVertices: !<float> 4000.000000
       sf3dTexture: !<float> 1024.000000
       sf3dForeground: 0.850000

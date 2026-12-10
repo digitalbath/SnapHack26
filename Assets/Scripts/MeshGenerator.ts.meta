@@ -61,7 +61,7 @@
       {}
   InputLines:
     - '// @input Asset.Material gltfMaterial {"hint":"Template material for the GLB: an unlit glTF material (ENABLE_GLTF_LIGHTING off), or the meshes come out near black"}'
-    - "// @input string engine = \"sf3d\" {\"hint\":\"Engine: 'sf3d' = Stable Fast 3D via Comfy (fast, one call), 'replicate' = Nano Banana cut-out + TRELLIS\"}"
+    - "// @input string engine = \"replicate\" {\"hint\":\"Engine: 'sf3d' = Stable Fast 3D via Comfy (fast, one call), 'replicate' = Nano Banana cut-out + TRELLIS\"}"
     - "// @input float sf3dVertices = 4000 {\"hint\":\"Stable Fast 3D: target vertex count (remeshed; -1 = the model's own, much bigger file)\"}"
     - '// @input float sf3dTexture = 1024 {"hint":"Stable Fast 3D: texture size (512 / 1024 / 2048)"}'
     - '// @input float sf3dForeground = 0.85 {"hint":"Stable Fast 3D: how much of the image the object should fill (0.1-1)"}'

@@ -8,10 +8,10 @@ export interface GeneratedPart {
 
 /**
  * Photo -> 3D mesh, straight from the lens. Two engines:
- *  - "sf3d" (default): Stability's Stable Fast 3D through Comfy's Stability-compatible API (stability.comfy.org).
+ *  - "sf3d": Stability's Stable Fast 3D through Comfy's Stability-compatible API (stability.comfy.org).
  *    One call: it removes the background itself and answers with a textured GLB (~8-20 s, ~0.4 MB at 4000 verts).
  *    Token: GatewayTokens.ts 'comfyUI' (a Comfy workspace API key). Needs a photo of at least 640 px a side.
- *  - "replicate": the older route below.
+ *  - "replicate" (default): Nano Banana cut-out + TRELLIS, below. Slower, but better meshes.
  *
  * Replicate route straight from the lens (logic from the SpectaclesTest capture project):
  *  1. Nano Banana 3 cuts the framed object out onto plain white (not transparent: TRELLIS then builds
@@ -28,7 +28,7 @@ export class MeshGenerator extends BaseScriptComponent {
 
   @input
   @hint("Engine: 'sf3d' = Stable Fast 3D via Comfy (fast, one call), 'replicate' = Nano Banana cut-out + TRELLIS")
-  engine: string = "sf3d"
+  engine: string = "replicate"
 
   @input
   @hint("Stable Fast 3D: target vertex count (remeshed; -1 = the model's own, much bigger file)")
