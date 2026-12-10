@@ -472,9 +472,11 @@ export class FightManager extends BaseScriptComponent {
     else button.enabled = on
   }
 
-  /** Put the button in front of you, below eye level, facing you (moves its holder, never the button) */
+  /** Put the button in front of you, below eye level, facing you (moves its holder, never the button).
+   *  In stand mode BACK moves with it, to its left, so the two never overlap after you've turned. */
   private placeButton() {
     this.placeHolder(this.fightButton, 0)
+    if (this.waitForStand && this.backButton) this.placeHolder(this.backButton, -this.backButtonLeftCm)
   }
 
   /** right: sideways offset (cm, + = to your right) */
