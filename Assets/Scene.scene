@@ -1676,7 +1676,7 @@
       cropInsetFactor: 0.940000
       startPinchDistanceCm: !<float> 10.000000
       targetGuideAlpha: 0.280000
-      targetGuideTexture: !<reference.Texture> 7f2bd24a-2470-4db7-83ca-69128646c37a
+      targetGuideTexture: !<reference.Texture> 88b42da4-e26f-4bb0-b851-f8ed6b84d8b4
   ScriptTypes:
     "":
       {}
