@@ -54,8 +54,6 @@ export class GameFlow extends BaseScriptComponent {
   /** bumps whenever a slot is cleared, so a mesh that arrives late for an old photo is dropped */
   private ticket: number[] = [0, 0, 0]
   private busy = 0
-  /** Scans run one after another: Replicate accounts with little credit only run one prediction at a time */
-  private queue: Promise<void> = Promise.resolve()
   private mounted = false
   private handedOver = false
 
@@ -84,6 +82,8 @@ export class GameFlow extends BaseScriptComponent {
     this.player.build()
     this.player.basePos = new vec3(0, this.stand.getPedestalTopY(), 0)
     this.player.yaw = (this.facingDeg * Math.PI) / 180
+    // walk on the spot while it's being built
+    this.player.play(this.player.walkClip, true)
     if (this.stand.camera) this.player.lookAtObject = this.stand.camera.getSceneObject()
     if (this.statusText) {
       const so = this.statusText.getSceneObject()
@@ -119,15 +119,9 @@ export class GameFlow extends BaseScriptComponent {
     this.busy++
     this.say("Making a mesh...")
     try {
-      const run = this.queue.then(() =>
-        my === this.ticket[i] && !this.handedOver ? this.generator.generate(tex, crop, ` slot ${i + 1}`) : null
-      )
-      this.queue = run.then(
-        () => {},
-        () => {}
-      )
-      const parts = await run
-      if (!parts || my !== this.ticket[i] || this.handedOver) return // the photo was deleted meanwhile
+      // scans run side by side: Replicate limits how often jobs can be started, not how many run at once
+      const parts = await this.generator.generate(tex, crop, ` slot ${i + 1}`)
+      if (my !== this.ticket[i] || this.handedOver) return // the photo was deleted meanwhile
       this.player.setSlotMesh(i, parts[0].mesh, parts[0].material)
       this.ready[i] = true
     } catch (e) {

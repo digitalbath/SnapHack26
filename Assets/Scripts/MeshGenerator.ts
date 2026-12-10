@@ -39,6 +39,7 @@ export class MeshGenerator extends BaseScriptComponent {
   private internet: InternetModule = require("LensStudio:InternetModule") as InternetModule
   private remoteMedia: RemoteMediaModule = require("LensStudio:RemoteMediaModule") as RemoteMediaModule
   private holder: SceneObject = null
+  private throttleLogged = false
 
   /**
    * Make a mesh from the part of the photo inside crop (-1..1 on both axes, like PhotoCaptureController's).
@@ -133,10 +134,15 @@ export class MeshGenerator extends BaseScriptComponent {
         "Replicate gave no answer in 75 s"
       )
       p = await res.json()
-      // throttled (accounts under $5 credit: one new prediction at a time): wait as told and retry
-      if (res.status === 429 && attempt < 6) {
-        const wait = Math.min(15, Math.max(2, (p && p.retry_after) || 5))
-        print(`[MeshGenerator] throttled, retrying in ${wait} s`)
+      // throttled (Replicate limits how often predictions can be created): wait as told, plus a little
+      // jitter so parallel scans don't all retry at the same moment
+      if (res.status === 429 && attempt < 15) {
+        if (!this.throttleLogged) {
+          this.throttleLogged = true
+          print(`[MeshGenerator] Replicate throttle: ${JSON.stringify(p).substring(0, 240)}`)
+        }
+        const wait = Math.min(12, Math.max(1, (p && p.retry_after) || 3)) + Math.random()
+        print(`[MeshGenerator] throttled, retrying in ${wait.toFixed(1)} s`)
         await this.sleep(wait)
         continue
       }
