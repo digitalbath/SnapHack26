@@ -70,7 +70,7 @@
     - // @input AssignableType_2 gesture
     - '// @input AssignableType_3 hint {"hint":"The HandSignVisibilityController on the tutorial animation"}'
     - '// @input Component.Camera camera {"hint":"Camera to place the tutorial in front of (found automatically if empty)"}'
-    - '// @input float showDelay = 7 {"hint":"Seconds after the stand is up before the tutorial shows (lets the intro play out)"}'
+    - '// @input float showDelay = 3.5 {"hint":"Seconds after the stand is up before the tutorial shows (lets the intro play out)"}'
     - '// @input float distanceCm = 45 {"hint":"How far in front of the camera (cm)"}'
     - '// @input float dropCm = 8 {"hint":"How far below eye level (cm)"}'
     - '// @input float followSpeed = 8 {"hint":"How quickly it catches up with your view (per second; higher = stiffer)"}'

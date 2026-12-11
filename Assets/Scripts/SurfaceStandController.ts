@@ -157,11 +157,11 @@ export class SurfaceStandController extends BaseScriptComponent {
 
   @input
   @hint("FIGHT button centre height above the stand's base (cm, before standScale)")
-  fightButtonHeightCm: number = 11.0
+  fightButtonHeightCm: number = 29.0
 
   @input
   @hint("FIGHT button distance in front of the stand's centre, on your side (cm, before standScale; the pedestal's radius is 22)")
-  fightButtonFrontCm: number = 30.0
+  fightButtonFrontCm: number = 41.0
 
   private phase: StandPhase = StandPhase.FindSurface
   private leftHand: TrackedHand | null = null
@@ -204,6 +204,7 @@ export class SurfaceStandController extends BaseScriptComponent {
   // Stand & skeleton visuals
   private standRoot: SceneObject | null = null
   private standContentRoot: SceneObject | null = null
+  private userFacingPivot: SceneObject | null = null
   private portalRingObj: SceneObject | null = null
   private portalRingMat: Material | null = null
   private skeletonRigRoot: SceneObject | null = null
@@ -904,6 +905,7 @@ export class SurfaceStandController extends BaseScriptComponent {
         break
       case StandPhase.Dismissing:
         this.updateDismiss(dt)
+        this.updateUserFacingPivot()
         this.updateFightButton(dt)
         this.hideOffscreenIndicator(false, dt)
         break
@@ -912,6 +914,7 @@ export class SurfaceStandController extends BaseScriptComponent {
         break
       case StandPhase.Restoring:
         this.updateRestore(dt)
+        this.updateUserFacingPivot()
         break
       case StandPhase.Active:
         this.updateHorizontalFollow(dt)
@@ -1174,6 +1177,25 @@ export class SurfaceStandController extends BaseScriptComponent {
     // Ground level ALWAYS stays locked to this.groundY (your zero Y)
     tr.setWorldPosition(new vec3(this.standX, this.groundY, this.standZ))
     tr.setWorldRotation(quat.fromEulerAngles(0, this.standYawRad, 0))
+    this.updateUserFacingPivot()
+  }
+
+  /**
+   * Keep the slots above the creature and the FIGHT button on the user-facing side of the platform
+   * always turned toward the camera, while the platform and creature themselves keep their fixed heading.
+   */
+  private updateUserFacingPivot(): void {
+    if (!this.userFacingPivot || !this.camera) {
+      return
+    }
+    const camPos = this.camera.getSceneObject().getTransform().getWorldPosition()
+    const dx = camPos.x - this.standX
+    const dz = camPos.z - this.standZ
+    if (dx * dx + dz * dz < 1e-4) {
+      return
+    }
+    const userYawRad = Math.atan2(dx, dz)
+    this.userFacingPivot.getTransform().setLocalRotation(quat.fromEulerAngles(0, userYawRad - this.standYawRad, 0))
   }
 
   private updateEmerging(dt: number): void {
@@ -2142,11 +2164,17 @@ export class SurfaceStandController extends BaseScriptComponent {
       this.buildHumanSkeleton(contentRoot)
     }
 
-    // 3 Unfilled Hexagonal Slots arranged horizontally above the skeleton
-    this.buildThreeEmptySlots(contentRoot)
+    // User-facing pivot around the stand's vertical axis: turns the 3 slots and FIGHT button toward the user
+    // while the pedestal and creature stay at their placed orientation.
+    const userFacingPivot = global.scene.createSceneObject("StandUserFacingPivot")
+    userFacingPivot.setParent(contentRoot)
+    this.userFacingPivot = userFacingPivot
 
-    // Interactive "FIGHT" button centered above the 3 slots (shown when all 3 slots are ready)
-    this.buildFightButton(contentRoot)
+    // 3 Unfilled Hexagonal Slots arranged in a low front arc around the pedestal (always facing the user)
+    this.buildThreeEmptySlots(userFacingPivot)
+
+    // Interactive "FIGHT" button floating above the 3 front-arc slots (shown when all 3 slots are ready)
+    this.buildFightButton(userFacingPivot)
   }
 
   private buildHumanSkeleton(parent: SceneObject): void {
@@ -2254,8 +2282,11 @@ export class SurfaceStandController extends BaseScriptComponent {
   private buildThreeEmptySlots(parent: SceneObject): void {
     this.slots = []
 
-    const slotXs = [-27.0 * this.standScale, 0.0, 27.0 * this.standScale]
-    const slotY = 92.0 * this.standScale
+    // Flush with the pedestal top (pedestal top is at y = 4.0 * standScale; hexDepth = 2.6 * standScale -> center y = 2.7)
+    // Placed on an r ≈ 40.5 arc outside the 28-radius pedestal so discs never clip into the base
+    const slotXs = [-28.5 * this.standScale, 0.0, 28.5 * this.standScale]
+    const slotY = 2.7 * this.standScale
+    const slotZs = [28.5 * this.standScale, 40.5 * this.standScale, 28.5 * this.standScale]
     const hexDiameter = 22.0 * this.standScale
     const hexDepth = 2.6 * this.standScale
     const emptyWellDiameter = 17.2 * this.standScale
@@ -2266,7 +2297,7 @@ export class SurfaceStandController extends BaseScriptComponent {
     for (let i = 0; i < 3; i++) {
       const slotRoot = global.scene.createSceneObject("EmptySlot_" + i)
       slotRoot.setParent(parent)
-      slotRoot.getTransform().setLocalPosition(new vec3(slotXs[i], slotY, 0))
+      slotRoot.getTransform().setLocalPosition(new vec3(slotXs[i], slotY, slotZs[i]))
 
       // Strictly horizontal circular backing platform (XZ plane)
       const hexObj = global.scene.createSceneObject("SlotHexFrame_" + i)
