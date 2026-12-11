@@ -155,6 +155,12 @@ export class GameFlow extends BaseScriptComponent {
     this.stand.onStandEmerging.push(() => this.mount())
     this.stand.onStandReady.push(() => this.onStandReady())
     this.stand.onStandReset.push(() => this.cancelIntroDemo())
+    if (this.stand.photoCaptureController) {
+      this.stand.photoCaptureController.setSilentCaptureBlocker(
+        "intro",
+        () => this.introActive || this.introRoarDriving
+      )
+    }
     this.stand.onSlotFilled.push((i, tex, crop) => this.make(i, tex, crop))
     this.stand.onSlotCleared.push((i) => this.clear(i))
     WorldCard.onReleased = (card) => this.pullIntoSlot(card)
@@ -299,7 +305,7 @@ export class GameFlow extends BaseScriptComponent {
   private updateIntroRoar() {
     if (!this.introRoarDriving || this.handedOver) return
     if (this.player.clip !== this.player.introClip) {
-      this.introRoarDriving = false
+      this.cancelIntroDemo()
       return
     }
     const ct = this.player.getActiveClipTime()

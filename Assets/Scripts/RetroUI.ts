@@ -17,6 +17,8 @@ export interface RetroPalette {
   text: vec4
   /** label glow (outline) colour */
   glow: vec4
+  /** optional semi-transparent backdrop behind the hologram frame (non-black for readability) */
+  holoBg?: vec4
 }
 
 import {HoloButtonFX} from "../YegorFX/HoloButton/HoloButtonFX"
@@ -35,7 +37,13 @@ const FONT_ADVANCE: {[ch: string]: number} = {
 
 export const RETRO = {
   /** FIGHT / REMATCH: the orange-gold of "CLASH" */
-  primary: {face: rgb(0x1a0d06, 0.82), accent: rgb(0xffa630), text: rgb(0xffe3a3), glow: rgb(0xff7a1a, 0.55)} as RetroPalette,
+  primary: {
+    face: rgb(0x1a0d06, 0.82),
+    accent: rgb(0xffa630),
+    text: rgb(0xffe3a3),
+    glow: rgb(0xff7a1a, 0.55),
+    holoBg: rgb(0x10446b, 0.56)
+  } as RetroPalette,
   /** BACK and other secondary actions: the cyan HUD lines */
   secondary: {face: rgb(0x06121f, 0.82), accent: rgb(0x46d8ff), text: rgb(0xf2fbff), glow: rgb(0x2fbfff, 0.5)} as RetroPalette,
   /** warnings (SLOTS FULL): a hot coral-red */
@@ -79,6 +87,7 @@ export class RetroButtonVisual {
     const lit = (c: vec4, t: number) => new vec4(c.x + (p.accent.x - c.x) * t, c.y + (p.accent.y - c.y) * t, c.z + (p.accent.z - c.z) * t, c.w)
     set("glow", p.accent, alpha * (0.12 + 0.2 * hover))
     set("face", lit(p.face, 0.12 * hover), alpha)
+    if (p.holoBg) set("holoBg", lit(p.holoBg, 0.16 * hover), alpha)
     set("edge", p.accent, alpha * (0.85 + 0.15 * hover))
     set("brackets", p.accent, alpha)
     if (this.text && this.text.textFill) this.text.textFill.color = new vec4(p.text.x, p.text.y, p.text.z, alpha)
@@ -192,6 +201,8 @@ export class RetroUI extends BaseScriptComponent {
     part("face", RetroUI.fan(RetroUI.chamfer(w, h, cut)), -0.04, renderOrder + 1)
     part("edge", RetroUI.ring(RetroUI.chamfer(w, h, cut), RetroUI.chamfer(w - 2 * edge, h - 2 * edge, cut - edge * 0.6)), -0.02, renderOrder + 2)
     part("brackets", RetroUI.brackets(w, h, edge), -0.02, renderOrder + 2)
+    } else if (palette.holoBg) {
+      part("holoBg", RetroUI.fan(RetroUI.chamfer(w * 1.05, h * 1.08, h * 0.28)), -0.06, renderOrder - 1)
     }
     const vis = new RetroButtonVisual(root, mats, palette)
     if (holo) {

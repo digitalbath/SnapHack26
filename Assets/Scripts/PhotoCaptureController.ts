@@ -204,6 +204,7 @@ export class PhotoCaptureController extends BaseScriptComponent {
   private generateListeners: GenerateCallback[] = []
   private captureBlockedChecker: (() => boolean) | null = null
   private captureBlockedNotifier: (() => void) | null = null
+  private silentCaptureBlockers: Map<string, () => boolean> = new Map()
   private tutorialCaptureInterceptor: (() => boolean) | null = null
 
   onAwake(): void {
@@ -526,6 +527,26 @@ export class PhotoCaptureController extends BaseScriptComponent {
   }
 
   /**
+   * Registers a silent capture blocker (e.g. during startup/intro) that prevents framing and
+   * screenshots without triggering the slots-full notice.
+   */
+  public setSilentCaptureBlocker(key: string, checker: (() => boolean) | null): void {
+    if (checker) {
+      this.silentCaptureBlockers.set(key, checker)
+    } else {
+      this.silentCaptureBlockers.delete(key)
+    }
+  }
+
+  public isCaptureSilentlyBlocked(): boolean {
+    let blocked = false
+    this.silentCaptureBlockers.forEach((checker) => {
+      if (checker()) blocked = true
+    })
+    return blocked
+  }
+
+  /**
    * Optional interceptor for a practice/tutorial capture. When it returns true,
    * shutter audio plays and the capture is consumed without spawning an orb or filling a slot.
    */
@@ -534,10 +555,16 @@ export class PhotoCaptureController extends BaseScriptComponent {
   }
 
   public isCaptureBlocked(): boolean {
+    if (this.isCaptureSilentlyBlocked()) {
+      return true
+    }
     return this.captureBlockedChecker ? this.captureBlockedChecker() : false
   }
 
   public checkAndNotifyCaptureBlocked(): boolean {
+    if (this.isCaptureSilentlyBlocked()) {
+      return true
+    }
     if (this.captureBlockedChecker && this.captureBlockedChecker()) {
       if (this.captureBlockedNotifier) {
         this.captureBlockedNotifier()

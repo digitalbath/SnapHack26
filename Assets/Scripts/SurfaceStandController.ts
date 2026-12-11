@@ -334,6 +334,10 @@ export class SurfaceStandController extends BaseScriptComponent {
       this.photoCaptureController.addGenerateListener((capturedTex: Texture | null, cropRect: Rect) => {
         this.onOrbGenerated(capturedTex, cropRect)
       })
+      this.photoCaptureController.setSilentCaptureBlocker(
+        "stand-phase",
+        () => this.phase !== StandPhase.Active
+      )
       this.photoCaptureController.setCaptureBlocker(
         () => this.areAllSlotsOccupied(),
         () => this.showSlotsFullNotice()
@@ -561,6 +565,9 @@ export class SurfaceStandController extends BaseScriptComponent {
     slot.loadingProgress = 1.0
     slot.loadingDoneElapsed = 0
     slot.loadingFailed = false
+    if (slot.loaderRoot) {
+      slot.loaderRoot.enabled = false
+    }
     slot.photoDiscObj.enabled = false
     slot.filledOrbObj.enabled = false
     if (this.slotFillAudio) this.slotFillAudio.play(1)
@@ -1379,19 +1386,8 @@ export class SurfaceStandController extends BaseScriptComponent {
               }
             }
           } else {
-            // 3D model ready: bright CLASH Gold completion flash, then settle into steady golden ready rim
-            slot.loadingDoneElapsed += dt
-            const flashT = Math.max(0.0, 1.0 - slot.loadingDoneElapsed / 0.65)
-            const r = 0.97 + 0.03 * flashT
-            const g = 0.72 + 0.22 * flashT
-            const b = 0.20 + 0.45 * flashT
-            const a = 0.58 + 0.42 * flashT
-            for (let k = 0; k < segCount; k++) {
-              const sm = slot.loaderSegMats[k]
-              if (sm) {
-                sm.mainPass.baseColor = new vec4(r, g, b, a)
-              }
-            }
+            // 3D model ready: hide the segmented loading ring around the slot
+            slot.loaderRoot.enabled = false
           }
         }
 
