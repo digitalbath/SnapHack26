@@ -1,0 +1,92 @@
+- !<AssetImportMetadata/6378c9bd-9c6b-48f8-bb3d-621868e911f7>
+  ImportedAssetIds:
+    TypeScriptAsset: !<reference> e7c4c0bd-ca21-429c-bc76-08c6793f2865
+  ImporterName: TypeScriptAssetImporter
+  PrimaryAsset: !<reference> e7c4c0bd-ca21-429c-bc76-08c6793f2865
+  PackageType: NotAPackage
+  LegacyPackagePolicy: ~
+  ExtraData:
+    {}
+  AssetDataMap:
+    TypeScriptAsset: !<own> fc948e5b-2f15-45cb-8088-d5e5b27ca7d0
+  DependentFiles:
+    []
+  ImporterSettings: !<AssetImporterSettings>
+    {}
+  CompressionSettings: !<own> 00000000-0000-0000-0000-000000000000
+- !<TypeScriptAssetData/fc948e5b-2f15-45cb-8088-d5e5b27ca7d0>
+  SvgIcon: ""
+  SetupScript:
+    code: ""
+  Description: ""
+  VersionMajor: 0
+  VersionMinor: 0
+  VersionPatch: 0
+  VersionPrerelease: ""
+  UpdateOrder: 0
+  RunInEditor: false
+  ComponentUid: 8b3fb0a3-e17d-4d65-ab9e-c53b228101df
+  ExportUid: 00000000-0000-0000-0000-000000000000
+  PackagePolicy: CanBeUnpacked
+  ScriptInputsHidden:
+    arcHeight: false
+    blastFX: false
+    burnTime: false
+    curve: false
+    distance: false
+    fireColorA: false
+    fireColorB: false
+    fireFX: false
+    fireIntensity: false
+    floorY: false
+    gravity: false
+    interval: false
+    intervalJitter: false
+    spriteHeight: false
+    spriteMaterial: false
+    texture: false
+  ScriptTypesHidden:
+    {}
+  ReadMe: !<reference> 00000000-0000-0000-0000-000000000000
+  DeclarationFile: !<reference> 00000000-0000-0000-0000-000000000000
+  Tags:
+    []
+  Attachments:
+    []
+  DefaultScriptInputs:
+    - texture: !<reference.Texture> 00000000-0000-0000-0000-000000000000
+      spriteMaterial: !<reference.Material> 00000000-0000-0000-0000-000000000000
+      spriteHeight: !<float> 24.000000
+      interval: !<float> 10.000000
+      intervalJitter: 2.500000
+      distance: !<Vec2> {x: 200.000000, y: 380.000000}
+      arcHeight: !<Vec2> {x: 70.000000, y: 140.000000}
+      curve: !<float> 90.000000
+      gravity: !<float> 980.000000
+      blastFX: !<MappingBased.AssignableType_1> 00000000-0000-0000-0000-000000000000
+      fireFX: !<MappingBased.AssignableType_2> 00000000-0000-0000-0000-000000000000
+      burnTime: !<Vec2> {x: 5.000000, y: 8.000000}
+      fireColorA: !<Vec4> {x: 1.000000, y: 0.200000, z: 0.750000, w: 1.000000}
+      fireColorB: !<Vec4> {x: 0.200000, y: 0.850000, z: 1.000000, w: 1.000000}
+      fireIntensity: 1.150000
+      floorY: !<float> -136.000000
+  ScriptTypes:
+    -
+      {}
+  InputLines:
+    - '// @input Asset.Texture texture {"hint":"Image of the object that gets kicked out (with alpha)"}'
+    - '// @input Asset.Material spriteMaterial {"hint":"Unlit sprite material (e.g. GenPreview/GenUnlit.mat); cloned at runtime"}'
+    - '// @input float spriteHeight = 24 {"hint":"Sprite height in cm"}'
+    - '// @input float interval = 10 {"hint":"Average seconds between ejections (across all clash pairs)"}'
+    - '// @input float intervalJitter = 2.5 {"hint":"± random seconds added to each interval"}'
+    - '// @input vec2 distance = {180,320} {"hint":"Horizontal flight distance range in cm"}'
+    - '// @input vec2 arcHeight = {70,140} {"hint":"Peak height above the clash point, cm"}'
+    - '// @input float curve = 60 {"hint":"Max sideways curve of the flight path, cm (random side)"}'
+    - '// @input float gravity = 980 {"hint":"Gravity, cm/s²"}'
+    - '// @input AssignableType_1 blastFX {"hint":"ImpactFX with Explosion.graphVfx: the blast on landing"}'
+    - '// @input AssignableType_2 fireFX {"hint":"ImpactFX with CyberFire.graphVfx: the burning patch on the floor"}'
+    - '// @input vec2 burnTime = {5,8} {"hint":"Burn time range in seconds"}'
+    - '// @input vec4 fireColorA = {1,0.2,0.75,1} {"widget":"color"}'
+    - '// @input vec4 fireColorB = {0.2,0.85,1,1} {"widget":"color"}'
+    - // @input float fireIntensity = 1.15
+    - '// @input float floorY = -136 {"hint":"Floor height (world Y, cm). Overwritten by FloorLevel.sync()"}'

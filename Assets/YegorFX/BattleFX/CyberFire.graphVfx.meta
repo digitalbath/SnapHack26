@@ -1,0 +1,57 @@
+- !<AssetImportMetadata/993bdea4-3f39-4239-abee-25b67d0221f5>
+  ImportedAssetIds:
+    VFXGraph: !<reference> 744708bc-b733-4284-87fe-8910a3edef3e
+  ImporterName: VFXAssetImporter
+  PrimaryAsset: !<reference> 744708bc-b733-4284-87fe-8910a3edef3e
+  PackageType: NotAPackage
+  LegacyPackagePolicy: ~
+  ExtraData:
+    {}
+  AssetDataMap:
+    VFXGraph: !<own> c7c52c29-9ed4-4ae9-8d5f-f13849c36cd5
+  DependentFiles:
+    []
+  ImporterSettings: !<AssetImporterSettings>
+    {}
+  CompressionSettings: !<own> 00000000-0000-0000-0000-000000000000
+- !<VFXAssetData/c7c52c29-9ed4-4ae9-8d5f-f13849c36cd5>
+  SystemPassProperties:
+    0: !<VFXSystemPassProperties>
+      PassPropertiesMap:
+        feedback_0: !<VFXPassProperties>
+          PropertyMap:
+            {}
+          Defines:
+            []
+          Mesh: !<reference> 00000000-0000-0000-0000-000000000000
+        render_0_0: !<VFXPassProperties>
+          PropertyMap:
+            colorB:
+              typeIdx: 5
+              value: {x: 0.200000, y: 0.200000, z: 0.200000, w: 0.200000}
+            intensity:
+              typeIdx: 1
+              value: 1.600000
+          Defines:
+            []
+          Mesh: !<reference> 00000000-0000-0000-0000-000000000000
+        simulate_0: !<VFXPassProperties>
+          PropertyMap:
+            spawnPosition:
+              typeIdx: 4
+              value: {x: 0.000000, y: 0.000000, z: 0.000000}
+            scale:
+              typeIdx: 1
+              value: 1.000000
+            colorA:
+              typeIdx: 5
+              value: {x: 1.000000, y: 1.000000, z: 1.000000, w: 1.000000}
+            colorB:
+              typeIdx: 5
+              value: {x: 0.200000, y: 0.200000, z: 0.200000, w: 0.200000}
+            duration:
+              typeIdx: 1
+              value: 6.000000
+          Defines:
+            []
+          Mesh: !<reference> 00000000-0000-0000-0000-000000000000

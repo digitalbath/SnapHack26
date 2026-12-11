@@ -1,3 +1,4 @@
+import {HoloSurfaceFX} from "../../YegorFX/HoloSurface/HoloSurfaceFX"
 /**
  * Creature - a rigged creature built from scanned objects.
  *
@@ -112,6 +113,20 @@ export class Creature extends BaseScriptComponent {
   @input
   @allowUndefined
   boneMaterial: Material
+
+  @input
+  @hint("Draw the bone sticks with Yegor's glitchy hologram box look (HoloSurfaceFX) instead of Bone Material")
+  holoSticks: boolean = true
+
+  @input
+  @widget(new ColorWidget())
+  @showIf("holoSticks")
+  holoTint: vec4 = new vec4(0.2, 0.85, 1.0, 1)
+
+  @input
+  @widget(new ColorWidget())
+  @showIf("holoSticks")
+  holoAccent: vec4 = new vec4(1.0, 0.25, 0.75, 1)
 
   @input
   @hint("Clips by the end of their name; a comma list picks one at random each time. Empty or not found: faked in code")
@@ -318,7 +333,8 @@ export class Creature extends BaseScriptComponent {
       this.stickKeys.push({o, key: b.o.name.replace(/_[LR]$/, "")})
       const v = o.createComponent("Component.RenderMeshVisual")
       v.mesh = this.boneMesh
-      v.mainMaterial = this.boneMaterial
+      if (this.holoSticks) HoloSurfaceFX.apply(v, {tint: this.holoTint, accent: this.holoAccent})
+      else v.mainMaterial = this.boneMaterial
       const sc = new vec3(thick / ext.x, b.len / ext.y, thick / ext.z)
       const t = o.getTransform()
       t.setLocalScale(sc)

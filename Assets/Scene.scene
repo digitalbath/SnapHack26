@@ -577,6 +577,21 @@
   ScriptTypes:
     "":
       {}
+- !<SceneObject/18e2b1e9-a60b-4aba-b1cb-d8e86f1d8eea>
+  PrefabRemaps:
+    []
+  Name: FX_EjectBlast
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Scale: {x: 1.000000, y: 1.000000, z: 1.000000}
+    HasSegmentScaleCompensation: false
+  Children:
+    []
+  Components:
+    - !<own> 1a7fbcb9-4fc0-4e4a-8745-7a5596e9d9ea
 - !<SceneObject/1905ee79-d3f3-46a0-8ae8-231d44814444>
   PrefabRemaps:
     []
@@ -612,6 +627,23 @@
   BlendNormals: false
   BlendShapes:
     {}
+- !<ScriptComponent/1a7fbcb9-4fc0-4e4a-8745-7a5596e9d9ea>
+  PrefabRemaps:
+    []
+  Name: ImpactFX
+  Enabled: true
+  ScriptAsset: !<reference> cacd7a12-52eb-4526-a776-6e193996583b
+  ScriptInputsDefault:
+    {}
+  ScriptTypesDefault:
+    {}
+  ScriptInputs:
+    "":
+      vfxAsset: !<reference.VFXAsset> 5557b4bd-866f-49ae-9fed-d35f2bb5630c
+      poolSize: !<float> 2.000000
+  ScriptTypes:
+    "":
+      {}
 - !<ScriptComponent/1b5e3763-b352-4feb-9ae3-7fbbef20ae2f>
   PrefabRemaps:
     []
@@ -689,6 +721,23 @@
     - !<own> 6feb8d62-705b-47ca-a351-a54bb859e6c2
   Components:
     - !<own> 9f471484-d97b-4fc4-9d53-4f9926c45755
+- !<ScriptComponent/1fa32d96-e5d2-4247-8bc4-43229167be1e>
+  PrefabRemaps:
+    []
+  Name: ImpactFX
+  Enabled: true
+  ScriptAsset: !<reference> cacd7a12-52eb-4526-a776-6e193996583b
+  ScriptInputsDefault:
+    {}
+  ScriptTypesDefault:
+    {}
+  ScriptInputs:
+    "":
+      vfxAsset: !<reference.VFXAsset> 744708bc-b733-4284-87fe-8910a3edef3e
+      poolSize: !<float> 2.000000
+  ScriptTypes:
+    "":
+      {}
 - !<SceneObject/2056bcac-bb7b-4da5-94f0-ddace557e075>
   PrefabRemaps:
     []
@@ -1700,6 +1749,9 @@
     slotCount: true
     boneMesh: true
     boneMaterial: true
+    holoSticks: true
+    holoTint: true
+    holoAccent: true
     idleClip: true
     walkClip: true
     attackClip: true
@@ -1739,6 +1791,9 @@
       slotCount: !<float> 0.000000
       boneMesh: !<reference.RenderMesh> 00000000-0000-0000-0000-000000000000
       boneMaterial: !<reference.Material> 00000000-0000-0000-0000-000000000000
+      holoSticks: true
+      holoTint: !<Vec4> {x: 0.200000, y: 0.850000, z: 1.000000, w: 1.000000}
+      holoAccent: !<Vec4> {x: 1.000000, y: 0.250000, z: 0.750000, w: 1.000000}
       idleClip: idle
       walkClip: walk
       attackClip: attack
@@ -1878,6 +1933,48 @@
   ScriptTypes:
     "":
       {}
+- !<ScriptComponent/526ac78f-9eb3-49e2-a833-b78c542da687>
+  PrefabRemaps:
+    []
+  Name: ClashEjector
+  Enabled: true
+  ScriptAsset: !<reference> e7c4c0bd-ca21-429c-bc76-08c6793f2865
+  ScriptInputsDefault:
+    spriteHeight: true
+    interval: true
+    intervalJitter: true
+    distance: true
+    arcHeight: true
+    curve: true
+    gravity: true
+    burnTime: true
+    fireColorA: true
+    fireColorB: true
+    fireIntensity: true
+    floorY: true
+  ScriptTypesDefault:
+    {}
+  ScriptInputs:
+    "":
+      texture: !<reference.Texture> d60fe5bb-902d-4f12-a99f-b1373e23d430
+      spriteMaterial: !<reference.Material> b40500a6-e078-4705-bd93-0ae3b7e02ecd
+      spriteHeight: !<float> 24.000000
+      interval: !<float> 10.000000
+      intervalJitter: 2.500000
+      distance: !<Vec2> {x: 200.000000, y: 380.000000}
+      arcHeight: !<Vec2> {x: 70.000000, y: 140.000000}
+      curve: !<float> 90.000000
+      gravity: !<float> 980.000000
+      blastFX: !<MappingBased.AssignableType_1> 1a7fbcb9-4fc0-4e4a-8745-7a5596e9d9ea
+      fireFX: !<MappingBased.AssignableType_2> 1fa32d96-e5d2-4247-8bc4-43229167be1e
+      burnTime: !<Vec2> {x: 5.000000, y: 8.000000}
+      fireColorA: !<Vec4> {x: 1.000000, y: 0.200000, z: 0.750000, w: 1.000000}
+      fireColorB: !<Vec4> {x: 0.200000, y: 0.850000, z: 1.000000, w: 1.000000}
+      fireIntensity: 1.150000
+      floorY: !<float> -136.000000
+  ScriptTypes:
+    "":
+      {}
 - !<AudioComponent/53cb7d9c-ac32-4183-835c-2f4428f7b695>
   PrefabRemaps:
     []
@@ -1964,6 +2061,22 @@
     - !<own> 36fba612-587d-4b09-90df-7aaaad99e0c6
   Components:
     []
+- !<SceneObject/5c61c97f-67a4-4119-bcf0-52fe35f33a08>
+  PrefabRemaps:
+    []
+  Name: Clash Ejector
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Scale: {x: 1.000000, y: 1.000000, z: 1.000000}
+    HasSegmentScaleCompensation: false
+  Children:
+    - !<own> 18e2b1e9-a60b-4aba-b1cb-d8e86f1d8eea
+    - !<own> dbfba101-8d0a-4ab6-a290-d8e1937900a8
+  Components:
+    - !<own> 526ac78f-9eb3-49e2-a833-b78c542da687
 - !<SceneObject/5ecbaea5-a358-44cd-ae8d-85cd1f836490>
   PrefabRemaps:
     []
@@ -3496,6 +3609,7 @@
       debrisFX: !<MappingBased.AssignableType_5> f2e341bc-ffbe-412f-9ed4-3a8b38d6a715
       explosionFX: !<MappingBased.AssignableType_6> c3d1ec98-1831-4070-883f-bff87e59fca0
       coolantFX: !<MappingBased.AssignableType_7> b46b2f12-1eb5-4ea8-80ab-83d5e974d762
+      ejector: !<MappingBased.AssignableType_8> 526ac78f-9eb3-49e2-a833-b78c542da687
   ScriptTypes:
     "":
       {}
@@ -3579,6 +3693,7 @@
     - !<own> f4bd9a7e-4839-4653-8a51-f9e6a7723f4d
     - !<own> 2946efb4-f94a-4081-9e66-081841ad4981
     - !<own> d4462501-ad1e-48c3-b60f-cee9f15923f5
+    - !<own> 5c61c97f-67a4-4119-bcf0-52fe35f33a08
   Components:
     - !<own> 9b6f2ada-c0f4-4096-a5d6-1a8b49d4531b
 - !<SceneObject/c0d9ecdf-ca4f-4e40-ade0-f1b4417be4ff>
@@ -3803,6 +3918,10 @@
     introRoarStartClipTime: true
     introRoarSlowStartSec: true
     introRoarSlowEndSec: true
+    genSprites: true
+    genSpriteHeightCm: true
+    genSpriteLiftCm: true
+    genExpectedSeconds: true
   ScriptTypesDefault:
     {}
   ScriptInputs:
@@ -3832,6 +3951,10 @@
         - !<reference> 9082eae5-8024-4d74-9320-7cf2b703cfb7
         - !<reference> 8ed5b008-40ff-400d-8405-5651bbe472de
         - !<reference> 51398cf7-ebfa-4b50-ac84-be2eb7825155
+      genSprites: true
+      genSpriteHeightCm: !<float> 14.000000
+      genSpriteLiftCm: !<float> 2.000000
+      genExpectedSeconds: !<float> 20.000000
   ScriptTypes:
     "":
       {}
@@ -3967,6 +4090,21 @@
     []
   Components:
     []
+- !<SceneObject/dbfba101-8d0a-4ab6-a290-d8e1937900a8>
+  PrefabRemaps:
+    []
+  Name: FX_CyberFire
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Scale: {x: 1.000000, y: 1.000000, z: 1.000000}
+    HasSegmentScaleCompensation: false
+  Children:
+    []
+  Components:
+    - !<own> 1fa32d96-e5d2-4247-8bc4-43229167be1e
 - !<ScriptComponent/de7be13e-22ae-42b9-8908-3725fabeb5e4>
   PrefabRemaps:
     []
@@ -3985,6 +4123,9 @@
     power: true
     eyeSize: true
     lookAround: true
+    holoSticks: true
+    holoTint: true
+    holoAccent: true
     idleClip: true
     walkClip: true
     attackClip: true
@@ -4018,6 +4159,9 @@
       slotCount: !<float> 3.000000
       boneMesh: !<reference.RenderMesh> 62b6160e-7a2e-4c12-9d1e-2bcd724cf9a5
       boneMaterial: !<reference.Material> 43eaaff6-fd6a-465c-9c01-4f1396ba9b31
+      holoSticks: true
+      holoTint: !<Vec4> {x: 0.200000, y: 0.850000, z: 1.000000, w: 1.000000}
+      holoAccent: !<Vec4> {x: 1.000000, y: 0.250000, z: 0.750000, w: 1.000000}
       idleClip: idle
       walkClip: walk
       attackClip: attack

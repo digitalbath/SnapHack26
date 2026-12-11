@@ -1,0 +1,513 @@
+SchemaVersion: 1
+Nodes:
+  ChildNodes:
+    Node0:
+      DependencyIndex: 0
+      LevelID: 10
+      NodeCount: 0
+      NodeType: 1
+      Ports:
+        Channels:
+          ItemIndex: 0
+          ItemList: "rgba : rgb"
+        Default:
+          Variable: [0.2, 0.85, 1.0, 1.0]
+        Output:
+          IOType: 1
+          Variable: [0.0, 0.0, 0.0, 0.0]
+        ScriptName:
+          String: tint
+        SortIndex:
+          Variable: 0
+        UniqueID:
+          String: Tint
+      PositionX: -600
+      PositionY: -300
+      TemplateID: nodes_inputs_parameters_color
+      Title1: Color Parameter
+      Title2: Tint
+    Node1:
+      DependencyIndex: 1
+      LevelID: 11
+      NodeCount: 0
+      NodeType: 1
+      Ports:
+        Channels:
+          ItemIndex: 0
+          ItemList: "rgba : rgb"
+        Default:
+          Variable: [1.0, 0.2, 0.75, 1.0]
+        Output:
+          IOType: 1
+          Variable: [0.0, 0.0, 0.0, 0.0]
+        ScriptName:
+          String: accent
+        SortIndex:
+          Variable: 1
+        UniqueID:
+          String: Accent (glitch)
+      PositionX: -600
+      PositionY: -180
+      TemplateID: nodes_inputs_parameters_color
+      Title1: Color Parameter
+      Title2: Accent (glitch)
+    Node2:
+      DependencyIndex: 2
+      LevelID: 12
+      NodeCount: 0
+      NodeType: 1
+      Ports:
+        Channels:
+          ItemIndex: 5
+          ItemList: "xyzw : rgba : xyz : rgb : xy : x"
+        Default:
+          Variable: 1.0
+        Output:
+          IOType: 1
+          Variable: 0.0
+        ScriptName:
+          String: intensity
+        SortIndex:
+          Variable: 2
+        Step:
+          Variable: 0.01
+        Title:
+          String: "Intensity"
+      PositionX: -600
+      PositionY: -60
+      TemplateID: nodes_inputs_parameters_float
+      Title1: Float Parameter
+      Title2: "Intensity"
+    Node3:
+      DependencyIndex: 3
+      LevelID: 13
+      NodeCount: 0
+      NodeType: 1
+      Ports:
+        Channels:
+          ItemIndex: 2
+          ItemList: "xyzw : rgba : xyz : rgb : xy : x"
+        Default:
+          Variable: [-0.5, -0.5, -0.5]
+        Output:
+          IOType: 1
+          Variable: [0.0, 0.0, 0.0]
+        ScriptName:
+          String: boxMin
+        SortIndex:
+          Variable: 3
+        Step:
+          Variable: 0.01
+        Title:
+          String: "Box Min (object)"
+      PositionX: -600
+      PositionY: 60
+      TemplateID: nodes_inputs_parameters_float
+      Title1: Float Parameter
+      Title2: "Box Min (object)"
+    Node4:
+      DependencyIndex: 4
+      LevelID: 14
+      NodeCount: 0
+      NodeType: 1
+      Ports:
+        Channels:
+          ItemIndex: 2
+          ItemList: "xyzw : rgba : xyz : rgb : xy : x"
+        Default:
+          Variable: [0.5, 0.5, 0.5]
+        Output:
+          IOType: 1
+          Variable: [0.0, 0.0, 0.0]
+        ScriptName:
+          String: boxMax
+        SortIndex:
+          Variable: 4
+        Step:
+          Variable: 0.01
+        Title:
+          String: "Box Max (object)"
+      PositionX: -600
+      PositionY: 180
+      TemplateID: nodes_inputs_parameters_float
+      Title1: Float Parameter
+      Title2: "Box Max (object)"
+    Node5:
+      DependencyIndex: 5
+      LevelID: 15
+      NodeCount: 0
+      NodeType: 1
+      Ports:
+        Channels:
+          ItemIndex: 5
+          ItemList: "xyzw : rgba : xyz : rgb : xy : x"
+        Default:
+          Variable: 0.35
+        Output:
+          IOType: 1
+          Variable: 0.0
+        ScriptName:
+          String: edgeWidth
+        SortIndex:
+          Variable: 5
+        Step:
+          Variable: 0.01
+        Title:
+          String: "Edge Width (cm)"
+      PositionX: -600
+      PositionY: 300
+      TemplateID: nodes_inputs_parameters_float
+      Title1: Float Parameter
+      Title2: "Edge Width (cm)"
+    Node6:
+      DependencyIndex: 6
+      LevelID: 16
+      NodeCount: 0
+      NodeType: 1
+      Ports:
+        Channels:
+          ItemIndex: 5
+          ItemList: "xyzw : rgba : xyz : rgb : xy : x"
+        Default:
+          Variable: 2.5
+        Output:
+          IOType: 1
+          Variable: 0.0
+        ScriptName:
+          String: gridSize
+        SortIndex:
+          Variable: 6
+        Step:
+          Variable: 0.01
+        Title:
+          String: "Grid Size (cm)"
+      PositionX: -600
+      PositionY: 420
+      TemplateID: nodes_inputs_parameters_float
+      Title1: Float Parameter
+      Title2: "Grid Size (cm)"
+    Node7:
+      DependencyIndex: 7
+      LevelID: 17
+      NodeCount: 0
+      NodeType: 1
+      Ports:
+        Channels:
+          ItemIndex: 5
+          ItemList: "xyzw : rgba : xyz : rgb : xy : x"
+        Default:
+          Variable: 0.18
+        Output:
+          IOType: 1
+          Variable: 0.0
+        ScriptName:
+          String: fillAmount
+        SortIndex:
+          Variable: 7
+        Step:
+          Variable: 0.01
+        Title:
+          String: "Fill Amount"
+      PositionX: -600
+      PositionY: 540
+      TemplateID: nodes_inputs_parameters_float
+      Title1: Float Parameter
+      Title2: "Fill Amount"
+    Node8:
+      DependencyIndex: 8
+      LevelID: 18
+      NodeCount: 0
+      NodeType: 1
+      Ports:
+        Channels:
+          ItemIndex: 5
+          ItemList: "xyzw : rgba : xyz : rgb : xy : x"
+        Default:
+          Variable: 0.6
+        Output:
+          IOType: 1
+          Variable: 0.0
+        ScriptName:
+          String: scanDensity
+        SortIndex:
+          Variable: 8
+        Step:
+          Variable: 0.01
+        Title:
+          String: "Scanlines per cm"
+      PositionX: -600
+      PositionY: 660
+      TemplateID: nodes_inputs_parameters_float
+      Title1: Float Parameter
+      Title2: "Scanlines per cm"
+    Node9:
+      DependencyIndex: 9
+      LevelID: 19
+      NodeCount: 0
+      NodeType: 1
+      Ports:
+        Channels:
+          ItemIndex: 5
+          ItemList: "xyzw : rgba : xyz : rgb : xy : x"
+        Default:
+          Variable: 0.6
+        Output:
+          IOType: 1
+          Variable: 0.0
+        ScriptName:
+          String: glitchAmount
+        SortIndex:
+          Variable: 9
+        Step:
+          Variable: 0.01
+        Title:
+          String: "Glitch Amount"
+      PositionX: -600
+      PositionY: 780
+      TemplateID: nodes_inputs_parameters_float
+      Title1: Float Parameter
+      Title2: "Glitch Amount"
+    Node10:
+      DependencyIndex: 10
+      LevelID: 20
+      NodeCount: 0
+      NodeType: 1
+      Ports:
+        Channels:
+          ItemIndex: 5
+          ItemList: "xyzw : rgba : xyz : rgb : xy : x"
+        Default:
+          Variable: 0.0
+        Output:
+          IOType: 1
+          Variable: 0.0
+        ScriptName:
+          String: timeOffset
+        SortIndex:
+          Variable: 10
+        Step:
+          Variable: 0.01
+        Title:
+          String: "Time Offset (s)"
+      PositionX: -600
+      PositionY: 900
+      TemplateID: nodes_inputs_parameters_float
+      Title1: Float Parameter
+      Title2: "Time Offset (s)"
+    Node11:
+      DependencyIndex: 11
+      LevelID: 0
+      NodeCount: 0
+      NodeType: 1
+      Ports:
+        Code:
+          ClassType1: TEXT
+          String: |
+            input_vec4 Tint;
+            input_vec4 Accent;
+            input_float Intensity;
+            input_vec3 BoxMin;
+            input_vec3 BoxMax;
+            input_float EdgeWidth;
+            input_float GridSize;
+            input_float FillAmount;
+            input_float ScanDensity;
+            input_float GlitchAmount;
+            input_float TimeOffset;
+            output_vec4 result;
+            
+            // distance (world cm) from this surface point to the nearest box edge on its face
+            float edgeDist(vec3 p, vec3 n, vec3 s)
+            {
+            	vec3 c = (BoxMin + BoxMax) * 0.5;
+            	vec3 h = max((BoxMax - BoxMin) * 0.5, vec3(1e-4));
+            	vec3 d = (h - abs(p - c)) * s;
+            	vec3 an = abs(n);
+            	// ignore the axis the face is perpendicular to
+            	if (an.x >= an.y && an.x >= an.z) return min(d.y, d.z);
+            	if (an.y >= an.z) return min(d.x, d.z);
+            	return min(d.x, d.y);
+            }
+            
+            vec2 facePlane(vec3 p, vec3 n, vec3 s)
+            {
+            	vec3 w = p * s;
+            	vec3 an = abs(n);
+            	if (an.x >= an.y && an.x >= an.z) return w.yz;
+            	if (an.y >= an.z) return w.xz;
+            	return w.xy;
+            }
+            
+            float frame(float ed)
+            {
+            	float outer = 1.0 - smoothstep(0.0, EdgeWidth, ed);
+            	float glow = exp(-ed / max(EdgeWidth * 3.0, 0.01)) * 0.35;
+            	// thin inner line, like a HUD frame
+            	float inner = 1.0 - smoothstep(0.0, EdgeWidth * 0.35, abs(ed - EdgeWidth * 3.5));
+            	return outer + glow + inner * 0.6;
+            }
+            
+            void main()
+            {
+            	float t = system.getTimeElapsed() + TimeOffset;
+            	float g = clamp(GlitchAmount, 0.0, 1.0);
+            	vec3 p = system.getSurfacePositionObjectSpace();
+            	vec3 n = system.getSurfaceNormalObjectSpace();
+            	vec3 wp = system.getSurfacePositionWorldSpace();
+            	mat4 M = system.getMatrixWorld();
+            	vec3 s = vec3(length(M[0].xyz), length(M[1].xyz), length(M[2].xyz));
+            
+            	// glitch bursts: a few world-space horizontal bands tear sideways (object X), stronger RGB split
+            	float burst = step(1.0 - 0.4 * g, system.getRandomFloat(vec2(floor(t * 8.0), 3.0)));
+            	float band = floor(wp.y / 5.0);
+            	float slice = system.getRandomFloat(vec2(band, floor(t * 12.0)));
+            	float tear = (slice - 0.5) * 2.0 * step(0.55, slice) * burst * g;     // -1..1 in tearing bands
+            	vec3 shift = vec3(tear * 3.0 / max(s.x, 1e-4), 0.0, 0.0);              // up to 3 cm
+            	float ca = (0.4 + burst * 1.6) * g / max(s.x, 1e-4);                     // split in cm -> object units
+            	vec3 sp = p + shift;
+            
+            	float eG = frame(edgeDist(sp, n, s));
+            	float eR = frame(edgeDist(sp + vec3(ca, 0.0, 0.0), n, s));
+            	float eB = frame(edgeDist(sp - vec3(ca, 0.0, 0.0), n, s));
+            
+            	// faint face grid
+            	vec2 fp = facePlane(sp, n, s) / max(GridSize, 0.01);
+            	vec2 gl = abs(fract(fp) - 0.5);
+            	float grid = smoothstep(0.46, 0.5, max(gl.x, gl.y));
+            
+            	// chunky world-space scanlines + interlaced fields + rolling bright band
+            	float row = floor(wp.y * ScanDensity);
+            	float field = mod(floor(t * 12.0), 2.0);
+            	float interlace = mix(0.55, 1.0, 1.0 - abs(mod(row, 2.0) - field));
+            	float scan = 0.6 + 0.4 * sin((wp.y * ScanDensity * 0.5 - t * 1.5) * 6.2831853);
+            	float rb = (fract(wp.y / 40.0 - t * 0.5) - 0.5) * 6.0;
+            	float roll = 1.0 + 0.8 * exp(-rb * rb);
+            
+            	// fresnel rim from the real normals (works for any mesh)
+            	vec3 N = normalize(system.getSurfaceNormalWorldSpace());
+            	vec3 V = normalize(system.getCameraPosition() - wp);
+            	float fr = 1.0 - abs(dot(N, V));
+            	float fres = fr * fr;
+            
+            	float fill = FillAmount * (0.35 + 0.65 * scan) * interlace;
+            	vec3 base = Tint.rgb * (fill + grid * 0.3 + fres * 0.5) * roll;
+            	vec3 edges = vec3(eR, eG, eB) * Tint.rgb * 1.6;
+            	edges += vec3(max(eR - eG, 0.0), 0.0, max(eB - eG, 0.0)) * Accent.rgb;  // coloured fringes in the split
+            	vec3 col = base + edges;
+            	// glitch bands flash the accent colour
+            	col = mix(col, Accent.rgb * (eG + 0.4), abs(tear) * 0.6);
+            
+            	float nf = system.getRandomFloat(vec2(floor(t * 24.0), 7.0));
+            	float flick = 0.88 + 0.12 * nf;
+            	float drop = nf < 0.08 * g ? 0.25 : 1.0;
+            	col *= Intensity * flick * drop;
+            	result = vec4(max(col, vec3(0.0)), 1.0);
+            }
+
+        CustomCodeNodeAsset:
+          ClassType1: REFUID
+          String: ""
+        ID:
+          Variable: 0
+        Stage:
+          ItemIndex: 1
+          ItemList: "Vertex : Pixel"
+        Title:
+          String: Holo Surface
+        Tint:
+          Connection0:
+            NodeLevelID: 10
+            PortID: Output
+          Variable: [0.2, 0.85, 1.0, 1.0]
+        Accent:
+          Connection0:
+            NodeLevelID: 11
+            PortID: Output
+          Variable: [1.0, 0.2, 0.75, 1.0]
+        Intensity:
+          Connection0:
+            NodeLevelID: 12
+            PortID: Output
+          Variable: 1.0
+        BoxMin:
+          Connection0:
+            NodeLevelID: 13
+            PortID: Output
+          Variable: [-0.5, -0.5, -0.5]
+        BoxMax:
+          Connection0:
+            NodeLevelID: 14
+            PortID: Output
+          Variable: [0.5, 0.5, 0.5]
+        EdgeWidth:
+          Connection0:
+            NodeLevelID: 15
+            PortID: Output
+          Variable: 0.35
+        GridSize:
+          Connection0:
+            NodeLevelID: 16
+            PortID: Output
+          Variable: 2.5
+        FillAmount:
+          Connection0:
+            NodeLevelID: 17
+            PortID: Output
+          Variable: 0.18
+        ScanDensity:
+          Connection0:
+            NodeLevelID: 18
+            PortID: Output
+          Variable: 0.6
+        GlitchAmount:
+          Connection0:
+            NodeLevelID: 19
+            PortID: Output
+          Variable: 0.6
+        TimeOffset:
+          Connection0:
+            NodeLevelID: 20
+            PortID: Output
+          Variable: 0.0
+        ngs_Height:
+          Variable: 400
+        ngs_Version:
+          String: 0.1.0
+        result:
+          IOType: 1
+          Variable: [0.0, 0.0, 0.0, 0.0]
+      PositionX: -60
+      PositionY: 90
+      TemplateID: node_util_custom
+      TemplateVersionMinor: 2
+      Title1: Holo Surface
+    Node12:
+      DependencyIndex: 12
+      CommentSizeX: 0
+      CommentSizeY: 0
+      LevelID: 4
+      NodeCount: 0
+      NodeType: 1
+      Ports:
+        FinalColor:
+          ClassType1: COLOR
+          Connection0:
+            NodeLevelID: 0
+            PortID: result
+          Variable: [1.0, 1.0, 1.0, 1.0]
+      PositionX: 300
+      PositionY: 90
+      TemplateID: nodes_main_graph
+      Title1: Shader
+      Title2: 3D
+  IsSubGraph0: true
+  IsSubGraph1: true
+  IsSubGraph2: true
+  IsSubGraph3: true
+  LevelID: 0
+  NodeType: 3
+  PositionX: 0
+  PositionY: 0
+  TemplateID: nodes_main_subgraph
+  Title1: ""
+SystemID: dev.snap.shaders

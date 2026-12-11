@@ -1,0 +1,456 @@
+SchemaVersion: 1
+Nodes:
+  ChildNodes:
+    Node0:
+      DependencyIndex: 0
+      LevelID: 10
+      NodeCount: 0
+      NodeType: 1
+      Ports:
+        PixelSize:
+          IOType: 1
+          Variable: [0.0, 0.0]
+        ScriptName:
+          String: baseTex
+        SortIndex:
+          Variable: 0
+        Texture:
+          ClassType2: TEXTURE_OBJECT_2D
+          IOType: 1
+        TextureSize:
+          IOType: 1
+          Variable: [0.0, 0.0]
+        Title:
+          String: Base Tex
+      PositionX: -600
+      PositionY: -300
+      TemplateID: nodes_inputs_parameters_texture2d_object
+      TemplateVersionMinor: 1
+      Title1: Texture 2D Object Parameter
+      Title2: Base Tex
+    Node1:
+      DependencyIndex: 1
+      LevelID: 11
+      NodeCount: 0
+      NodeType: 1
+      Ports:
+        Channels:
+          ItemIndex: 0
+          ItemList: "rgba : rgb"
+        Default:
+          Variable: [0.25, 0.75, 1.0, 1.0]
+        Output:
+          IOType: 1
+          Variable: [0.0, 0.0, 0.0, 0.0]
+        ScriptName:
+          String: holoColor
+        SortIndex:
+          Variable: 1
+        UniqueID:
+          String: Hologram Color
+      PositionX: -600
+      PositionY: -180
+      TemplateID: nodes_inputs_parameters_color
+      Title1: Color Parameter
+      Title2: Hologram Color
+    Node2:
+      DependencyIndex: 2
+      LevelID: 12
+      NodeCount: 0
+      NodeType: 1
+      Ports:
+        Channels:
+          ItemIndex: 5
+          ItemList: "xyzw : rgba : xyz : rgb : xy : x"
+        Default:
+          Variable: 1.2
+        Output:
+          IOType: 1
+          Variable: 0.0
+        ScriptName:
+          String: intensity
+        SortIndex:
+          Variable: 2
+        Step:
+          Variable: 0.01
+        Title:
+          String: "Intensity"
+      PositionX: -600
+      PositionY: -60
+      TemplateID: nodes_inputs_parameters_float
+      Title1: Float Parameter
+      Title2: "Intensity"
+    Node3:
+      DependencyIndex: 3
+      LevelID: 13
+      NodeCount: 0
+      NodeType: 1
+      Ports:
+        Channels:
+          ItemIndex: 5
+          ItemList: "xyzw : rgba : xyz : rgb : xy : x"
+        Default:
+          Variable: 1.0
+        Output:
+          IOType: 1
+          Variable: 0.0
+        ScriptName:
+          String: holoAmount
+        SortIndex:
+          Variable: 3
+        Step:
+          Variable: 0.01
+        Title:
+          String: "Hologram Amount"
+      PositionX: -600
+      PositionY: 60
+      TemplateID: nodes_inputs_parameters_float
+      Title1: Float Parameter
+      Title2: "Hologram Amount"
+    Node4:
+      DependencyIndex: 4
+      LevelID: 14
+      NodeCount: 0
+      NodeType: 1
+      Ports:
+        Channels:
+          ItemIndex: 5
+          ItemList: "xyzw : rgba : xyz : rgb : xy : x"
+        Default:
+          Variable: 0.0
+        Output:
+          IOType: 1
+          Variable: 0.0
+        ScriptName:
+          String: colorAmount
+        SortIndex:
+          Variable: 4
+        Step:
+          Variable: 0.01
+        Title:
+          String: "Color Amount"
+      PositionX: -600
+      PositionY: 180
+      TemplateID: nodes_inputs_parameters_float
+      Title1: Float Parameter
+      Title2: "Color Amount"
+    Node5:
+      DependencyIndex: 5
+      LevelID: 15
+      NodeCount: 0
+      NodeType: 1
+      Ports:
+        Channels:
+          ItemIndex: 5
+          ItemList: "xyzw : rgba : xyz : rgb : xy : x"
+        Default:
+          Variable: 1.0
+        Output:
+          IOType: 1
+          Variable: 0.0
+        ScriptName:
+          String: glitchAmount
+        SortIndex:
+          Variable: 5
+        Step:
+          Variable: 0.01
+        Title:
+          String: "Glitch Amount"
+      PositionX: -600
+      PositionY: 300
+      TemplateID: nodes_inputs_parameters_float
+      Title1: Float Parameter
+      Title2: "Glitch Amount"
+    Node6:
+      DependencyIndex: 6
+      LevelID: 16
+      NodeCount: 0
+      NodeType: 1
+      Ports:
+        Channels:
+          ItemIndex: 5
+          ItemList: "xyzw : rgba : xyz : rgb : xy : x"
+        Default:
+          Variable: 0.0
+        Output:
+          IOType: 1
+          Variable: 0.0
+        ScriptName:
+          String: solidity
+        SortIndex:
+          Variable: 6
+        Step:
+          Variable: 0.01
+        Title:
+          String: "Solidity (0 additive, 1 opaque)"
+      PositionX: -600
+      PositionY: 420
+      TemplateID: nodes_inputs_parameters_float
+      Title1: Float Parameter
+      Title2: "Solidity (0 additive, 1 opaque)"
+    Node7:
+      DependencyIndex: 7
+      LevelID: 17
+      NodeCount: 0
+      NodeType: 1
+      Ports:
+        Channels:
+          ItemIndex: 5
+          ItemList: "xyzw : rgba : xyz : rgb : xy : x"
+        Default:
+          Variable: 0.0
+        Output:
+          IOType: 1
+          Variable: 0.0
+        ScriptName:
+          String: flash
+        SortIndex:
+          Variable: 7
+        Step:
+          Variable: 0.01
+        Title:
+          String: "Flash"
+      PositionX: -600
+      PositionY: 540
+      TemplateID: nodes_inputs_parameters_float
+      Title1: Float Parameter
+      Title2: "Flash"
+    Node8:
+      DependencyIndex: 8
+      LevelID: 18
+      NodeCount: 0
+      NodeType: 1
+      Ports:
+        Channels:
+          ItemIndex: 5
+          ItemList: "xyzw : rgba : xyz : rgb : xy : x"
+        Default:
+          Variable: 60.0
+        Output:
+          IOType: 1
+          Variable: 0.0
+        ScriptName:
+          String: lineCount
+        SortIndex:
+          Variable: 8
+        Step:
+          Variable: 0.01
+        Title:
+          String: "Scanline Count"
+      PositionX: -600
+      PositionY: 660
+      TemplateID: nodes_inputs_parameters_float
+      Title1: Float Parameter
+      Title2: "Scanline Count"
+    Node9:
+      DependencyIndex: 9
+      LevelID: 19
+      NodeCount: 0
+      NodeType: 1
+      Ports:
+        Channels:
+          ItemIndex: 5
+          ItemList: "xyzw : rgba : xyz : rgb : xy : x"
+        Default:
+          Variable: 0.0
+        Output:
+          IOType: 1
+          Variable: 0.0
+        ScriptName:
+          String: timeOffset
+        SortIndex:
+          Variable: 9
+        Step:
+          Variable: 0.01
+        Title:
+          String: "Time Offset (s)"
+      PositionX: -600
+      PositionY: 780
+      TemplateID: nodes_inputs_parameters_float
+      Title1: Float Parameter
+      Title2: "Time Offset (s)"
+    Node10:
+      DependencyIndex: 10
+      LevelID: 0
+      NodeCount: 0
+      NodeType: 1
+      Ports:
+        Code:
+          ClassType1: TEXT
+          String: |
+            input_texture_2d BaseTex;
+            input_vec4 HoloColor;
+            input_float Intensity;
+            input_float HoloAmount;
+            input_float ColorAmount;
+            input_float GlitchAmount;
+            input_float Solidity;
+            input_float Flash;
+            input_float LineCount;
+            input_float TimeOffset;
+            output_vec4 result;
+            
+            void main()
+            {
+            	vec2 uv = system.getSurfaceUVCoord0();
+            	float t = system.getTimeElapsed() + TimeOffset;
+            	float g = clamp(GlitchAmount, 0.0, 1.0);
+            
+            	// Coarse glitches, readable when the sprite is small on screen.
+            	// Bursts: more frequent and stronger with GlitchAmount
+            	float burst = step(1.0 - 0.45 * g, system.getRandomFloat(vec2(floor(t * 8.0), 3.0)));
+            	// a few wide horizontal tear bands (6 rows of slices)
+            	float slice = system.getRandomFloat(vec2(floor(uv.y * 6.0), floor(t * 12.0)));
+            	float shift = (slice - 0.5) * 0.3 * g * burst * step(0.45, slice);
+            	// big rectangular blocks that jump sideways (4x5 grid, re-rolled ~7x per second)
+            	vec2 cell = floor(uv * vec2(4.0, 5.0));
+            	float blockR = system.getRandomFloat(cell + vec2(floor(t * 7.0) * 13.0, 21.0));
+            	float block = step(1.0 - 0.18 * g, blockR) * burst;
+            	shift += (blockR - 0.5) * 0.5 * block;
+            	// slow broad wave
+            	float wobble = sin(uv.y * 14.0 + t * 9.0) * 0.012 * g;
+            	vec2 suv = uv + vec2(shift + wobble, 0.0);
+            	float inside = step(0.0, suv.x) * step(suv.x, 1.0);
+            
+            	// RGB split (premultiplied per channel)
+            	float ca = (0.006 + burst * 0.04) * g;
+            	vec4 c = BaseTex.sample(suv);
+            	vec4 cr = BaseTex.sample(suv + vec2(ca, 0.0));
+            	vec4 cb = BaseTex.sample(suv - vec2(ca, 0.0));
+            	vec3 colorPart = vec3(cr.r * cr.a, c.g * c.a, cb.b * cb.a);
+            	float a = max(c.a, max(cr.a, cb.a) * min(1.0, g * 3.0));
+            
+            	// Monochrome hologram: luminance mapped onto HoloColor, plus a glowing rim from the alpha edge
+            	float lum = dot(c.rgb, vec3(0.299, 0.587, 0.114));
+            	float d = 0.014;
+            	float aBlur = (BaseTex.sample(suv + vec2(d, 0.0)).a + BaseTex.sample(suv - vec2(d, 0.0)).a
+            	             + BaseTex.sample(suv + vec2(0.0, d)).a + BaseTex.sample(suv - vec2(0.0, d)).a) * 0.25;
+            	float rim = clamp(abs(c.a - aBlur) * 3.0, 0.0, 1.0);
+            	vec3 holoPart = HoloColor.rgb * (0.25 + 1.1 * lum) * a + HoloColor.rgb * rim * 1.5;
+            
+            	vec3 col = mix(holoPart, colorPart, clamp(ColorAmount, 0.0, 1.0));
+            
+            	// Hologram modulation: rolling scanlines, interlaced fields, flicker, dropouts
+            	float row = floor(uv.y * LineCount);
+            	float field = mod(floor(t * 12.0), 2.0);
+            	float interlace = mix(0.55, 1.0, 1.0 - abs(mod(row, 2.0) - field));
+            	float scan = 0.55 + 0.45 * sin((uv.y * LineCount * 0.5 - t * 1.5) * 6.2831853);
+            	// a broad bright band rolling upwards
+            	float band = 1.0 + 0.6 * exp(-pow((fract(uv.y - t * 0.4) - 0.5) * 8.0, 2.0));
+            	scan *= band;
+            	float n = system.getRandomFloat(vec2(floor(t * 24.0), 7.0));
+            	float flick = 0.85 + 0.15 * n;
+            	float drop = n < 0.1 * g ? 0.3 : 1.0;
+            	col *= mix(1.0, scan * interlace * flick, clamp(HoloAmount, 0.0, 1.0)) * drop;
+            	col *= Intensity;
+            
+            	// White-out flash (used by the completion pop)
+            	col = mix(col, vec3(a), clamp(Flash, 0.0, 1.0));
+            
+            	// Premultiplied output: Solidity 0 = pure additive glow, 1 = opaque sprite
+            	float alpha = a * clamp(max(Solidity, Flash * Solidity), 0.0, 1.0);
+            	result = vec4(col * inside, alpha * inside);
+            }
+
+        CustomCodeNodeAsset:
+          ClassType1: REFUID
+          String: ""
+        ID:
+          Variable: 0
+        Stage:
+          ItemIndex: 1
+          ItemList: "Vertex : Pixel"
+        Title:
+          String: Gen Progress Holo
+        BaseTex:
+          ClassType2: TEXTURE_OBJECT_2D
+          Connection0:
+            NodeLevelID: 10
+            PortID: Texture
+        HoloColor:
+          Connection0:
+            NodeLevelID: 11
+            PortID: Output
+          Variable: [0.25, 0.75, 1.0, 1.0]
+        Intensity:
+          Connection0:
+            NodeLevelID: 12
+            PortID: Output
+          Variable: 1.2
+        HoloAmount:
+          Connection0:
+            NodeLevelID: 13
+            PortID: Output
+          Variable: 1.0
+        ColorAmount:
+          Connection0:
+            NodeLevelID: 14
+            PortID: Output
+          Variable: 0.0
+        GlitchAmount:
+          Connection0:
+            NodeLevelID: 15
+            PortID: Output
+          Variable: 1.0
+        Solidity:
+          Connection0:
+            NodeLevelID: 16
+            PortID: Output
+          Variable: 0.0
+        Flash:
+          Connection0:
+            NodeLevelID: 17
+            PortID: Output
+          Variable: 0.0
+        LineCount:
+          Connection0:
+            NodeLevelID: 18
+            PortID: Output
+          Variable: 60.0
+        TimeOffset:
+          Connection0:
+            NodeLevelID: 19
+            PortID: Output
+          Variable: 0.0
+        ngs_Height:
+          Variable: 400
+        ngs_Version:
+          String: 0.1.0
+        result:
+          IOType: 1
+          Variable: [0.0, 0.0, 0.0, 0.0]
+      PositionX: -60
+      PositionY: 90
+      TemplateID: node_util_custom
+      TemplateVersionMinor: 2
+      Title1: Gen Progress Holo
+    Node11:
+      DependencyIndex: 11
+      CommentSizeX: 0
+      CommentSizeY: 0
+      LevelID: 4
+      NodeCount: 0
+      NodeType: 1
+      Ports:
+        FinalColor:
+          ClassType1: COLOR
+          Connection0:
+            NodeLevelID: 0
+            PortID: result
+          Variable: [1.0, 1.0, 1.0, 1.0]
+      PositionX: 300
+      PositionY: 90
+      TemplateID: nodes_main_graph
+      Title1: Shader
+      Title2: 3D
+  IsSubGraph0: true
+  IsSubGraph1: true
+  IsSubGraph2: true
+  IsSubGraph3: true
+  LevelID: 0
+  NodeType: 3
+  PositionX: 0
+  PositionY: 0
+  TemplateID: nodes_main_subgraph
+  Title1: ""
+SystemID: dev.snap.shaders

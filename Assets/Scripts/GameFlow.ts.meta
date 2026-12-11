@@ -32,6 +32,10 @@
     cutoutMaterial: false
     facingDeg: false
     fight: false
+    genExpectedSeconds: false
+    genSpriteHeightCm: false
+    genSpriteLiftCm: false
+    genSprites: false
     generator: false
     introDemoEnabled: false
     introDemoMaterials: false
@@ -78,6 +82,10 @@
         []
       introDemoMaterials: !<reference.Material[]>
         []
+      genSprites: true
+      genSpriteHeightCm: !<float> 14.000000
+      genSpriteLiftCm: !<float> 2.000000
+      genExpectedSeconds: !<float> 20.000000
   ScriptTypes:
     -
       {}
@@ -101,3 +109,7 @@
     - '// @input float introRoarSlowEndSec = 3.45 {"hint":"Intro clip time (sec) where the skyward roar slowdown ends"}'
     - '// @input Asset.RenderMesh[] introDemoMeshes {"hint":"Optional 3 demo meshes for the intro (leave empty to borrow from the rival creature)"}'
     - '// @input Asset.Material[] introDemoMaterials {"hint":"Matching materials for Intro Demo Meshes"}'
+    - "// @input bool genSprites = true {\"hint\":\"Yegor's progress hologram over a slot while its 3D model is generating; pops into 3D as the model lands\"}"
+    - '// @input float genSpriteHeightCm = 14 {"showIf":"genSprites"}'
+    - '// @input float genSpriteLiftCm = 2 {"hint":"Hologram base height above the slot (cm)", "showIf":"genSprites"}'
+    - '// @input float genExpectedSeconds = 20 {"hint":"Roughly how long a scan takes, for the progress estimate (Comfy gives no real progress)", "showIf":"genSprites"}'

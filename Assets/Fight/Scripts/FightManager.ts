@@ -2,6 +2,7 @@ import {Creature} from "./Creature"
 import {RETRO, RetroUI} from "../../Scripts/RetroUI"
 import {ImpactFX} from "../../YegorFX/Scripts/ImpactFX"
 import {SparkEmitter} from "../../YegorFX/Scripts/SparkEmitter"
+import {ClashEjector} from "../../YegorFX/Scripts/ClashEjector"
 
 /**
  * FightManager - an automated real-time brawl between two Creatures.
@@ -148,6 +149,14 @@ export class FightManager extends BaseScriptComponent {
   @hint("Yegor's VFX: coolant leak on the K.O.")
   coolantFX: ImpactFX
 
+  @input
+  @allowUndefined
+  @hint("Yegor's kicked-out objects: now and then a hit sends an object flying off to set the floor on fire")
+  ejector: ClashEjector
+
+  /** GameFlow fills this with the player's scanned cut-outs; the ejector kicks out one of them (else its own image) */
+  ejectTextures: Texture[] = []
+
   private state: "waiting" | "intro" | "fighting" | "over" = "waiting"
   private fighters: F[] = []
   private placed = false
@@ -178,6 +187,11 @@ export class FightManager extends BaseScriptComponent {
   }
 
   private start() {
+    if (this.ejector)
+      this.ejector.addOnLaunch(() => {
+        const t = this.ejectTextures.filter((x) => !!x)
+        if (t.length) this.setEjectTexture(t[Math.floor(Math.random() * t.length)])
+      })
     if (this.player && this.enemy && !this.waitForStand) {
       this.player.foe = this.enemy
       this.enemy.foe = this.player
@@ -374,6 +388,10 @@ export class FightManager extends BaseScriptComponent {
       const floorY = this.arena.getTransform().getWorldPosition().y
       if (this.sparks) this.sparks.setFloor(floorY)
       for (const fx of [this.plasmaFX, this.debrisFX, this.explosionFX, this.coolantFX]) if (fx) fx.setFloor(floorY)
+      if (this.ejector) {
+        this.ejector.setFloor(floorY)
+        for (const fx of [this.ejector.blastFX, this.ejector.fireFX]) if (fx) fx.setFloor(floorY)
+      }
     }
     // arcade intro: "Round one... FIGHT!"
     this.state = "intro"
@@ -619,6 +637,19 @@ export class FightManager extends BaseScriptComponent {
     }
   }
 
+  /** The ejector's flying sprite (its "EjectedObject" child) shows this image */
+  private setEjectTexture(tex: Texture) {
+    const o = this.ejector.getSceneObject()
+    for (let k = 0; k < o.getChildrenCount(); k++) {
+      const c = o.getChild(k)
+      if (c.name !== "EjectedObject") continue
+      const rmv = c.getComponent("Component.RenderMeshVisual") as RenderMeshVisual
+      if (!rmv || !rmv.mainMaterial) return
+      rmv.mainMaterial.mainPass.baseTex = tex
+      this.ejector.texture = tex // its per-frame sizing reads the aspect from here
+    }
+  }
+
   /** Arena-local cm to world */
   private toWorld(local: vec3): vec3 {
     return this.arena ? this.arena.getTransform().getWorldTransform().multiplyPoint(local) : local
@@ -637,6 +668,7 @@ export class FightManager extends BaseScriptComponent {
     const dir = rot.multiplyVec3(along.add(new vec3(0, 0.6, 0)).normalize())
     if (this.sparks) this.sparks.burst(pos, dir, me === this.fighters[0] ? SparkEmitter.FIRE : SparkEmitter.ELECTRIC)
     if (this.plasmaFX && foe.c.lastKnocked > 0) this.plasmaFX.fire(pos, dir)
+    if (this.ejector) this.ejector.notifyClash(pos)
   }
 
   private finish(winner: F) {
