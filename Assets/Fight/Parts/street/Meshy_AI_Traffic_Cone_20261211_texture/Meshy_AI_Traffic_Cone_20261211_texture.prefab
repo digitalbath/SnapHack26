@@ -1,0 +1,91 @@
+- !<ObjectPrefab/e0e41e6e-1403-4bfa-b856-838753c0ffc3>
+  PackagePath: ""
+  objects:
+    - !<own> f7826045-84e2-4e3f-a5dd-fc7fbd7a2c5c
+  LazyLoading: false
+  RetainAssets: true
+  PreviewEnvironment: !<reference> 00000000-0000-0000-0000-000000000000
+- !<SceneObject/49b3c6e3-377c-43a9-86d6-4dce8955c02f>
+  PrefabRemaps:
+    []
+  Name: sceneObject_3
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Scale: {x: 1.000000, y: 1.000000, z: 1.000000}
+    HasSegmentScaleCompensation: false
+  Children:
+    []
+  Components:
+    - !<own> c9ac19c2-c92a-49e4-bc43-b4dd18f0cb76
+- !<SceneObject/6ed786e6-6e48-4bb8-955b-e02033877224>
+  PrefabRemaps:
+    []
+  Name: Scene0
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Scale: {x: 1.000000, y: 1.000000, z: 1.000000}
+    HasSegmentScaleCompensation: false
+  Children:
+    - !<own> 49b3c6e3-377c-43a9-86d6-4dce8955c02f
+  Components:
+    []
+- !<RenderMeshVisual/c9ac19c2-c92a-49e4-bc43-b4dd18f0cb76>
+  PrefabRemaps:
+    []
+  Name: ""
+  Enabled: true
+  RenderOrder: 0
+  StretchMode: Stretch
+  VerticalAlignment: Center
+  HorizontalAlignment: Center
+  MeshShadowMode: None
+  ShadowColor: {x: 1.000000, y: 1.000000, z: 1.000000, w: 1.000000}
+  ShadowDensity: 1.000000
+  Materials:
+    - !<reference> 70c734f4-b955-4f12-9fc5-3d2fbf65d128
+  Mesh: !<reference> e4924138-25d0-4edb-8c0b-36f2cca94856
+  Skin: !<reference> 00000000-0000-0000-0000-000000000000
+  BlendShapesEnabled: true
+  BlendNormals: false
+  BlendShapes:
+    {}
+- !<SceneObject/d559eeca-ea5e-42ac-a12f-605239508a97>
+  PrefabRemaps:
+    []
+  Name: Scenes
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Scale: {x: 1.000000, y: 1.000000, z: 1.000000}
+    HasSegmentScaleCompensation: false
+  Children:
+    - !<own> 6ed786e6-6e48-4bb8-955b-e02033877224
+  Components:
+    []
+- !<SceneObject/f7826045-84e2-4e3f-a5dd-fc7fbd7a2c5c>
+  PrefabRemaps:
+    - 49b3c6e3-377c-43a9-86d6-4dce8955c02f: 49b3c6e3-377c-43a9-7929-b23176aa3fd0
+    - 6ed786e6-6e48-4bb8-955b-e02033877224: 6ed786e6-6e48-4bb8-6aa4-1fdfcc788ddb
+    - c9ac19c2-c92a-49e4-bc43-b4dd18f0cb76: c9ac19c2-c92a-49e4-43bc-4b22e70f3489
+    - d559eeca-ea5e-42ac-a12f-605239508a97: d559eeca-ea5e-42ac-5ed0-9fadc6af7568
+    - f7826045-84e2-4e3f-a5dd-fc7fbd7a2c5c: f7826045-84e2-4e3f-5a22-03804285d3a3
+  Name: Meshy_AI_Traffic_Cone_20261211_texture
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Scale: {x: 100.000000, y: 100.000000, z: 100.000000}
+    HasSegmentScaleCompensation: false
+  Children:
+    - !<own> d559eeca-ea5e-42ac-a12f-605239508a97
+  Components:
+    []

@@ -1819,15 +1819,19 @@
     "":
       rig: !<reference.SceneObject> c0d9ecdf-ca4f-4e40-ade0-f1b4417be4ff
       partMeshes: !<reference.RenderMesh[]>
-        - !<reference> d087c6cd-436a-4145-a80c-258a546ac960
-        - !<reference> 254ea908-f7e6-4638-9cad-5339410eec03
-        - !<reference> 327a4135-1e71-489e-9d78-d2f8efd2f0ac
-        - !<reference> 300d1b98-748e-467c-be6c-c3958c7e20f2
+        - !<reference> 096fa1ca-0287-4e8e-96c6-49e20cee8e56
+        - !<reference> e07f8439-7db0-433e-884a-d6beb3c08c59
+        - !<reference> bcf68ac2-fcb4-4070-9175-073cb960a587
+        - !<reference> e4924138-25d0-4edb-8c0b-36f2cca94856
+        - !<reference> c8d2a6be-bef3-4368-ac62-d106cf1362cd
+        - !<reference> c66adc94-16a5-45fa-9e3f-eaf36671f2b3
       partMaterials: !<reference.Material[]>
-        - !<reference> 2be7cde0-d6a0-4445-a629-2768bf60241a
-        - !<reference> fcb00f48-9ec0-4019-a13c-516f2b9e3165
-        - !<reference> 4071607b-96e5-4e9f-92b2-5bb899fe3cf7
-        - !<reference> 08737da3-4d58-41ee-83cb-6c8a82b07c7d
+        - !<reference> df2ad477-dbb5-454b-b9e1-c2ad8e359931
+        - !<reference> 041ecc10-f853-474d-bb01-0d870443734e
+        - !<reference> d7644800-be66-492b-a877-abc80cb7d92c
+        - !<reference> 70c734f4-b955-4f12-9fc5-3d2fbf65d128
+        - !<reference> 122e3b3d-a2d3-46e4-8ac0-c61e597e1cdd
+        - !<reference> 34494616-d3b8-4087-87ab-eec8dd9b40cc
       seed: !<float> 7.000000
       heightCm: !<float> 45.000000
       partFill: 1.150000

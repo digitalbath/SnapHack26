@@ -1,0 +1,101 @@
+- !<AssetImportMetadata/c61c640c-2715-4831-9b6a-90b95c78699a>
+  ImportedAssetIds:
+    ObjectPrefab: !<reference> 0ef36496-cb6d-43d2-b1a0-e9da7ecf6529
+  ImporterName: ObjectPrefabImporter
+  PrimaryAsset: !<reference> 0ef36496-cb6d-43d2-b1a0-e9da7ecf6529
+  PackageType: NotAPackage
+  LegacyPackagePolicy: ~
+  ExtraData:
+    {}
+  AssetDataMap:
+    ObjectPrefab: !<own> 9cc077e8-580b-4267-80f5-2ce2719709b4
+  DependentFiles:
+    []
+  ImporterSettings: !<AssetImporterSettings>
+    {}
+  CompressionSettings: !<own> 00000000-0000-0000-0000-000000000000
+- !<SceneObject/1b03a1c8-c139-40b2-53e2-f892f2424045>
+  PrefabRemaps:
+    []
+  Name: Scene0
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Scale: {x: 1.000000, y: 1.000000, z: 1.000000}
+    HasSegmentScaleCompensation: false
+  Children:
+    - !<own> a63b5837-3acd-4a09-52df-6eb5935faeb6
+  Components:
+    []
+- !<SceneObject/5882bbd1-dbc3-485b-53d2-c96fa121409d>
+  PrefabRemaps:
+    []
+  Name: Meshy_AI_Yellow_Waste_Bin_20261211_texture
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Scale: {x: 100.000000, y: 100.000000, z: 100.000000}
+    HasSegmentScaleCompensation: false
+  Children:
+    - !<own> b0f5bfc0-9a1d-4ebd-58be-6ff66e1e2b8c
+  Components:
+    []
+- !<ObjectPrefabAssetData/9cc077e8-580b-4267-80f5-2ce2719709b4>
+  Prototype: !<ObjectOwner/080d8e91-c372-404c-b56c-948e455db6fd>
+    PackagePath: ""
+    objects:
+      - !<own> 5882bbd1-dbc3-485b-53d2-c96fa121409d
+- !<SceneObject/a63b5837-3acd-4a09-52df-6eb5935faeb6>
+  PrefabRemaps:
+    []
+  Name: sceneObject_3
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Scale: {x: 1.000000, y: 1.000000, z: 1.000000}
+    HasSegmentScaleCompensation: false
+  Children:
+    []
+  Components:
+    - !<own> d542e0c4-1365-4b29-5782-8097d4a37c03
+- !<SceneObject/b0f5bfc0-9a1d-4ebd-58be-6ff66e1e2b8c>
+  PrefabRemaps:
+    []
+  Name: Scenes
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Scale: {x: 1.000000, y: 1.000000, z: 1.000000}
+    HasSegmentScaleCompensation: false
+  Children:
+    - !<own> 1b03a1c8-c139-40b2-53e2-f892f2424045
+  Components:
+    []
+- !<RenderMeshVisual/d542e0c4-1365-4b29-5782-8097d4a37c03>
+  PrefabRemaps:
+    []
+  Name: ""
+  Enabled: true
+  RenderOrder: 0
+  StretchMode: Stretch
+  VerticalAlignment: Center
+  HorizontalAlignment: Center
+  MeshShadowMode: None
+  ShadowColor: {x: 1.000000, y: 1.000000, z: 1.000000, w: 1.000000}
+  ShadowDensity: 1.000000
+  Materials:
+    - !<reference> 34494616-d3b8-4087-87ab-eec8dd9b40cc
+  Mesh: !<reference> c66adc94-16a5-45fa-9e3f-eaf36671f2b3
+  Skin: !<reference> 00000000-0000-0000-0000-000000000000
+  BlendShapesEnabled: true
+  BlendNormals: false
+  BlendShapes:
+    {}
