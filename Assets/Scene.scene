@@ -4189,8 +4189,6 @@
     holdSeconds: true
     fadeSeconds: true
     showSplash: true
-    standWidthCm: true
-    standHeightCm: true
     standFrontCm: true
   ScriptTypesDefault:
     {}
@@ -4203,8 +4201,8 @@
       fadeSeconds: 0.800000
       showSplash: true
       stand: !<MappingBased.AssignableType_1> 303d7f49-fd72-4876-80a2-3a8ce154e863
-      standWidthCm: !<float> 60.000000
-      standHeightCm: !<float> 45.000000
+      standWidthCm: !<float> 85.000000
+      standHeightCm: !<float> 65.000000
       standFrontCm: !<float> 22.000000
   ScriptTypes:
     "":
