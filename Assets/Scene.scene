@@ -3622,6 +3622,8 @@
     autoStartSeconds: true
     hitStyle: true
     hitFxScale: true
+    useEjector: true
+    punchPromptPos: true
   ScriptTypesDefault:
     {}
   ScriptInputs:
@@ -3689,6 +3691,8 @@
       explosionFX: !<MappingBased.AssignableType_7> c3d1ec98-1831-4070-883f-bff87e59fca0
       coolantFX: !<MappingBased.AssignableType_8> b46b2f12-1eb5-4ea8-80ab-83d5e974d762
       ejector: !<MappingBased.AssignableType_9> 526ac78f-9eb3-49e2-a833-b78c542da687
+      useEjector: false
+      punchPromptPos: !<Vec3> {x: 0.000000, y: 24.000000, z: 32.000000}
   ScriptTypes:
     "":
       {}

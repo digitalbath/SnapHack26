@@ -65,11 +65,13 @@
     plasmaFX: false
     player: false
     playerLabel: false
+    punchPromptPos: false
     rivalEntranceCm: false
     sounds: false
     sparks: false
     startGapCm: false
     statusText: false
+    useEjector: false
     waitForStand: false
     walkInGapCm: false
     walkSpeedCm: false
@@ -127,6 +129,8 @@
       explosionFX: !<MappingBased.AssignableType_7> 00000000-0000-0000-0000-000000000000
       coolantFX: !<MappingBased.AssignableType_8> 00000000-0000-0000-0000-000000000000
       ejector: !<MappingBased.AssignableType_9> 00000000-0000-0000-0000-000000000000
+      useEjector: false
+      punchPromptPos: !<Vec3> {x: 0.000000, y: 24.000000, z: 32.000000}
   ScriptTypes:
     -
       {}
@@ -175,3 +179,5 @@
     - "// @input AssignableType_7 explosionFX {\"hint\":\"Yegor's VFX: explosion on the K.O.\"}"
     - "// @input AssignableType_8 coolantFX {\"hint\":\"Yegor's VFX: coolant leak on the K.O.\"}"
     - "// @input AssignableType_9 ejector {\"hint\":\"Yegor's kicked-out objects: now and then a hit sends an object flying off to set the floor on fire\"}"
+    - '// @input bool useEjector {"hint":"Kick objects out of the fight (they land behind it in pink fire). Off: costs frames and reads oddly"}'
+    - '// @input vec3 punchPromptPos = {0,24,32} {"hint":"PUNCH prompt: height above the floor and distance in front of the fighters (toward you), cm"}'

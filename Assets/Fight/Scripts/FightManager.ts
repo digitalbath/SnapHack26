@@ -1,5 +1,5 @@
 import {Creature} from "./Creature"
-import { RETRO, RetroUI, HudBar, RetroPalette } from "../../Scripts/RetroUI"
+import { RETRO, RetroUI, HudBar, RetroPalette, RetroButtonVisual } from "../../Scripts/RetroUI"
 import {ImpactFX} from "../../YegorFX/Scripts/ImpactFX"
 import {SparkEmitter} from "../../YegorFX/Scripts/SparkEmitter"
 import {ClashEjector} from "../../YegorFX/Scripts/ClashEjector"
@@ -204,6 +204,10 @@ export class FightManager extends BaseScriptComponent {
   @hint("Yegor's kicked-out objects: now and then a hit sends an object flying off to set the floor on fire")
   ejector: ClashEjector
 
+  @input
+  @hint("Kick objects out of the fight (they land behind it in pink fire). Off: costs frames and reads oddly")
+  useEjector: boolean = false
+
   /** GameFlow fills this with the player's scanned cut-outs; the ejector kicks out one of them (else its own image) */
   ejectTextures: Texture[] = []
 
@@ -236,6 +240,7 @@ export class FightManager extends BaseScriptComponent {
     this.createEvent("UpdateEvent").bind(() => this.tick(Math.min(getDeltaTime(), 0.05)))
     // real time, so slow-mo doesn't slow the fades
     this.createEvent("UpdateEvent").bind(() => this.tickMusic(getDeltaTime()))
+    this.createEvent("UpdateEvent").bind(() => this.tickPunchPrompt())
   }
 
   private musicAudio: AudioComponent = null
@@ -457,6 +462,7 @@ export class FightManager extends BaseScriptComponent {
   /** Place the arena (first time) and (re)start the fight */
   begin() {
     if (this.state == "fighting" || this.state == "intro") return
+    this.punchedThisFight = false
     if (!this.placed) this.place()
     if (this.enemy) this.enemy.getSceneObject().enabled = true
     this.player.foe = this.enemy
@@ -543,6 +549,7 @@ export class FightManager extends BaseScriptComponent {
       print(`[Fight] start: ${a.c.displayName} (${a.c.maxHp} hp) vs ${b.c.displayName} (${b.c.maxHp} hp)`)
       this.after(1.0, () => {
         if (this.state == "fighting") this.setStatus("")
+        if (this.state == "fighting" && !this.punchedThisFight) this.showPunchPrompt()
       })
     }
   }
@@ -795,7 +802,7 @@ export class FightManager extends BaseScriptComponent {
       if (this.sparks) this.sparks.burst(pos, dir, me === this.fighters[0] ? SparkEmitter.FIRE : SparkEmitter.ELECTRIC)
       if (this.plasmaFX && foe.c.lastKnocked > 0) this.plasmaFX.fire(pos, dir)
     }
-    if (this.ejector) this.ejector.notifyClash(pos)
+    if (this.ejector && this.useEjector) this.ejector.notifyClash(pos)
   }
 
   private finish(winner: F) {
@@ -949,6 +956,62 @@ export class FightManager extends BaseScriptComponent {
     const t = holder.getTransform()
     t.setWorldPosition(p)
     t.setWorldRotation(quat.angleAxis(Math.atan2(-flat.x, -flat.z), vec3.up()))
+  }
+
+  // ---------- PUNCH prompt: in front of the fighters from the start of the fight until your first punch ----------
+
+  @input
+  @hint("PUNCH prompt: height above the floor and distance in front of the fighters (toward you), cm")
+  punchPromptPos: vec3 = new vec3(0, 24, 32)
+
+  private punchVis: RetroButtonVisual | null = null
+  private punchT = 0
+  private punchedThisFight = false
+  private punchHooked = false
+
+  private showPunchPrompt() {
+    if (!this.arena || !RetroUI.instance) return
+    if (this.handRig && !this.punchHooked) {
+      this.punchHooked = true
+      this.handRig.addOnStrike(() => this.onUserPunch())
+    }
+    this.hidePunchPrompt()
+    // solid orange HUD panel (the hologram frame is blue-only)
+    const ui = RetroUI.instance as any
+    const holo = ui.holoStyle
+    ui.holoStyle = false
+    const vis = RetroUI.build(this.arena, 24, 8, RETRO.primary, ["PUNCH!"], 60, "PunchPrompt", true)
+    ui.holoStyle = holo
+    if (vis.text) vis.text.text = "PUNCH!"
+    vis.root.getTransform().setLocalPosition(this.punchPromptPos)
+    this.punchVis = vis
+    this.punchT = 0
+    print("[Fight] PUNCH prompt up")
+  }
+
+  private onUserPunch() {
+    if (this.state != "fighting") return
+    this.punchedThisFight = true
+    if (this.punchVis) print("[Fight] first punch: PUNCH prompt off")
+    this.hidePunchPrompt()
+  }
+
+  private hidePunchPrompt() {
+    if (this.punchVis) this.punchVis.root.destroy()
+    this.punchVis = null
+  }
+
+  /** Pops in, then pulses; gone once the fight is over */
+  private tickPunchPrompt() {
+    if (!this.punchVis) return
+    if (this.state != "fighting") {
+      this.hidePunchPrompt()
+      return
+    }
+    this.punchT += getDeltaTime()
+    const pop = Math.min(1, this.punchT / 0.25)
+    const k = (1 - Math.pow(1 - pop, 3)) * (1 + 0.08 * Math.sin(this.punchT * 7))
+    this.punchVis.root.getTransform().setLocalScale(new vec3(k, k, k))
   }
 
   private setStatus(s: string) {
