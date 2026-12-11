@@ -1684,7 +1684,7 @@
   ScriptInputsDefault:
     comfyFaces: true
     comfyTexture: true
-    comfySmoothIters: true
+    comfyProjectBack: true
     comfyCreaseAngle: true
     comfyJobTimeout: true
     sf3dVertices: true
@@ -1704,7 +1704,8 @@
       engine: comfy
       comfyFaces: !<float> 8000.000000
       comfyTexture: !<float> 1024.000000
-      comfySmoothIters: !<float> 2.000000
+      comfySmoothIters: !<float> 0.000000
+      comfyProjectBack: !<float> 1.000000
       comfyCreaseAngle: !<float> 60.000000
       comfyBackupAfter: !<float> 75.000000
       comfyJobTimeout: !<float> 150.000000
