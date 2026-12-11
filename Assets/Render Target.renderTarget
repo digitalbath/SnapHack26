@@ -1,11 +1,12 @@
 - !<RenderTarget/923415f5-4245-4675-ade1-6d69d6d23e71>
   PackagePath: ""
   UseScreenResolution: true
+  AllocateMips: false
   Resolution:
     x: 900
     y: 1600
   ResolutionScale: 1.000000
-  AntialiasingMode: Disabled
+  AntialiasingMode: MSAA
   AntialiasingQuality: X4
   MSAAStrategy: OnlyWhenRequired
   TAASharpening: 1.000000

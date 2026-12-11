@@ -168,6 +168,7 @@ export class GameFlow extends BaseScriptComponent {
       this.pulseCards()
       this.tickGens()
       this.updateIntroRoar()
+      this.faceStatus()
     })
     this.stand.setFightButtonReady(false)
     this.stand.addFightListener(() => this.toFight())
@@ -175,6 +176,16 @@ export class GameFlow extends BaseScriptComponent {
     this.fight.onBackPressed = () => this.backToStand()
     // keep the creature hidden until the stand is up
     this.player.getSceneObject().enabled = false
+  }
+
+  /** Turn the status text (yaw only) so it faces the viewer as they walk round the stand */
+  private faceStatus() {
+    if (!this.mounted || !this.statusText || !this.stand.camera) return
+    const t = this.statusText.getSceneObject().getTransform()
+    const d = this.stand.camera.getTransform().getWorldPosition().sub(t.getWorldPosition())
+    d.y = 0
+    if (d.length < 1) return
+    t.setWorldRotation(quat.lookAt(d.normalize(), vec3.up()))
   }
 
   /** Stand the creature on the pedestal as it starts emerging */
