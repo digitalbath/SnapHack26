@@ -1683,6 +1683,8 @@
     unlitMaterial: true
     comfyFaces: true
     comfyTexture: true
+    comfySmoothIters: true
+    comfyCreaseAngle: true
     comfyJobTimeout: true
     sf3dVertices: true
     sf3dTexture: true
@@ -1691,6 +1693,7 @@
     trellisTexture: true
     trellisSimplify: true
     skipCutout: true
+    enhanceCutout: true
   ScriptTypesDefault:
     {}
   ScriptInputs:
@@ -1700,6 +1703,8 @@
       engine: comfy
       comfyFaces: !<float> 8000.000000
       comfyTexture: !<float> 1024.000000
+      comfySmoothIters: !<float> 2.000000
+      comfyCreaseAngle: !<float> 60.000000
       comfyBackupAfter: !<float> 75.000000
       comfyJobTimeout: !<float> 150.000000
       sf3dVertices: !<float> 4000.000000
@@ -1709,6 +1714,7 @@
       trellisTexture: !<float> 1024.000000
       trellisSimplify: 0.950000
       skipCutout: false
+      enhanceCutout: true
   ScriptTypes:
     "":
       {}
