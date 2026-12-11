@@ -52,6 +52,10 @@ export class FightManager extends BaseScriptComponent {
   fightSpacing: number = 1.35
 
   @input
+  @hint("Gap left between the two snouts when they meet before the fight (cm), so they don't overlap. Capped so hits still land")
+  meetClearanceCm: number = 4
+
+  @input
   @hint("Attack clip speed (1 = as animated)")
   attackSpeed: number = 1.6
 
@@ -482,7 +486,10 @@ export class FightManager extends BaseScriptComponent {
     const [a, b] = this.fighters
     const reachOf = (c: Creature) => (c.frontCm * 0.9 + 4) * this.fightSpacing
     // stand mode: each walks to its own spot either side of the stand's centre (x = 0), so they meet right there
-    const meetHalf = Math.min(reachOf(a.c), reachOf(b.c)) / 2 // within both reaches, so neither has to step in
+    // far enough apart that the snouts don't overlap, but close enough that both can still land hits (hits reach 1.5x; 1.25 leaves room for knock-backs)
+    const minReach = Math.min(reachOf(a.c), reachOf(b.c))
+    const meetGap = Math.min(Math.max(minReach, a.c.frontCm + b.c.frontCm + this.meetClearanceCm), minReach * 1.25)
+    const meetHalf = meetGap / 2
     for (const [me, foe] of [[a, b], [b, a]]) {
       const c = me.c
       const to = foe.c.basePos.sub(c.basePos)
@@ -495,7 +502,7 @@ export class FightManager extends BaseScriptComponent {
         dir = left > 0 ? new vec3(d.x, 0, d.z).normalize() : vec3.zero()
       } else {
         const dist = new vec3(to.x, 0, to.z).length
-        left = dist - reachOf(c)
+        left = dist - meetGap
         dir = new vec3(to.x, 0, to.z).normalize()
       }
       // 0.5 cm slack: stepping exactly onto the spot can leave float error, and they'd 'walk' on the spot forever

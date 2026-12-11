@@ -56,6 +56,7 @@
     hitAt: false
     hitFxScale: false
     hitStyle: false
+    meetClearanceCm: false
     music: false
     musicFadeIn: false
     musicFadeOut: false
@@ -89,6 +90,7 @@
       startGapCm: !<float> 70.000000
       walkSpeedCm: !<float> 22.000000
       fightSpacing: 1.350000
+      meetClearanceCm: !<float> 4.000000
       attackSpeed: 1.600000
       hitAt: 0.500000
       cooldown: !<Vec2> {x: 0.400000, y: 1.300000}
@@ -136,6 +138,7 @@
     - '// @input float startGapCm = 70 {"hint":"Gap between the two creatures at the start (cm)"}'
     - // @input float walkSpeedCm = 22
     - "// @input float fightSpacing = 1.35 {\"hint\":\"How far apart they stand to fight (1 = head reaches the other's body; bigger = less overlap)\"}"
+    - "// @input float meetClearanceCm = 4 {\"hint\":\"Gap left between the two snouts when they meet before the fight (cm), so they don't overlap. Capped so hits still land\"}"
     - '// @input float attackSpeed = 1.6 {"hint":"Attack clip speed (1 = as animated)"}'
     - '// @input float hitAt = 0.5 {"hint":"When in the attack clip the blow lands (0..1)"}'
     - '// @input vec2 cooldown = {0.4,1.3} {"hint":"Seconds between attacks: min and max"}'
