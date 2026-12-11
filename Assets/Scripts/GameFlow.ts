@@ -8,6 +8,9 @@ import {InventoryHandFollow} from "./Inventory/InventoryHandFollow"
 import {PulledItem} from "./Inventory/InventoryPanel"
 import {GenProgressSprite} from "../YegorFX/GenPreview/GenProgressSprite"
 
+/** Yegor's progress-hologram material, also used on the creature's cut-out cards while a model generates */
+const GEN_HOLO_MAT = requireAsset("../YegorFX/GenPreview/GenHolo.mat") as Material
+
 /**
  * Ties the pieces together:
  *  - the player creature stands on Arman's stand (in place of the skeleton),
@@ -412,11 +415,10 @@ export class GameFlow extends BaseScriptComponent {
     this.say("Loading from your inventory...")
     this.slotCutouts[i] = tex
     if (tex) this.startGen(i, tex, 0.45, 2)
-    if (tex && this.cutoutMaterial) {
-      const m = this.cutoutMaterial.clone()
-      m.mainPass.baseTex = tex
-      m.mainPass.depthWrite = false
+    const m = tex ? this.cardMaterial(tex) : null
+    if (m) {
       this.cutMats[i] = m
+      this.holoCards[i] = this.genSprites && !!GEN_HOLO_MAT
       this.player.setSlotMesh(i, this.card(), m, true)
     }
     try {
@@ -465,12 +467,11 @@ export class GameFlow extends BaseScriptComponent {
       // scans run side by side: Replicate limits how often jobs can be started, not how many run at once
       const parts = await this.generator.generate(tex, crop, ` slot ${i + 1}`, (cut) => {
         // stand-in: the cut-out on crossed planes, until the mesh replaces it on the same bones
-        if (my !== this.ticket[i] || this.handedOver || !this.cutoutMaterial) return
-        const m = this.cutoutMaterial.clone()
-        m.mainPass.baseTex = cut
-        // transparent pixels must not write depth, or they hide the cards behind them (dark blocks)
-        m.mainPass.depthWrite = false
+        if (my !== this.ticket[i] || this.handedOver) return
+        const m = this.cardMaterial(cut)
+        if (!m) return
         this.cutMats[i] = m
+        this.holoCards[i] = this.genSprites && !!GEN_HOLO_MAT
         this.player.setSlotMesh(i, this.card(), m, true)
         this.slotCutouts[i] = cut
         // the hologram picks up from the time already spent (a Comfy scan takes ~20 s)
@@ -524,7 +525,53 @@ export class GameFlow extends BaseScriptComponent {
   private cutMats: Material[] = []
   private pulseCards() {
     const a = 0.72 + 0.2 * Math.sin(getTime() * 3.5)
-    for (const m of this.cutMats) if (m) m.mainPass.baseColor = new vec4(1, 1, 1, a)
+    for (let i = 0; i < this.cutMats.length; i++) {
+      const m = this.cutMats[i]
+      if (!m) continue
+      if (!this.holoCards[i]) {
+        m.mainPass.baseColor = new vec4(1, 1, 1, a)
+        continue
+      }
+      // hologram cards follow their slot's progress hologram: blue glitch -> colour, flash at the pop
+      const g = this.gens[i] as any
+      const src: Pass = g && g.holoPass
+      if (!src) continue
+      const d = m.mainPass as any
+      d.holoAmount = (src as any).holoAmount
+      d.colorAmount = (src as any).colorAmount
+      d.glitchAmount = (src as any).glitchAmount
+      d.solidity = (src as any).solidity
+      d.intensity = (src as any).intensity
+      d.flash = (src as any).flash
+    }
+  }
+
+  private holoCards: boolean[] = [false, false, false]
+
+  /** The creature's stand-in card material for a cut-out: Yegor's progress hologram, else the plain cut-out */
+  private cardMaterial(tex: Texture): Material | null {
+    if (this.genSprites && GEN_HOLO_MAT) {
+      const m = GEN_HOLO_MAT.clone()
+      const p = m.mainPass as any
+      // graph defaults aren't applied at runtime: write every value
+      p.baseTex = tex
+      p.holoColor = new vec4(0.25, 0.75, 1.0, 1)
+      p.lineCount = 60
+      p.timeOffset = Math.random() * 100
+      p.holoAmount = 1
+      p.colorAmount = 0
+      p.glitchAmount = 0.6
+      p.solidity = 0.3
+      p.intensity = 1
+      p.flash = 0
+      return m
+    }
+    if (!this.cutoutMaterial) return null
+    const m = this.cutoutMaterial.clone()
+    m.mainPass.baseTex = tex
+    // transparent pixels must not write depth, or they hide the cards behind them (dark blocks)
+    m.mainPass.depthWrite = false
+    return m
   }
 
   private clear(i: number) {
@@ -556,6 +603,8 @@ export class GameFlow extends BaseScriptComponent {
     if (this.stand.camera) g.cameraObject = this.stand.camera.getSceneObject()
     o.enabled = true
     this.gens[i] = g
+    // the cut-out hologram replaces the raw photo on the slot
+    this.stand.hideSlotPhoto(i)
     this.genStart[i] = t0 - from * expectSec
     this.genExpect[i] = Math.max(1, expectSec)
     this.genFinishing[i] = false

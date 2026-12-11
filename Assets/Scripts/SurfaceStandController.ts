@@ -152,6 +152,10 @@ export class SurfaceStandController extends BaseScriptComponent {
   fightButtonLabel: string = "FIGHT"
 
   @input
+  @hint("FIGHT button size multiplier")
+  fightButtonScale: number = 1.6
+
+  @input
   @hint("FIGHT button centre height above the stand's base (cm, before standScale)")
   fightButtonHeightCm: number = 11.0
 
@@ -523,6 +527,12 @@ export class SurfaceStandController extends BaseScriptComponent {
   }
 
   /** Show the slot's generated 3D model in place of its photo (a small spinning model inside the slot) */
+  /** Hide slot i's photo disc (e.g. once its cut-out hologram takes over), keeping the slot filled */
+  public hideSlotPhoto(index: number): void {
+    const slot = this.slots[index]
+    if (slot && slot.photoDiscObj) slot.photoDiscObj.enabled = false
+  }
+
   public showSlotModel(index: number, mesh: RenderMesh, material: Material): void {
     if (index < 0 || index >= this.slots.length) return
     const slot = this.slots[index]
@@ -3392,7 +3402,7 @@ export class SurfaceStandController extends BaseScriptComponent {
         ? this.fightBtnVisibleAlpha * (1.0 + Math.sin(this.fightBtnVisibleAlpha * Math.PI) * 0.15)
         : 1.0
 
-    const finalScale = Math.max(0.01, appearOvershoot * breathe * hoverScale * pressPop)
+    const finalScale = Math.max(0.01, appearOvershoot * breathe * hoverScale * pressPop) * this.fightButtonScale
     this.fightBtnRoot.getTransform().setLocalScale(new vec3(finalScale, finalScale, finalScale))
 
     const a = Math.min(1.0, this.fightBtnVisibleAlpha)

@@ -1028,6 +1028,7 @@
     slotsFullMessage: true
     slotsFullNoticeDurationSec: true
     fightButtonLabel: true
+    fightButtonScale: true
     fightButtonHeightCm: true
     fightButtonFrontCm: true
   ScriptTypesDefault:
@@ -1058,6 +1059,7 @@
       slotsFullMessage: Slots full
       slotsFullNoticeDurationSec: 1.900000
       fightButtonLabel: FIGHT
+      fightButtonScale: 1.600000
       fightButtonHeightCm: !<float> 11.000000
       fightButtonFrontCm: !<float> 30.000000
   ScriptTypes:
