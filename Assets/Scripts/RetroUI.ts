@@ -313,7 +313,7 @@ export class RetroUI extends BaseScriptComponent {
     return RetroUI.emCache
   }
 
-  private static solid(): Material | null {
+  static solid(): Material | null {
     const ui = RetroUI.instance
     if (!ui || !ui.solidMaterial) return null
     const m = ui.solidMaterial.clone()
@@ -392,5 +392,68 @@ export class RetroUI extends BaseScriptComponent {
     b.appendIndices(idx)
     b.updateMesh()
     return b.getMesh()
+  }
+}
+
+
+/**
+ * A HUD health bar w x h cm facing +z: dark face, accent edge, an accent fill from the left and a pale
+ * "damage" trail that catches up with the fill after a hit. setFraction(0..1); call update(dt) every frame.
+ */
+export class HudBar {
+  root: SceneObject
+  private fill: Transform
+  private trail: Transform
+  private shown = 1
+  private target = 1
+  private trailF = 1
+  private hold = 0
+
+  constructor(parent: SceneObject, w: number, h: number, palette: RetroPalette, name = "HudBar") {
+    this.root = RetroUI.panel(parent, w, h, palette, 40, name)
+    const inset = 0.28
+    const fw = w - 2 * inset,
+      fh = h - 2 * inset
+    const rect = RetroUI.fan([new vec2(0, -fh / 2), new vec2(fw, -fh / 2), new vec2(fw, fh / 2), new vec2(0, fh / 2)])
+    const part = (z: number, order: number, c: vec4): Transform => {
+      const o = global.scene.createSceneObject(name + " fill")
+      o.setParent(this.root)
+      o.layer = this.root.layer
+      const t = o.getTransform()
+      t.setLocalPosition(new vec3(-fw / 2, 0, z))
+      const v = o.createComponent("Component.RenderMeshVisual") as RenderMeshVisual
+      v.mesh = rect
+      v.setRenderOrder(order)
+      const m = RetroUI.solid()
+      if (m) {
+        m.mainPass.baseColor = c
+        v.mainMaterial = m
+      }
+      return t
+    }
+    const a = palette.accent
+    this.trail = part(-0.015, 44, new vec4(1, 1, 1, 0.55))
+    this.fill = part(-0.01, 45, new vec4(a.x, a.y, a.z, 1))
+  }
+
+  setFraction(f: number, instant = false) {
+    f = Math.max(0, Math.min(1, f))
+    if (f < this.target) this.hold = 0.45 // the trail waits a moment, then slides down
+    this.target = f
+    if (instant) this.shown = this.trailF = f
+    this.apply()
+  }
+
+  update(dt: number) {
+    this.shown += (this.target - this.shown) * (1 - Math.exp(-14 * dt))
+    if (this.hold > 0) this.hold -= dt
+    else this.trailF += (this.shown - this.trailF) * (1 - Math.exp(-4 * dt))
+    if (this.trailF < this.shown) this.trailF = this.shown
+    this.apply()
+  }
+
+  private apply() {
+    this.fill.setLocalScale(new vec3(Math.max(0.0001, this.shown), 1, 1))
+    this.trail.setLocalScale(new vec3(Math.max(0.0001, this.trailF), 1, 1))
   }
 }

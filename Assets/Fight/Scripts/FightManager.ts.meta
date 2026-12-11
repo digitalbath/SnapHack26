@@ -36,6 +36,9 @@
     backButtonLeftCm: false
     buttonBelowEyesCm: false
     buttonDistanceCm: false
+    buttonFrontCm: false
+    buttonHeightCm: false
+    buttonScale: false
     coolantFX: false
     cooldown: false
     debrisFX: false
@@ -54,6 +57,7 @@
     plasmaFX: false
     player: false
     playerLabel: false
+    rivalEntranceCm: false
     sounds: false
     sparks: false
     startGapCm: false
@@ -89,6 +93,10 @@
       fightButton: !<reference.SceneObject> 00000000-0000-0000-0000-000000000000
       fightButtonText: !<reference.Text> 00000000-0000-0000-0000-000000000000
       backButton: !<reference.SceneObject> 00000000-0000-0000-0000-000000000000
+      buttonHeightCm: !<float> 8.000000
+      buttonFrontCm: !<float> 45.000000
+      buttonScale: 1.300000
+      rivalEntranceCm: !<float> 60.000000
       backButtonLeftCm: !<float> 22.000000
       buttonDistanceCm: !<float> 50.000000
       buttonBelowEyesCm: !<float> 25.000000
@@ -126,6 +134,10 @@
     - '// @input SceneObject fightButton {"hint":"Optional: a UIKit button or SIK Interactable. Pinching it starts / restarts the fight"}'
     - "// @input Component.Text fightButtonText {\"hint\":\"Optional: the button's label\"}"
     - '// @input SceneObject backButton {"hint":"Stand mode: a UIKit button shown during the fight that takes you back to building your creature"}'
+    - '// @input float buttonHeightCm = 8 {"hint":"REMATCH / BACK: height above the arena floor (cm)"}'
+    - '// @input float buttonFrontCm = 45 {"hint":"REMATCH / BACK: how far in front of the fight, toward you (cm)"}'
+    - '// @input float buttonScale = 1.3 {"hint":"REMATCH / BACK size multiplier"}'
+    - '// @input float rivalEntranceCm = 60 {"hint":"First fight from the stand: how far further out the rival starts, so it walks in from your left (cm)"}'
     - '// @input float backButtonLeftCm = 22 {"hint":"Back button: how far left of the Fight button (cm)"}'
     - '// @input float buttonDistanceCm = 50 {"hint":"Fight button distance in front of you (cm)"}'
     - '// @input float buttonBelowEyesCm = 25 {"hint":"Fight button height below your eyes (cm)"}'

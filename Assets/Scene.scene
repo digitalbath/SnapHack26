@@ -3552,6 +3552,10 @@
     hitAt: true
     cooldown: true
     finishAt: true
+    buttonHeightCm: true
+    buttonFrontCm: true
+    buttonScale: true
+    rivalEntranceCm: true
     backButtonLeftCm: true
     buttonDistanceCm: true
     buttonBelowEyesCm: true
@@ -3580,6 +3584,10 @@
       fightButton: !<reference.SceneObject> 491e79ee-fa00-42e2-967f-9ae1a118552b
       fightButtonText: !<reference.Text> 75f6ceb8-0ac2-4b45-9294-892e9b9bfd6a
       backButton: !<reference.SceneObject> 9669f1ee-39d7-4bd9-9afe-6dbc2e2bebd4
+      buttonHeightCm: !<float> 8.000000
+      buttonFrontCm: !<float> 45.000000
+      buttonScale: 1.300000
+      rivalEntranceCm: !<float> 60.000000
       backButtonLeftCm: !<float> 22.000000
       buttonDistanceCm: !<float> 50.000000
       buttonBelowEyesCm: !<float> 25.000000

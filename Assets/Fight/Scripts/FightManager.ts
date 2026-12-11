@@ -1,5 +1,5 @@
 import {Creature} from "./Creature"
-import {RETRO, RetroUI} from "../../Scripts/RetroUI"
+import { RETRO, RetroUI, HudBar, RetroPalette } from "../../Scripts/RetroUI"
 import {ImpactFX} from "../../YegorFX/Scripts/ImpactFX"
 import {SparkEmitter} from "../../YegorFX/Scripts/SparkEmitter"
 import {ClashEjector} from "../../YegorFX/Scripts/ClashEjector"
@@ -95,6 +95,22 @@ export class FightManager extends BaseScriptComponent {
   @allowUndefined
   @hint("Stand mode: a UIKit button shown during the fight that takes you back to building your creature")
   backButton: SceneObject
+
+  @input
+  @hint("REMATCH / BACK: height above the arena floor (cm)")
+  buttonHeightCm: number = 8
+
+  @input
+  @hint("REMATCH / BACK: how far in front of the fight, toward you (cm)")
+  buttonFrontCm: number = 45
+
+  @input
+  @hint("REMATCH / BACK size multiplier")
+  buttonScale: number = 1.3
+
+  @input
+  @hint("First fight from the stand: how far further out the rival starts, so it walks in from your left (cm)")
+  rivalEntranceCm: number = 60
 
   @input
   @hint("Back button: how far left of the Fight button (cm)")
@@ -217,6 +233,7 @@ export class FightManager extends BaseScriptComponent {
       const labels = RETRO.buttonLabels
       this.retroize(this.fightButton, RETRO.primary, labels)
       this.retroize(this.backButton, RETRO.secondary, labels)
+      this.styleHud()
     })
     this.hook(this.backButton, () => this.goBack())
     this.showHolder(this.backButton, false)
@@ -465,7 +482,7 @@ export class FightManager extends BaseScriptComponent {
       b.c.reset()
       a.c.basePos = vec3.zero()
       a.c.yaw = yaw
-      b.c.basePos = new vec3(-out, 0, 0) // mirror of where the player turns round, so they meet at 0
+      b.c.basePos = new vec3(-out - Math.max(0, this.rivalEntranceCm), 0, 0) // walks in to -out (mirror of where the player turns) while you walk out
       b.c.yaw = Math.PI / 2 // facing +x, towards the middle
       this.outPhase = "out"
       this.meetAtCentre = true
@@ -500,8 +517,14 @@ export class FightManager extends BaseScriptComponent {
     if (this.outPhase == "done") return false
     const [a, b] = this.fighters
     const c = a.c
-    if (b.c.clip != b.c.idleClip) b.c.play(b.c.idleClip, true)
     const out = this.walkInGapCm / 2
+    // meanwhile the rival walks in from your left to its mark, then waits there
+    const rl = -out - b.c.basePos.x
+    if (rl > 0.5) {
+      b.c.yaw = Math.PI / 2
+      if (b.c.clip != b.c.walkClip) b.c.play(b.c.walkClip, true)
+      b.c.basePos = b.c.basePos.add(new vec3(Math.min(this.walkSpeedCm * 1.3 * dt, rl), 0, 0))
+    } else if (b.c.clip != b.c.idleClip) b.c.play(b.c.idleClip, true)
     if (this.outPhase == "out") {
       const faced = this.turnTo(c, Math.PI / 2, 6, dt) // face your right first
       const left = out - c.basePos.x
@@ -696,19 +719,60 @@ export class FightManager extends BaseScriptComponent {
     })
   }
 
+  private bars: (HudBar | null)[] = [null, null]
+
+  /** Fight text in the game's style: the big status line, and a name + health bar over each fighter
+   *  (you in blue, the rival in orange) */
+  private styleHud() {
+    if (!RetroUI.instance) return
+    if (this.statusText) {
+      const lines = ["ROUND 1", "FIGHT!", "FINISH HIM!", "DON'T GIVE UP!", "K.O.!", "FLAWLESS VICTORY", "YOU WIN!", "YOU LOSE", "PINCH FIGHT!"]
+      RetroUI.styleLabel(this.statusText, 70, 13, lines)
+      this.tintText(this.statusText, RETRO.primary)
+    }
+    const pairs: [Text, RetroPalette][] = [
+      [this.playerLabel, RETRO.secondary],
+      [this.enemyLabel, RETRO.primary]
+    ]
+    pairs.forEach(([label, pal], i) => {
+      if (!label) return
+      const names = [this.player, this.enemy].filter((c) => !!c).map((c) => c.displayName)
+      RetroUI.styleLabel(label, 24, 4.2, names)
+      this.tintText(label, pal)
+      const bar = new HudBar(label.getSceneObject(), 22, 2, pal, i == 0 ? "PlayerBar" : "RivalBar")
+      bar.root.getTransform().setLocalPosition(new vec3(0, -2.6, 0))
+      bar.setFraction(1, true)
+      this.bars[i] = bar
+    })
+  }
+
+  private tintText(t: Text, p: RetroPalette) {
+    t.textFill.color = p.text
+    if (t.outlineSettings && t.outlineSettings.fill)
+      t.outlineSettings.fill.color = new vec4((p.text.x + p.glow.x) / 2, (p.text.y + p.glow.y) / 2, (p.text.z + p.glow.z) / 2, 1)
+  }
+
   private updateLabels() {
     const pairs: [Text, Creature][] = [
       [this.playerLabel, this.player],
       [this.enemyLabel, this.enemy]
     ]
-    for (const [label, c] of pairs) {
-      if (!label || !c) continue
-      const n = 10,
-        full = Math.round((n * Math.max(0, c.hp)) / c.maxHp)
-      label.text = `${c.displayName}\n${"|".repeat(full)}${".".repeat(n - full)}`
-      const p = c.basePos.add(new vec3(0, c.heightCm + 12, 0))
+    const dt = Math.min(getDeltaTime(), 0.05)
+    pairs.forEach(([label, c], i) => {
+      if (!label || !c) return
+      const bar = this.bars[i]
+      if (bar) {
+        label.text = c.displayName
+        bar.setFraction(Math.max(0, c.hp) / c.maxHp, c.hp >= c.maxHp)
+        bar.update(dt)
+      } else {
+        const n = 10,
+          full = Math.round((n * Math.max(0, c.hp)) / c.maxHp)
+        label.text = `${c.displayName}\n${"|".repeat(full)}${".".repeat(n - full)}`
+      }
+      const p = c.basePos.add(new vec3(0, c.heightCm + 14, 0))
       label.getSceneObject().getTransform().setLocalPosition(p)
-    }
+    })
   }
 
   /**
@@ -725,7 +789,7 @@ export class FightManager extends BaseScriptComponent {
   private showHolder(button: SceneObject, on: boolean) {
     if (!button) return
     const holder = button.getParent()
-    if (holder) holder.getTransform().setLocalScale(vec3.one().uniformScale(on ? 1 : 0.0001))
+    if (holder) holder.getTransform().setLocalScale(vec3.one().uniformScale(on ? this.buttonScale : 0.0001))
     else button.enabled = on
   }
 
@@ -736,9 +800,18 @@ export class FightManager extends BaseScriptComponent {
     if (this.waitForStand && this.backButton) this.placeHolder(this.backButton, -this.backButtonLeftCm)
   }
 
-  /** right: sideways offset (cm, + = to your right) */
+  /** right: sideways offset (cm, + = to your right). Fixed in front of and below the fight once the arena is placed */
   private placeHolder(button: SceneObject, right: number) {
-    if (!button || !this.head) return
+    if (!button) return
+    if (this.arena && this.placed) {
+      const at = this.arena.getTransform()
+      const holder = button.getParent() || button
+      const p = at.getWorldTransform().multiplyPoint(new vec3(right * this.buttonScale, this.buttonHeightCm, this.buttonFrontCm))
+      holder.getTransform().setWorldPosition(p)
+      holder.getTransform().setWorldRotation(at.getWorldRotation()) // arena +z points back at you
+      return
+    }
+    if (!this.head) return
     const holder = button.getParent() || button
     const h = this.head.getTransform()
     const look = h.forward.uniformScale(-1)
