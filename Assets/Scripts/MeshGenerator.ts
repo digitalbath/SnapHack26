@@ -70,6 +70,14 @@ export class MeshGenerator extends BaseScriptComponent {
   comfyTexture: number = 1024
 
   @input
+  @hint("Comfy TRELLIS.2: smoothing passes on the rebuilt surface (was 20: blurred detail and pulled the surface off the colours it bakes from)")
+  comfySmoothIters: number = 2
+
+  @input
+  @hint("Comfy TRELLIS.2: edges sharper than this angle keep hard shading (180 = smooth everything into blobs)")
+  comfyCreaseAngle: number = 60
+
+  @input
   @hint("Comfy: if a job isn't done after this many seconds, send a second copy and take whichever finishes first (normal: 35-75 s)")
   comfyBackupAfter: number = 75
 
@@ -527,14 +535,14 @@ export class MeshGenerator extends BaseScriptComponent {
         class_type: "RemeshMesh",
         inputs: {
           mesh: ["23", 0], resolution: 512, sign_mode: "solid", "sign_mode.fill": 20.0, "sign_mode.qef": false, band: 1.0,
-          project_back: 0.0, fix_poles: false, smooth_iters: 20, drop_small_components: 0.01, precluster_max_verts: 20000000
+          project_back: 0.0, fix_poles: false, smooth_iters: Math.max(0, Math.round(this.comfySmoothIters)), drop_small_components: 0.01, precluster_max_verts: 20000000
         }
       },
       "27": {
         class_type: "DecimateMesh",
         inputs: {mesh: ["40", 0], target_face_count: Math.round(this.comfyFaces), placement_mode: "midpoint"}
       },
-      "28": {class_type: "MeshSmoothNormals", inputs: {mesh: ["27", 0], crease_angle: 180}},
+      "28": {class_type: "MeshSmoothNormals", inputs: {mesh: ["27", 0], crease_angle: this.comfyCreaseAngle}},
       "29": {class_type: "UnwrapMesh", inputs: {mesh: ["28", 0], segmenter: "pec", resolution: tex, padding: 1, weld_distance: 0.0002}},
       "30": {
         class_type: "BakeTextureFromVoxel",

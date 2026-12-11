@@ -30,8 +30,10 @@
   PackagePolicy: CanBeUnpacked
   ScriptInputsHidden:
     comfyBackupAfter: false
+    comfyCreaseAngle: false
     comfyFaces: false
     comfyJobTimeout: false
+    comfySmoothIters: false
     comfyTexture: false
     engine: false
     enhanceCutout: false
@@ -58,6 +60,8 @@
       engine: sf3d
       comfyFaces: !<float> 8000.000000
       comfyTexture: !<float> 1024.000000
+      comfySmoothIters: !<float> 2.000000
+      comfyCreaseAngle: !<float> 60.000000
       comfyBackupAfter: !<float> 110.000000
       comfyJobTimeout: !<float> 150.000000
       sf3dVertices: !<float> 4000.000000
@@ -77,6 +81,8 @@
     - "// @input string engine = \"comfy\" {\"hint\":\"Engine: 'comfy' = Nano Banana 3 + TRELLIS.2 on Comfy Cloud, 'replicate' = Nano Banana + TRELLIS on Replicate, 'sf3d' = Stable Fast 3D via Comfy (fastest, roughest)\"}"
     - '// @input float comfyFaces = 8000 {"hint":"Comfy TRELLIS.2: triangle count the mesh is decimated to"}'
     - '// @input float comfyTexture = 1024 {"hint":"Comfy TRELLIS.2: baked texture size (512 / 1024 / 2048)"}'
+    - '// @input float comfySmoothIters = 2 {"hint":"Comfy TRELLIS.2: smoothing passes on the rebuilt surface (was 20: blurred detail and pulled the surface off the colours it bakes from)"}'
+    - '// @input float comfyCreaseAngle = 60 {"hint":"Comfy TRELLIS.2: edges sharper than this angle keep hard shading (180 = smooth everything into blobs)"}'
     - "// @input float comfyBackupAfter = 75 {\"hint\":\"Comfy: if a job isn't done after this many seconds, send a second copy and take whichever finishes first (normal: 35-75 s)\"}"
     - '// @input float comfyJobTimeout = 420 {"hint":"Comfy: give up on a scan after this many seconds"}'
     - "// @input float sf3dVertices = 4000 {\"hint\":\"Stable Fast 3D: target vertex count (remeshed; -1 = the model's own, much bigger file)\"}"
