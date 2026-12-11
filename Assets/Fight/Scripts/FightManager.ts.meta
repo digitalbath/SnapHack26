@@ -56,6 +56,10 @@
     hitAt: false
     hitFxScale: false
     hitStyle: false
+    music: false
+    musicFadeIn: false
+    musicFadeOut: false
+    musicVolume: false
     plasmaFX: false
     player: false
     playerLabel: false
@@ -104,6 +108,10 @@
       buttonBelowEyesCm: !<float> 25.000000
       sounds: !<reference.AudioTrackAsset[]>
         []
+      music: !<reference.AudioTrackAsset> 00000000-0000-0000-0000-000000000000
+      musicVolume: 0.600000
+      musicFadeIn: 0.600000
+      musicFadeOut: !<float> 2.000000
       waitForStand: false
       walkInGapCm: !<float> 110.000000
       autoStartSeconds: !<float> -1.000000
@@ -146,6 +154,10 @@
     - '// @input float buttonDistanceCm = 50 {"hint":"Fight button distance in front of you (cm)"}'
     - '// @input float buttonBelowEyesCm = 25 {"hint":"Fight button height below your eyes (cm)"}'
     - '// @input Asset.AudioTrackAsset[] sounds = {} {"hint":"Sound effects and announcer lines, matched by asset name"}'
+    - '// @input Asset.AudioTrackAsset music {"hint":"Fight music: loops from the walk-in until the K.O., fades out the rest of the time"}'
+    - '// @input float musicVolume = 0.6 {"hint":"Fight music volume (0-1)"}'
+    - '// @input float musicFadeIn = 0.6 {"hint":"Fight music fade-in / fade-out time (s)"}'
+    - // @input float musicFadeOut = 2
     - '// @input bool waitForStand {"hint":"Stand mode: the player is built on a stand first. Rival, labels and button stay hidden until showFightButton / the stand hands the player over (adoptPlayer)"}'
     - '// @input float walkInGapCm = 110 {"hint":"Stand mode: how far apart they start on the first fight, so they walk in to meet (cm)"}'
     - '// @input float autoStartSeconds = -1 {"hint":"Testing: start this many seconds after the lens starts (-1 = wait for the button)"}'

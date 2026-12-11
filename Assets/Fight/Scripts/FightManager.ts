@@ -129,6 +129,22 @@ export class FightManager extends BaseScriptComponent {
   sounds: AudioTrackAsset[] = []
 
   @input
+  @hint("Fight music: loops from the walk-in until the K.O., fades out the rest of the time")
+  @allowUndefined
+  music: AudioTrackAsset
+
+  @input
+  @hint("Fight music volume (0-1)")
+  musicVolume: number = 0.6
+
+  @input
+  @hint("Fight music fade-in / fade-out time (s)")
+  musicFadeIn: number = 0.6
+
+  @input
+  musicFadeOut: number = 2.0
+
+  @input
   @hint("Stand mode: the player is built on a stand first. Rival, labels and button stay hidden until showFightButton / the stand hands the player over (adoptPlayer)")
   waitForStand: boolean = false
 
@@ -208,6 +224,38 @@ export class FightManager extends BaseScriptComponent {
   onAwake() {
     this.createEvent("OnStartEvent").bind(() => this.start())
     this.createEvent("UpdateEvent").bind(() => this.tick(Math.min(getDeltaTime(), 0.05)))
+    // real time, so slow-mo doesn't slow the fades
+    this.createEvent("UpdateEvent").bind(() => this.tickMusic(getDeltaTime()))
+  }
+
+  private musicAudio: AudioComponent = null
+  private musicVol = 0
+
+  /** Music on (looping) during the walk-in and fight, faded out otherwise */
+  private tickMusic(dt: number) {
+    if (!this.music) return
+    if (!this.musicAudio) {
+      this.musicAudio = this.getSceneObject().createComponent("Component.AudioComponent")
+      this.musicAudio.audioTrack = this.music
+    }
+    const a = this.musicAudio
+    const want = this.state == "intro" || this.state == "fighting"
+    if (want) {
+      if (!a.isPlaying()) {
+        this.musicVol = 0
+        a.volume = 0
+        a.play(-1) // -1 = loop forever: never stops mid-fight
+      }
+      this.musicVol = Math.min(1, this.musicVol + dt / Math.max(0.01, this.musicFadeIn))
+    } else {
+      if (!a.isPlaying()) return
+      this.musicVol = Math.max(0, this.musicVol - dt / Math.max(0.01, this.musicFadeOut))
+      if (this.musicVol <= 0) {
+        a.stop(false)
+        return
+      }
+    }
+    a.volume = this.musicVol * this.musicVolume
   }
 
   private start() {

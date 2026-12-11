@@ -3567,6 +3567,9 @@
     backButtonLeftCm: true
     buttonDistanceCm: true
     buttonBelowEyesCm: true
+    musicVolume: true
+    musicFadeIn: true
+    musicFadeOut: true
     walkInGapCm: true
     autoStartSeconds: true
     hitStyle: true
@@ -3621,6 +3624,10 @@
         - !<reference> 080022f3-7f75-4606-b5e0-f57621010f3a
         - !<reference> e1510b33-9f3d-43f7-bb79-32aeb436ad96
         - !<reference> c4e3338e-d800-4aa7-ab44-06327d66c4f7
+      music: !<reference.AudioTrackAsset> 1f3bcce1-a551-4cc8-a58d-fbe836371454
+      musicVolume: 0.600000
+      musicFadeIn: 0.600000
+      musicFadeOut: !<float> 2.000000
       waitForStand: true
       walkInGapCm: !<float> 110.000000
       autoStartSeconds: !<float> -1.000000
