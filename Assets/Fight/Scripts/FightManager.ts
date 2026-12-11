@@ -544,12 +544,12 @@ export class FightManager extends BaseScriptComponent {
       this.setStatus("FIGHT!")
       this.sfx("fight")
       this.state = "fighting"
+      if (!this.punchedThisFight) this.showPunchPrompt()
       // where they met is where they fight: knocked back, they step back in to these spots (no drifting)
       this.homes = [a.c.basePos, b.c.basePos]
       print(`[Fight] start: ${a.c.displayName} (${a.c.maxHp} hp) vs ${b.c.displayName} (${b.c.maxHp} hp)`)
       this.after(1.0, () => {
         if (this.state == "fighting") this.setStatus("")
-        if (this.state == "fighting" && !this.punchedThisFight) this.showPunchPrompt()
       })
     }
   }
