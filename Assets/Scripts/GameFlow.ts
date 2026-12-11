@@ -6,6 +6,7 @@ import {TwoPinchPhotoGesture} from "./TwoPinchPhotoGesture"
 import {WorldCard} from "./Inventory/WorldCard"
 import {InventoryHandFollow} from "./Inventory/InventoryHandFollow"
 import {PulledItem} from "./Inventory/InventoryPanel"
+import {RetroUI, RETRO, RetroButtonVisual} from "./RetroUI"
 import {GenProgressSprite} from "../YegorFX/GenPreview/GenProgressSprite"
 
 /** Yegor's progress-hologram material, also used on the creature's cut-out cards while a model generates */
@@ -714,7 +715,28 @@ export class GameFlow extends BaseScriptComponent {
     this.stand.dismiss(() => this.fight.begin())
   }
 
+  private statusVis: RetroButtonVisual | null = null
+
+  /** The progress line above the stand, in the buttons' font and hologram frame (hidden when empty) */
   private say(s: string) {
-    if (this.statusText) this.statusText.text = s
+    const t = this.statusText
+    if (!t) return
+    t.text = s
+    if (this.statusVis) {
+      this.statusVis.root.destroy()
+      this.statusVis = null
+    }
+    if (!s || !RetroUI.instance) return
+    const h = RETRO.buttonH
+    const w = Math.max(RETRO.buttonW, RetroUI.widthFor(t, s, h))
+    const so = t.getSceneObject()
+    const vis = RetroUI.build(so.getParent() || so, w, h, RETRO.secondary, [], 25, "StatusHUD")
+    vis.root.getTransform().setLocalPosition(so.getTransform().getLocalPosition().add(new vec3(0, 0, -0.1)))
+    vis.root.getTransform().setLocalRotation(so.getTransform().getLocalRotation())
+    RetroUI.styleLabel(t, w, h, [s])
+    t.setRenderOrder(29)
+    vis.text = t
+    vis.setPalette(RETRO.secondary)
+    this.statusVis = vis
   }
 }

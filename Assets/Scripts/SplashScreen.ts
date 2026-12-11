@@ -1,3 +1,4 @@
+import {SurfaceStandController} from "./SurfaceStandController"
 /**
  * SplashScreen — Yegor's holographic "REALITY CLASH" logo board (YegorFX/HoloHUD) at the start of the lens.
  *
@@ -44,6 +45,23 @@ export class SplashScreen extends BaseScriptComponent {
   @hint("Show the splash (off = skip it, e.g. while testing)")
   showSplash: boolean = true
 
+  @input
+  @allowUndefined
+  @hint("Show it on the stage, above the hexagon, once the stand rises (empty = float in front of your head at start)")
+  stand: SurfaceStandController
+
+  @input
+  @hint("On the stand: board width, cm")
+  standWidthCm: number = 60
+
+  @input
+  @hint("On the stand: board centre height above the pedestal, cm")
+  standHeightCm: number = 45
+
+  @input
+  @hint("On the stand: how far in front of the creature, toward you, cm")
+  standFrontCm: number = 22
+
   private root: SceneObject = null
   private passes: {pass: Pass; base: number}[] = []
   private t = 0
@@ -51,7 +69,10 @@ export class SplashScreen extends BaseScriptComponent {
 
   onAwake() {
     if (!this.showSplash) return
-    this.createEvent("OnStartEvent").bind(() => this.build())
+    this.createEvent("OnStartEvent").bind(() => {
+      if (this.stand) this.stand.onStandEmerging.push(() => this.build())
+      else this.build()
+    })
     this.createEvent("UpdateEvent").bind(() => this.update())
   }
 
@@ -73,14 +94,27 @@ export class SplashScreen extends BaseScriptComponent {
     return null
   }
 
+  private built = false
+
   private build() {
+    if (this.built) return
+    this.built = true
     this.camera = this.findCamera()
     if (!this.camera || !PLANE || LAYERS.some((m) => !m)) {
       print("[Splash] missing camera, HoloPlane.mesh or HoloHUD materials - skipping the splash")
       return
     }
-    const k = this.widthCm / 224
+    const mount = this.stand ? this.stand.getMountRoot() : null
+    const k = (mount ? this.standWidthCm : this.widthCm) / 224
     this.root = global.scene.createSceneObject("Splash")
+    if (mount) {
+      // fixed on the stage: rides with the stand, faces your side of it (the stand's +z, like its labels)
+      this.root.setParent(mount)
+      this.root.layer = mount.layer
+      const rt = this.root.getTransform()
+      rt.setLocalPosition(new vec3(0, this.stand.getPedestalTopY() + this.standHeightCm, this.standFrontCm))
+      rt.setLocalRotation(quat.quatIdentity())
+    }
     LAYERS.forEach((m, i) => {
       const o = global.scene.createSceneObject("Splash layer " + i)
       o.setParent(this.root)
@@ -97,8 +131,8 @@ export class SplashScreen extends BaseScriptComponent {
       v.setRenderOrder(300 + i)
       this.passes.push({pass: mat.mainPass, base: mat.mainPass.intensity})
     })
-    this.place(1)
-    print("[Splash] REALITY CLASH logo up")
+    if (!mount) this.place(1)
+    print("[Splash] REALITY CLASH logo up" + (mount ? " on the stand" : ""))
   }
 
   /** Float in front of the head; follow = 0..1 how far to move toward that spot this frame */
@@ -117,7 +151,7 @@ export class SplashScreen extends BaseScriptComponent {
     if (!this.root) return
     const dt = getDeltaTime()
     this.t += dt
-    this.place(1 - Math.exp(-3 * dt))
+    if (!this.stand) this.place(1 - Math.exp(-3 * dt))
     const fade = this.t < this.holdSeconds ? 1 : Math.max(0, 1 - (this.t - this.holdSeconds) / Math.max(0.01, this.fadeSeconds))
     for (const p of this.passes) p.pass.intensity = p.base * fade
     if (fade <= 0) {

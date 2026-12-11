@@ -120,12 +120,16 @@ export class InventoryPanel extends BaseScriptComponent {
     frame.allowTranslation = false // the hand carries the panel (InventoryHandFollow)
     frame.onInitialized.add(() => {
       const pad = 0.8
-      frame.innerSize = new vec2(width + pad, height + pad)
-      new CanvasController(this.sceneObject).ensure(new vec2(width + pad, height + pad))
-      this.retroChrome(frame, width + pad, height + pad)
+      const head = 2.4 // room for the INVENTORY title above the grid
+      const w = width + pad,
+        h = height + pad + head
+      frame.innerSize = new vec2(w, h)
+      new CanvasController(this.sceneObject).ensure(new vec2(w, h))
+      this.retroChrome(frame, w, h)
+      this.addTitle(frame.content, h / 2 - head / 2 - pad / 4, w)
 
       const scrollObj = createChildSceneObjectWithParentLayer("InventoryScroll", frame.content)
-      scrollObj.getTransform().setLocalPosition(new vec3(0, 0, 0.2)) // one +Z lift off the frame body
+      scrollObj.getTransform().setLocalPosition(new vec3(0, -head / 2, 0.2)) // under the title; one +Z lift off the frame body
       this.scroll = scrollObj.createComponent(ScrollWindow.getTypeName()) as ScrollWindow
       this.scroll.contentOrigin = "TopLeft"
       this.scroll.windowSize = new vec2(width, height)
@@ -152,15 +156,52 @@ export class InventoryPanel extends BaseScriptComponent {
   }
 
   /** Hide UIKit's grey frame (panel, drawer, shadow) and put the game's retro HUD panel behind the grid instead */
+  private retroFrame: Frame | null = null
+
   private retroChrome(frame: Frame, w: number, h: number) {
+    this.retroFrame = frame
+    try {
+      frame.hasShadow = false
+    } catch (e) {}
+    if (RetroUI.instance) RetroUI.panel(frame.content, w, h, RETRO.secondary, 10, "InventoryRetroPanel")
+    this.hideChrome()
+    // UIKit can build or re-enable parts of its frame later (theme, drawer, shadow; timing differs on device):
+    // hide again a few times, and whenever the panel is shown
+    for (const t of [0.1, 0.5, 1.5, 4]) {
+      const ev = this.createEvent("DelayedCallbackEvent")
+      ev.bind(() => this.hideChrome())
+      ev.reset(t)
+    }
+    this.createEvent("OnEnableEvent").bind(() => this.hideChrome())
+  }
+
+  /** "INVENTORY" across the top of the panel, in the buttons' font and colours */
+  private addTitle(parent: SceneObject, y: number, w: number) {
+    if (!RetroUI.instance) return
+    const o = createChildSceneObjectWithParentLayer("InventoryTitle", parent)
+    o.getTransform().setLocalPosition(new vec3(0, y, 0.25))
+    const t = o.createComponent("Component.Text") as Text
+    t.text = "Inventory"
+    RetroUI.styleLabel(t, w, 2.6, ["Inventory"])
+    t.setRenderOrder(40)
+    const p = RETRO.secondary
+    t.textFill.color = p.text
+    if (t.outlineSettings && t.outlineSettings.fill)
+      t.outlineSettings.fill.color = new vec4((p.text.x + p.glow.x) / 2, (p.text.y + p.glow.y) / 2, (p.text.z + p.glow.z) / 2, 1)
+  }
+
+  /** Turn off every visual of UIKit's frame (everything on this panel outside its content) */
+  private hideChrome() {
+    const frame = this.retroFrame
+    if (!frame) return
     const content = frame.content
     const hide = (o: SceneObject) => {
       if (o === content) return
       for (const v of o.getComponents("Component.RenderMeshVisual") as RenderMeshVisual[]) v.enabled = false
       for (let i = 0; i < o.getChildrenCount(); i++) hide(o.getChild(i))
     }
+    for (const v of this.sceneObject.getComponents("Component.RenderMeshVisual") as RenderMeshVisual[]) v.enabled = false
     for (let i = 0; i < this.sceneObject.getChildrenCount(); i++) hide(this.sceneObject.getChild(i))
-    if (RetroUI.instance) RetroUI.panel(content, w, h, RETRO.secondary, 10, "InventoryRetroPanel")
   }
 
   // ─── Backend ─────────────────────────────────────────────────────────

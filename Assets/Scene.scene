@@ -1841,7 +1841,7 @@
   PrefabRemaps:
     []
   Name: RealityCloudSystem
-  Enabled: true
+  Enabled: false
   Layers: 1
   LocalTransform: !<TransformEntity>
     Position: {x: 0.000000, y: 0.000000, z: 0.000000}
@@ -2571,7 +2571,7 @@
   PrefabRemaps:
     []
   Name: SnapRing
-  Enabled: true
+  Enabled: false
   Layers: 1
   LocalTransform: !<TransformEntity>
     Position: {x: 0.000000, y: 0.000000, z: 0.000000}
@@ -3858,6 +3858,7 @@
     showDelay: true
     distanceCm: true
     followSpeed: true
+    caption: true
   ScriptTypesDefault:
     {}
   ScriptInputs:
@@ -3868,8 +3869,11 @@
       camera: !<reference.Camera> 00000000-0000-0000-0000-000000000000
       showDelay: !<float> 7.000000
       distanceCm: !<float> 45.000000
-      dropCm: !<float> 5.000000
+      dropCm: !<float> 2.000000
       followSpeed: !<float> 8.000000
+      caption: Pull to capture
+      captionDropCm: 7.500000
+      captionHeightCm: 0.900000
   ScriptTypes:
     "":
       {}
@@ -4036,6 +4040,9 @@
     holdSeconds: true
     fadeSeconds: true
     showSplash: true
+    standWidthCm: true
+    standHeightCm: true
+    standFrontCm: true
   ScriptTypesDefault:
     {}
   ScriptInputs:
@@ -4046,6 +4053,10 @@
       holdSeconds: 4.500000
       fadeSeconds: 0.800000
       showSplash: true
+      stand: !<MappingBased.AssignableType_1> 303d7f49-fd72-4876-80a2-3a8ce154e863
+      standWidthCm: !<float> 60.000000
+      standHeightCm: !<float> 45.000000
+      standFrontCm: !<float> 22.000000
   ScriptTypes:
     "":
       {}

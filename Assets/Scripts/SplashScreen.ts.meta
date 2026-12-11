@@ -34,6 +34,10 @@
     fadeSeconds: false
     holdSeconds: false
     showSplash: false
+    stand: false
+    standFrontCm: false
+    standHeightCm: false
+    standWidthCm: false
     widthCm: false
   ScriptTypesHidden:
     {}
@@ -50,6 +54,10 @@
       holdSeconds: 4.500000
       fadeSeconds: 0.800000
       showSplash: true
+      stand: !<MappingBased.AssignableType_1> 00000000-0000-0000-0000-000000000000
+      standWidthCm: !<float> 60.000000
+      standHeightCm: !<float> 45.000000
+      standFrontCm: !<float> 22.000000
   ScriptTypes:
     -
       {}
@@ -60,3 +68,7 @@
     - '// @input float holdSeconds = 4.5 {"hint":"Seconds the logo stays up before fading"}'
     - // @input float fadeSeconds = 0.8
     - '// @input bool showSplash = true {"hint":"Show the splash (off = skip it, e.g. while testing)"}'
+    - '// @input AssignableType_1 stand {"hint":"Show it on the stage, above the hexagon, once the stand rises (empty = float in front of your head at start)"}'
+    - '// @input float standWidthCm = 60 {"hint":"On the stand: board width, cm"}'
+    - '// @input float standHeightCm = 45 {"hint":"On the stand: board centre height above the pedestal, cm"}'
+    - '// @input float standFrontCm = 22 {"hint":"On the stand: how far in front of the creature, toward you, cm"}'

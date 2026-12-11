@@ -267,6 +267,14 @@ export class RetroUI extends BaseScriptComponent {
     t.size = Math.max(1, Math.floor(Math.min(byH, byW)))
   }
 
+  /** Width (cm) of a button h cm tall that fits label at the size styleLabel gives it, padding included */
+  static widthFor(t: Text, label: string, h: number): number {
+    const em = RetroUI.cmPerSizeUnit(t)
+    if (em <= 0) return RETRO.buttonW
+    const size = Math.max(1, Math.floor((h * RETRO.textHeight) / (FONT_CAP * em)))
+    return RetroUI.emWidth(label) * em * size + 2 * RETRO.textPadding * h
+  }
+
   /** Width of a label in ems (upper case) */
   static emWidth(label: string): number {
     let w = 0

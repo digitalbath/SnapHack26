@@ -1,3 +1,4 @@
+import {RetroUI, RETRO} from "./RetroUI"
 import {SurfaceStandController} from "./SurfaceStandController"
 import {TwoPinchPhotoGesture} from "./TwoPinchPhotoGesture"
 import {HandSignVisibilityController} from "../HandSignTutorial/hand sign 1.lspkg/hand sign 1/HandSignVisibilityController"
@@ -39,6 +40,21 @@ export class PhotoTutorial extends BaseScriptComponent {
   @hint("How quickly it catches up with your view (per second; higher = stiffer)")
   followSpeed: number = 8
 
+  @input
+  @hint("Caption under the hands")
+  caption: string = "Pull to capture"
+
+  @input
+  @hint("Caption centre below the tutorial's centre, cm")
+  captionDropCm: number = 7.5
+
+  @input
+  @hint("Caption height, cm")
+  captionHeightCm: number = 0.9
+
+  private captionText: Text | null = null
+  private captionT: Transform | null = null
+
   private done = false
   private showing = false
   private waitTicket = 0
@@ -58,6 +74,33 @@ export class PhotoTutorial extends BaseScriptComponent {
     this.stand.onStandReady.push(() => this.scheduleShow())
     this.stand.onStandReset.push(() => this.hide(false))
     this.stand.onSlotFilled.push(() => this.finish("a slot was filled"))
+    this.buildCaption()
+  }
+
+  /** "PULL TO CAPTURE" in the buttons' font and colours, under the hands; fades with them */
+  private buildCaption() {
+    if (!this.caption) return
+    const o = global.scene.createSceneObject("TutorialCaption")
+    o.layer = this.hint.getSceneObject().layer
+    const t = o.createComponent("Component.Text") as Text
+    t.text = this.caption
+    const h = this.captionHeightCm / RETRO.textHeight // styleLabel's cap height is textHeight of the box
+    RetroUI.styleLabel(t, 1000, h, [this.caption])
+    t.depthTest = false
+    t.setRenderOrder(320)
+    this.captionText = t
+    this.captionT = o.getTransform()
+    this.tintCaption(0)
+  }
+
+  private tintCaption(a: number) {
+    const t = this.captionText
+    if (!t) return
+    const p = RETRO.secondary
+    t.getSceneObject().enabled = a > 0.01
+    t.textFill.color = new vec4(p.text.x, p.text.y, p.text.z, a)
+    if (t.outlineSettings && t.outlineSettings.fill)
+      t.outlineSettings.fill.color = new vec4((p.text.x + p.glow.x) / 2, (p.text.y + p.glow.y) / 2, (p.text.z + p.glow.z) / 2, a)
   }
 
   private scheduleShow() {
@@ -92,6 +135,15 @@ export class PhotoTutorial extends BaseScriptComponent {
   private update() {
     if (!this.done && this.gesture && this.gesture.isCurrentlyFraming()) this.finish("framing started")
     if (this.showing || this.hint.isVisible()) this.place(1 - Math.exp(-this.followSpeed * getDeltaTime()))
+    if (this.captionT) {
+      const op = Math.max(0, Math.min(1, ((this.hint as any).opacity as number) || 0))
+      this.tintCaption(op)
+      if (op > 0.01 && this.camT) {
+        const r = this.root
+        this.captionT.setWorldPosition(r.getWorldPosition().add(this.camT.down.uniformScale(this.captionDropCm)))
+        this.captionT.setWorldRotation(r.getWorldRotation())
+      }
+    }
   }
 
   /** Ease toward a spot in front of the camera, upright and facing it */

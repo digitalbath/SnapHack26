@@ -403,6 +403,8 @@ export class Creature extends BaseScriptComponent {
       const ki = this.keys.indexOf(sk.key)
       sk.o.enabled = ki < 0 ? bare : this.owner[ki] < 0
     }
+    // the eyes only show once it has a model on (none on the bare skeleton)
+    for (const e of this.eyes) if (e.attached) e.o.enabled = !bare
     print(
       `[Creature] ${this.displayName}: slot ${slot + 1} ${mesh ? "on" : "off"} -> ` +
         this.slotMeshes.map((m, i) => `${i + 1}:${count(i)}`).join(" ") + ` of ${this.keys.length} bone groups`
