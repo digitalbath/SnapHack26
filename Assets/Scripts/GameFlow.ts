@@ -47,6 +47,10 @@ export class GameFlow extends BaseScriptComponent {
   statusText: Text
 
   @input
+  @hint("Gap between the top of the skeleton and the progress text above the stand (cm)")
+  statusGapCm: number = 14
+
+  @input
   @hint("Editor testing: take this many demo captures automatically once the stand is up (costs Replicate credit!), 0 = off")
   testScans: number = 0
 
@@ -189,7 +193,8 @@ export class GameFlow extends BaseScriptComponent {
     if (this.statusText) {
       const so = this.statusText.getSceneObject()
       so.setParent(root)
-      so.getTransform().setLocalPosition(new vec3(0, 100, 0))
+      // just above the skeleton's head (it's fitted to heightCm), not a fixed 100 cm up
+      so.getTransform().setLocalPosition(new vec3(0, this.stand.getPedestalTopY() + this.player.heightCm + this.statusGapCm, 0))
       so.getTransform().setLocalRotation(quat.quatIdentity())
     }
     this.say("")

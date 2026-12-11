@@ -3,6 +3,7 @@ import { RETRO, RetroUI, HudBar, RetroPalette } from "../../Scripts/RetroUI"
 import {ImpactFX} from "../../YegorFX/Scripts/ImpactFX"
 import {SparkEmitter} from "../../YegorFX/Scripts/SparkEmitter"
 import {ClashEjector} from "../../YegorFX/Scripts/ClashEjector"
+import {HandRigController} from "../../HandRig/HandRigController"
 
 /**
  * FightManager - an automated real-time brawl between two Creatures.
@@ -149,6 +150,11 @@ export class FightManager extends BaseScriptComponent {
   musicFadeOut: number = 2.0
 
   @input
+  @allowUndefined
+  @hint("Yegor's hand overlays + fist bursts: shown only from the walk-in to the K.O.")
+  handRig: HandRigController
+
+  @input
   @hint("Stand mode: the player is built on a stand first. Rival, labels and button stay hidden until showFightButton / the stand hands the player over (adoptPlayer)")
   waitForStand: boolean = false
 
@@ -210,9 +216,9 @@ export class FightManager extends BaseScriptComponent {
   private introT = 0
   /** When the meet-up intro animation ends (intro time), -1 = they haven't met yet */
   private introEnd = -1
-  /** Stand mode: the player fights from your right (it walked out that way), on rematches too */
+  /** Stand mode: true = the player fights from your right; false (now) = from your left, on rematches too */
   private playerOnRight = false
-  /** Stand mode, first fight: the player is still walking out to the right / turning round */
+  /** Stand mode, first fight: the player is still walking out to the left / turning round */
   private walkOut = false
   private outPhase: "out" | "turn" | "done" = "done"
   /** Stand mode, first fight: walk in to meet exactly at the stand's centre */
@@ -235,8 +241,16 @@ export class FightManager extends BaseScriptComponent {
   private musicAudio: AudioComponent = null
   private musicVol = 0
 
-  /** Music on (looping) during the walk-in and fight, faded out otherwise */
+  private handsOn = false
+
+  /** Music on (looping) during the walk-in and fight, faded out otherwise; the hand rig follows the same window */
   private tickMusic(dt: number) {
+    const fightOn = this.state == "intro" || this.state == "fighting"
+    if (this.handRig && fightOn != this.handsOn) {
+      this.handsOn = fightOn
+      if (fightOn) this.handRig.animateIn()
+      else this.handRig.animateOut()
+    }
     if (!this.music) return
     if (!this.musicAudio) {
       this.musicAudio = this.getSceneObject().createComponent("Component.AudioComponent")
@@ -414,7 +428,7 @@ export class FightManager extends BaseScriptComponent {
   /**
    * Stand mode: take the player off the stand. The arena is centred on the stand (where you were looking while
    * you built it), on the floor (groundY), with +x to your right. On the first fight the player walks out to your
-   * right, turns round and comes back while the rival comes in from the left, so they meet where the stand was.
+   * left, turns round and comes back while the rival comes in from the right, so they meet where the stand was.
    */
   adoptPlayer(groundY: number) {
     if (!this.arena || !this.player) return
@@ -432,7 +446,7 @@ export class FightManager extends BaseScriptComponent {
     this.player.getSceneObject().setParent(this.arena)
     this.player.basePos = vec3.zero()
     this.player.yaw = yaw
-    this.playerOnRight = true
+    this.playerOnRight = false // player fights on the left, rival on the right
     this.walkOut = true
   }
 
@@ -539,16 +553,16 @@ export class FightManager extends BaseScriptComponent {
     this.gapOverride = -1
     const [a, b] = this.fighters
     if (this.walkOut) {
-      // first fight from the stand: the player starts on the stand's spot and walks out right; the rival waits
-      // on the left as far out as the player will go, so they meet in the middle
+      // first fight from the stand: the player starts on the stand's spot and walks out to the left; the rival
+      // comes in from the right to as far out as the player will go, so they meet in the middle
       const out = this.walkInGapCm / 2
       const yaw = a.c.yaw
       a.c.reset()
       b.c.reset()
       a.c.basePos = vec3.zero()
       a.c.yaw = yaw
-      b.c.basePos = new vec3(-out - Math.max(0, this.rivalEntranceCm), 0, 0) // walks in to -out (mirror of where the player turns) while you walk out
-      b.c.yaw = Math.PI / 2 // facing +x, towards the middle
+      b.c.basePos = new vec3(out + Math.max(0, this.rivalEntranceCm), 0, 0) // walks in to +out (mirror of where the player turns) while you walk out
+      b.c.yaw = -Math.PI / 2 // facing -x, towards the middle
       this.outPhase = "out"
       this.meetAtCentre = true
       return
@@ -577,25 +591,25 @@ export class FightManager extends BaseScriptComponent {
     return false
   }
 
-  /** First fight from the stand: walk out to the right, turn round. True while that's still going on */
+  /** First fight from the stand: walk out to the left, turn round. True while that's still going on */
   private walkOutStep(dt: number): boolean {
     if (this.outPhase == "done") return false
     const [a, b] = this.fighters
     const c = a.c
     const out = this.walkInGapCm / 2
-    // meanwhile the rival walks in from your left to its mark, then waits there
-    const rl = -out - b.c.basePos.x
+    // meanwhile the rival walks in from your right to its mark, then waits there
+    const rl = b.c.basePos.x - out
     if (rl > 0.5) {
-      b.c.yaw = Math.PI / 2
+      b.c.yaw = -Math.PI / 2
       if (b.c.clip != b.c.walkClip) b.c.play(b.c.walkClip, true)
-      b.c.basePos = b.c.basePos.add(new vec3(Math.min(this.walkSpeedCm * 1.3 * dt, rl), 0, 0))
+      b.c.basePos = b.c.basePos.add(new vec3(-Math.min(this.walkSpeedCm * 1.3 * dt, rl), 0, 0))
     } else if (b.c.clip != b.c.idleClip) b.c.play(b.c.idleClip, true)
     if (this.outPhase == "out") {
-      const faced = this.turnTo(c, Math.PI / 2, 6, dt) // face your right first
-      const left = out - c.basePos.x
+      const faced = this.turnTo(c, -Math.PI / 2, 6, dt) // face your left first
+      const left = c.basePos.x + out
       if (faced && left > 0.5) {
         if (c.clip != c.walkClip) c.play(c.walkClip, true)
-        c.basePos = c.basePos.add(new vec3(Math.min(this.walkSpeedCm * 1.3 * dt, left), 0, 0))
+        c.basePos = c.basePos.add(new vec3(-Math.min(this.walkSpeedCm * 1.3 * dt, left), 0, 0))
       } else if (faced) {
         this.outPhase = "turn"
         c.play(c.idleClip, true)
@@ -604,7 +618,7 @@ export class FightManager extends BaseScriptComponent {
       return true
     }
     // turn round to face the rival, then the normal walk-in takes over
-    if (this.turnTo(c, -Math.PI / 2, 4, dt)) {
+    if (this.turnTo(c, Math.PI / 2, 4, dt)) {
       print("[Fight] turned round, walking in")
       this.outPhase = "done"
       this.walkOut = false

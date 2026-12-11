@@ -3,7 +3,6 @@ import {Interactable, TargetingPriority} from "InteractionKit.lspkg/Components/I
 import {HandInteractor} from "InteractionKit.lspkg/Core/HandInteractor/HandInteractor"
 import {Interactor, InteractorTriggerType, TargetingMode} from "InteractionKit.lspkg/Core/Interactor/Interactor"
 import {InteractorEvent} from "InteractionKit.lspkg/Core/Interactor/InteractorEvent"
-import TrackedHand from "InteractionKit.lspkg/Providers/HandInputData/TrackedHand"
 import {Frame} from "UIKit.lspkg/Scripts/Components/Frame/Frame"
 import {GridItem} from "UIKit.lspkg/Scripts/Components/Layout2D/Grid/GridItem"
 import {GridLayout} from "UIKit.lspkg/Scripts/Components/Layout2D/Grid/GridLayout"
@@ -32,6 +31,7 @@ type Gesture = {
   start: vec3 | null
   decided: "scroll" | "drag" | null
   card: WorldCard | null
+  tapFrom: vec3 | null // where a tap started (fingertip for poke), to tell a tap from a swipe
 }
 
 const DECIDE_CM = 1.5 // hand travel before a pinch is classified as scroll vs drag-out (ScrollWindow waits 2.5 cm)
@@ -50,7 +50,7 @@ const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "
  *    and stays where you let go. Pinch-dragging up/down scrolls the grid instead.
  *  - Pinch an item up close (fingers on the slot): a copy comes out with your pinch in any
  *    direction and stays where you let go. A fingertip swipe still scrolls.
- *  - Poke an item: a copy rides on your index fingertip until you open your palm.
+ *  - Tap an item (poke, or pinch and let go without pulling): it slides out and goes in like a quick pinch-out.
  * The original always stays in the inventory. New photos show up on the next poll.
  * Each item sits in a glass slot with where and when it was photographed underneath;
  * hovering a slot fades in a white rim.
@@ -78,7 +78,6 @@ export class InventoryPanel extends BaseScriptComponent {
   private tiles: Tile[] = []
   private shownKey: string | null = null
   private gesture: Gesture | null = null
-  private fingerCards = new Map<TrackedHand, WorldCard>()
   private pollEvent: DelayedCallbackEvent
   private loading = false
   private visibility: VisibilityGroup | null = null
@@ -387,9 +386,11 @@ export class InventoryPanel extends BaseScriptComponent {
       distance: interactor.startPoint ? interactor.startPoint.distance(interactor.targetHitPosition ?? tilePos) : 0,
       start: null,
       decided: null,
-      card: null
+      card: null,
+      tapFrom: null
     }
     g.start = this.pointer(g)
+    g.tapFrom = g.mode === TargetingMode.Poke ? interactor.endPoint : g.start
     this.gesture = g
     if (g.mode === TargetingMode.Direct) this.scroll.scrollingPaused = true // close pinch = drag-out only
   }
@@ -403,6 +404,7 @@ export class InventoryPanel extends BaseScriptComponent {
       if ((g.interactor.currentTrigger & InteractorTriggerType.Pinch) === 0) return
       g.mode = TargetingMode.Direct
       g.start = this.pointer(g)
+      g.tapFrom = g.start
       // ScrollWindow tracks the fingertip itself and ignores stopPropagation, so pause it outright.
       this.scroll.scrollingPaused = true
       print("[Inventory] close pinch on " + tile.item.label)
@@ -442,7 +444,35 @@ export class InventoryPanel extends BaseScriptComponent {
     if (g.card) return
     this.gesture = null
     if (g.mode === TargetingMode.Direct) this.scroll.scrollingPaused = false // close pinch let go without pulling
-    if (g.mode === TargetingMode.Poke && !canceled) this.pokeOut(tile, g.interactor)
+    // Combined: a tap (poke, or a pinch let go before it pulled or scrolled) acts like a quick pinch-out
+    if (!canceled && g.decided === null && !this.movedFar(g)) this.tapOut(tile)
+  }
+
+  /** Combined: did the finger / pinch travel far enough that this was a swipe (scroll), not a tap? */
+  private movedFar(g: Gesture): boolean {
+    const tip = (): vec3 | null => (g.mode === TargetingMode.Poke ? g.interactor.endPoint : this.pointer(g))
+    if (!g.tapFrom) return false
+    const now = tip()
+    return !!now && now.distance(g.tapFrom) > DECIDE_CM
+  }
+
+  /** Combined: the item slides out of its tile toward you, then is let go (into a free slot, like a pinch-out) */
+  private tapOut(tile: Tile) {
+    const from = tile.cutout.getTransform().getWorldPosition()
+    const t = this.getTransform()
+    const to = from.add(t.forward.uniformScale(this.cardSize * 1.6)).add(t.up.uniformScale(this.cardSize * 0.3))
+    const card = this.spawnCard(tile, from)
+    let k = 0
+    const dur = 0.28
+    card.followPoint(() => {
+      k = Math.min(1, k + getDeltaTime() / dur)
+      const e = 1 - Math.pow(1 - k, 3)
+      return vec3.lerp(from, to, e)
+    })
+    const done = this.createEvent("DelayedCallbackEvent")
+    done.bind(() => card.release())
+    done.reset(dur + 0.05)
+    print("[Inventory] tap: pulling out " + tile.item.label)
   }
 
   private tickDrag() {
@@ -452,24 +482,6 @@ export class InventoryPanel extends BaseScriptComponent {
     g.card.release()
     this.scroll.scrollingPaused = false
     print("[Inventory] placed " + g.tile.item.label)
-  }
-
-  private pokeOut(tile: Tile, interactor: Interactor) {
-    const tex = this.textures[tile.item.name]
-    if (interactor instanceof HandInteractor) {
-      const hand = interactor.hand
-      const carried = this.fingerCards.get(hand)
-      if (carried && carried.onFinger) return // one copy per finger: a re-poke while pulling away must not stack a second
-      const card = this.spawnCard(tile, hand.indexTip.position)
-      card.attachToFinger(hand)
-      this.fingerCards.set(hand, card)
-      print("[Inventory] " + tile.item.label + " on your finger; open your palm to drop it")
-    } else {
-      // Mouse set to Poke in the editor: no fingertip to ride on, so drop it just in front of the panel.
-      const t = this.getTransform()
-      const pos = tile.cutout.getTransform().getWorldPosition().add(t.forward.uniformScale(this.cardSize))
-      this.spawnCard(tile, pos).release()
-    }
   }
 
   /** Combined: a world copy of the tile that knows its item (and its GLB) */
