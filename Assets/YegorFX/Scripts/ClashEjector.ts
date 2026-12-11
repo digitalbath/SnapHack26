@@ -73,6 +73,10 @@ export class ClashEjector extends BaseScriptComponent {
   fireIntensity: number = 1.15
 
   @input
+  @hint('Size of the burning patch (1 = original)')
+  fireScale: number = 0.6
+
+  @input
   @hint('Floor height (world Y, cm). Overwritten by FloorLevel.sync()')
   floorY: number = -136
 
@@ -274,7 +278,7 @@ export class ClashEjector extends BaseScriptComponent {
       const burn = this.burnTime.x + (this.burnTime.y - this.burnTime.x) * Math.random()
       this.fireFX.fire(at.add(new vec3(0, 0.5, 0)), vec3.up(), {
         duration: burn,
-        scale: 1.0,
+        scale: this.fireScale,
         colorA: this.fireColorA,
         colorB: this.fireColorB,
         intensity: this.fireIntensity,

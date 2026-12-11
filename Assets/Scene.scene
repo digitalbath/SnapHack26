@@ -1953,6 +1953,7 @@
     fireColorA: true
     fireColorB: true
     fireIntensity: true
+    fireScale: true
     floorY: true
   ScriptTypesDefault:
     {}
@@ -1973,6 +1974,7 @@
       fireColorA: !<Vec4> {x: 1.000000, y: 0.200000, z: 0.750000, w: 1.000000}
       fireColorB: !<Vec4> {x: 0.200000, y: 0.850000, z: 1.000000, w: 1.000000}
       fireIntensity: 1.150000
+      fireScale: 0.600000
       floorY: !<float> -136.000000
   ScriptTypes:
     "":
@@ -3561,6 +3563,8 @@
     buttonBelowEyesCm: true
     walkInGapCm: true
     autoStartSeconds: true
+    hitStyle: true
+    hitFxScale: true
   ScriptTypesDefault:
     {}
   ScriptInputs:
@@ -3616,6 +3620,8 @@
       autoStartSeconds: !<float> -1.000000
       sparks: !<MappingBased.AssignableType_3> 9b6f2ada-c0f4-4096-a5d6-1a8b49d4531b
       plasmaFX: !<MappingBased.AssignableType_4> 40471357-bd02-40ba-80d1-0b340ead2f57
+      hitStyle: !<float> 1.000000
+      hitFxScale: 0.700000
       debrisFX: !<MappingBased.AssignableType_5> f2e341bc-ffbe-412f-9ed4-3a8b38d6a715
       explosionFX: !<MappingBased.AssignableType_6> c3d1ec98-1831-4070-883f-bff87e59fca0
       coolantFX: !<MappingBased.AssignableType_7> b46b2f12-1eb5-4ea8-80ab-83d5e974d762

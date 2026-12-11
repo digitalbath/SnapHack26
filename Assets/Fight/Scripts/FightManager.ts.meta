@@ -54,6 +54,8 @@
     floorBelowEyesCm: false
     head: false
     hitAt: false
+    hitFxScale: false
+    hitStyle: false
     plasmaFX: false
     player: false
     playerLabel: false
@@ -107,6 +109,8 @@
       autoStartSeconds: !<float> -1.000000
       sparks: !<MappingBased.AssignableType_3> 00000000-0000-0000-0000-000000000000
       plasmaFX: !<MappingBased.AssignableType_4> 00000000-0000-0000-0000-000000000000
+      hitStyle: !<float> 1.000000
+      hitFxScale: 0.700000
       debrisFX: !<MappingBased.AssignableType_5> 00000000-0000-0000-0000-000000000000
       explosionFX: !<MappingBased.AssignableType_6> 00000000-0000-0000-0000-000000000000
       coolantFX: !<MappingBased.AssignableType_7> 00000000-0000-0000-0000-000000000000
@@ -147,6 +151,8 @@
     - '// @input float autoStartSeconds = -1 {"hint":"Testing: start this many seconds after the lens starts (-1 = wait for the button)"}'
     - "// @input AssignableType_3 sparks {\"hint\":\"Yegor's VFX: sparks on every hit (your hits fire-orange, the rival's electric-blue)\"}"
     - "// @input AssignableType_4 plasmaFX {\"hint\":\"Yegor's VFX: plasma burst when a hit knocks parts off\"}"
+    - "// @input float hitStyle = 1 {\"hint\":\"Hit effect: 0 = sparks (orange / electric blue), 1 = plasma burst in the attacker's colour + a small blast when parts fly off\"}"
+    - '// @input float hitFxScale = 0.7 {"hint":"Hit effect size (plasma style)"}'
     - "// @input AssignableType_5 debrisFX {\"hint\":\"Yegor's VFX: metal debris from every part that flies off\"}"
     - "// @input AssignableType_6 explosionFX {\"hint\":\"Yegor's VFX: explosion on the K.O.\"}"
     - "// @input AssignableType_7 coolantFX {\"hint\":\"Yegor's VFX: coolant leak on the K.O.\"}"

@@ -752,7 +752,7 @@ Nodes:
             		} else {
             			pos = base + vec3(0.0, 0.6, 0.0);
             			size = R * 2.0 * (0.3 + ph * 1.5);
-            			c = vec4(ColorB.rgb, (1.0 - ph) * 0.7);
+            			c = vec4(0.0); // expanding floor rings: off
             		}
             		c.a *= alive;
             	}

@@ -151,6 +151,14 @@ export class FightManager extends BaseScriptComponent {
   plasmaFX: ImpactFX
 
   @input
+  @hint("Hit effect: 0 = sparks (orange / electric blue), 1 = plasma burst in the attacker's colour + a small blast when parts fly off")
+  hitStyle: number = 1
+
+  @input
+  @hint("Hit effect size (plasma style)")
+  hitFxScale: number = 0.7
+
+  @input
   @allowUndefined
   @hint("Yegor's VFX: metal debris from every part that flies off")
   debrisFX: ImpactFX
@@ -701,8 +709,23 @@ export class FightManager extends BaseScriptComponent {
     const pos = this.toWorld(local)
     const rot = this.arena ? this.arena.getTransform().getWorldRotation() : quat.quatIdentity()
     const dir = rot.multiplyVec3(along.add(new vec3(0, 0.6, 0)).normalize())
-    if (this.sparks) this.sparks.burst(pos, dir, me === this.fighters[0] ? SparkEmitter.FIRE : SparkEmitter.ELECTRIC)
-    if (this.plasmaFX && foe.c.lastKnocked > 0) this.plasmaFX.fire(pos, dir)
+    if (this.hitStyle == 1 && this.plasmaFX) {
+      // the attacker's bar colour: you blue, the rival orange
+      const pal = me === this.fighters[0] ? RETRO.secondary : RETRO.primary
+      const ac = pal.accent,
+        gl = pal.glow
+      this.plasmaFX.fire(pos, dir, {
+        scale: this.hitFxScale,
+        colorA: new vec4(ac.x, ac.y, ac.z, 1),
+        colorB: new vec4(gl.x, gl.y, gl.z, 1),
+        intensity: 1.4
+      })
+      if (this.explosionFX && foe.c.lastKnocked > 0)
+        this.explosionFX.fire(pos, dir, { scale: this.hitFxScale * 0.55, colorA: new vec4(ac.x, ac.y, ac.z, 1), colorB: new vec4(gl.x, gl.y, gl.z, 1), intensity: 1.2 })
+    } else {
+      if (this.sparks) this.sparks.burst(pos, dir, me === this.fighters[0] ? SparkEmitter.FIRE : SparkEmitter.ELECTRIC)
+      if (this.plasmaFX && foe.c.lastKnocked > 0) this.plasmaFX.fire(pos, dir)
+    }
     if (this.ejector) this.ejector.notifyClash(pos)
   }
 
@@ -710,7 +733,9 @@ export class FightManager extends BaseScriptComponent {
     this.state = "over"
     const loser = this.fighters[0] === winner ? this.fighters[1] : this.fighters[0]
     const body = this.toWorld(loser.c.basePos.add(new vec3(0, loser.c.heightCm * 0.4, 0)))
-    if (this.explosionFX) this.explosionFX.fire(body, vec3.up())
+    // full props: hit blasts leave their size / tint on the pooled slots
+    if (this.explosionFX)
+      this.explosionFX.fire(body, vec3.up(), { scale: 1, colorA: new vec4(1, 0.5, 0.1, 1), colorB: new vec4(0.55, 0.07, 0.02, 1), intensity: 1.6 })
     if (this.coolantFX) this.after(0.3, () => this.coolantFX.fire(body, vec3.up()))
     const won = winner === this.fighters[0]
     const flawless = winner.c.hp >= winner.c.maxHp
