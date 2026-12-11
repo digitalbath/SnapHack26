@@ -334,6 +334,7 @@ export class SurfaceStandController extends BaseScriptComponent {
       this.photoCaptureController.addGenerateListener((capturedTex: Texture | null, cropRect: Rect) => {
         this.onOrbGenerated(capturedTex, cropRect)
       })
+      this.photoCaptureController.addCommitListener(() => this.commitPendingOrb())
       this.photoCaptureController.setSilentCaptureBlocker(
         "stand-phase",
         () => this.phase !== StandPhase.Active
@@ -755,6 +756,19 @@ export class SurfaceStandController extends BaseScriptComponent {
     this.resetSlots()
     for (const cb of this.onStandReset) cb()
     this.enterFindSurfacePhase()
+  }
+
+  /** A new capture is starting: the photo still waiting to fly goes straight into the next empty slot */
+  private commitPendingOrb(): void {
+    if (!this.orbFlyPending) return
+    this.orbFlyPending = false
+    this.orbFlyTimer = 0
+    this.orbReadySoundPlayed = false
+    this.hideOrbGuideLine()
+    const i = this.getNextEmptySlotIndex()
+    if (i < 0) return
+    print("[SurfaceStandController] New capture started -> previous screenshot straight into slot " + (i + 1))
+    this.fillSlot(i, this.pendingOrbTexture, this.pendingOrbCropRect)
   }
 
   private onOrbGenerated(capturedTex: Texture | null, cropRect: Rect): void {

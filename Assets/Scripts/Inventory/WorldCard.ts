@@ -31,11 +31,18 @@ export class WorldCard extends BaseScriptComponent {
   private fly: {from: vec3; to: vec3; t: number; seconds: number; done: () => void} | null = null
 
   /** Creates a card at the scene root (never inside the scroll window, which would clip it). */
-  static spawn(texture: Texture, size: number, position: vec3, layer: LayerSet): WorldCard {
+  static spawn(
+    texture: Texture,
+    size: number,
+    position: vec3,
+    layer: LayerSet,
+    model: {mesh: RenderMesh; material: Material} | null = null
+  ): WorldCard {
     const obj = global.scene.createSceneObject("WorldCard")
     obj.layer = layer
     obj.getTransform().setWorldPosition(position)
 
+    // child 0 is always the photo (GameFlow reads its texture for the slot); hidden when the 3D model shows
     const visual = global.scene.createSceneObject("Image")
     visual.layer = layer
     visual.setParent(obj)
@@ -46,8 +53,36 @@ export class WorldCard extends BaseScriptComponent {
     image.stretchMode = StretchMode.Fit
 
     const card = obj.createComponent(WorldCard.getTypeName()) as WorldCard
+    if (model && model.mesh) {
+      visual.enabled = false
+      card.spinner = WorldCard.buildModel(obj, layer, model, size)
+    }
     card.setup(size)
     return card
+  }
+
+  /** Combined: spins the 3D model slowly while it's held */
+  private spinner: SceneObject | null = null
+
+  /** The item's 3D model, centred and fitted into a size-cm cube */
+  private static buildModel(parent: SceneObject, layer: LayerSet, model: {mesh: RenderMesh; material: Material}, size: number): SceneObject {
+    const spin = global.scene.createSceneObject("Model")
+    spin.layer = layer
+    spin.setParent(parent)
+    const inner = global.scene.createSceneObject("Mesh")
+    inner.layer = layer
+    inner.setParent(spin)
+    const v = inner.createComponent("Component.RenderMeshVisual") as RenderMeshVisual
+    v.mesh = model.mesh
+    v.mainMaterial = model.material
+    const lo = model.mesh.aabbMin
+    const hi = model.mesh.aabbMax
+    const ext = Math.max(1e-4, hi.x - lo.x, hi.y - lo.y, hi.z - lo.z)
+    const k = size / ext
+    const c = lo.add(hi).uniformScale(0.5)
+    spin.getTransform().setLocalScale(new vec3(k, k, k))
+    inner.getTransform().setLocalPosition(c.uniformScale(-1))
+    return spin
   }
 
   private setup(size: number) {
@@ -106,6 +141,10 @@ export class WorldCard extends BaseScriptComponent {
   }
 
   private tick() {
+    if (this.spinner) {
+      const t = this.spinner.getTransform()
+      t.setLocalRotation(quat.angleAxis(getTime() * 0.9, vec3.up()))
+    }
     if (this.fly) {
       const f = this.fly
       f.t += getDeltaTime()

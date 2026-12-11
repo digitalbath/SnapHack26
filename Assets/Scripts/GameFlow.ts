@@ -5,7 +5,7 @@ import {FightManager} from "../Fight/Scripts/FightManager"
 import {TwoPinchPhotoGesture} from "./TwoPinchPhotoGesture"
 import {WorldCard} from "./Inventory/WorldCard"
 import {InventoryHandFollow} from "./Inventory/InventoryHandFollow"
-import {PulledItem} from "./Inventory/InventoryPanel"
+import {PulledItem, InventoryPanel} from "./Inventory/InventoryPanel"
 import {RetroUI, RETRO, RetroButtonVisual} from "./RetroUI"
 import {PhotoTutorial} from "./PhotoTutorial"
 import {GenProgressSprite} from "../YegorFX/GenPreview/GenProgressSprite"
@@ -165,6 +165,13 @@ export class GameFlow extends BaseScriptComponent {
     this.stand.onSlotFilled.push((i, tex, crop) => this.make(i, tex, crop))
     this.stand.onSlotCleared.push((i) => this.clear(i))
     WorldCard.onReleased = (card) => this.pullIntoSlot(card)
+    if (this.generator) {
+      InventoryPanel.prefetchModels = (urls) => this.generator.prefetchGlbs(urls)
+      InventoryPanel.cachedModel = (url) => {
+        const p = this.generator.cachedGlb(url)
+        return p && p.length ? p[0] : null
+      }
+    }
     PhotoTutorial.onFinished = () => {
       this.tutorialDone = true
       this.updateButton()
@@ -436,6 +443,21 @@ export class GameFlow extends BaseScriptComponent {
 
   /** An inventory item in slot i: show its cut-out at once, then its saved model (no Comfy job) */
   private async makeFromInventory(i: number, item: PulledItem, tex: Texture | null) {
+    // already downloaded (prefetched with the inventory): the real model goes straight on
+    const cached = this.generator.cachedGlb(item.glbUrl)
+    if (cached && cached.length) {
+      ++this.ticket[i]
+      this.slotCutouts[i] = tex
+      this.cutMats[i] = null
+      const mat = cached[0].material.clone()
+      this.player.setSlotMesh(i, cached[0].mesh, mat)
+      this.stand.hideSlotPhoto(i)
+      this.stand.showSlotModel(i, cached[0].mesh, mat)
+      this.ready[i] = true
+      print(`[GameFlow] slot ${i + 1}: "${item.label}" from the model cache, no wait`)
+      this.updateButton()
+      return
+    }
     const my = ++this.ticket[i]
     this.ready[i] = false
     this.updateButton()

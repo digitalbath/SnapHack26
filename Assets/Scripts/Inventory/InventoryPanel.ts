@@ -57,6 +57,10 @@ const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "
  */
 @component
 export class InventoryPanel extends BaseScriptComponent {
+  /** Combined: GameFlow hooks these up to MeshGenerator's model cache */
+  static prefetchModels: ((urls: string[]) => void) | null = null
+  static cachedModel: ((url: string) => {mesh: RenderMesh; material: Material} | null) | null = null
+
   @input serverUrl: string = "https://web-production-3df27f50.up.railway.app"
   @input @hint("Seconds between library polls") refreshSeconds: number = 10
   @input columns: number = 3
@@ -163,15 +167,17 @@ export class InventoryPanel extends BaseScriptComponent {
     frame.onInitialized.add(() => {
       const pad = 0.8
       const head = 2.4 // room for the INVENTORY title above the grid
+      const foot = 2.0 // Combined: room for the DRAG OBJECT INTO SCENE hint under it
       const w = width + pad,
-        h = height + pad + head
+        h = height + pad + head + foot
       frame.innerSize = new vec2(w, h)
       new CanvasController(this.sceneObject).ensure(new vec2(w, h))
       this.retroChrome(frame, w, h)
       this.addTitle(frame.content, h / 2 - head / 2 - pad / 4, w)
+      this.addTitle(frame.content, -h / 2 + foot / 2 + pad / 4, w * 0.8, "Drag object into scene", 1.5)
 
       const scrollObj = createChildSceneObjectWithParentLayer("InventoryScroll", frame.content)
-      scrollObj.getTransform().setLocalPosition(new vec3(0, -head / 2, 0.2)) // under the title; one +Z lift off the frame body
+      scrollObj.getTransform().setLocalPosition(new vec3(0, (foot - head) / 2, 0.2)) // between title and hint; one +Z lift off the frame body
       this.scroll = scrollObj.createComponent(ScrollWindow.getTypeName()) as ScrollWindow
       this.scroll.contentOrigin = "TopLeft"
       this.scroll.windowSize = new vec2(width, height)
@@ -240,13 +246,13 @@ export class InventoryPanel extends BaseScriptComponent {
   }
 
   /** "INVENTORY" across the top of the panel, in the buttons' font and colours */
-  private addTitle(parent: SceneObject, y: number, w: number) {
+  private addTitle(parent: SceneObject, y: number, w: number, label = "Inventory", h = 2.6) {
     if (!RetroUI.instance) return
     const o = createChildSceneObjectWithParentLayer("InventoryTitle", parent)
     o.getTransform().setLocalPosition(new vec3(0, y, 0.25))
     const t = o.createComponent("Component.Text") as Text
-    t.text = "Inventory"
-    RetroUI.styleLabel(t, w, 2.6, ["Inventory"])
+    t.text = label
+    RetroUI.styleLabel(t, w, h, [label])
     t.setRenderOrder(40)
     const p = RETRO.secondary
     t.textFill.color = p.text
@@ -288,6 +294,9 @@ export class InventoryPanel extends BaseScriptComponent {
       if (res.status !== 200) throw new Error("HTTP " + res.status)
       const rawItems: Item[] = (await res.json()).items || []
       const items = this.dedupe(rawItems)
+      // Combined: start downloading every item's 3D model now, so pulling one out is instant
+      if (InventoryPanel.prefetchModels)
+        InventoryPanel.prefetchModels(items.filter((i) => i.glb).map((i) => this.serverUrl + i.glb))
       const key = items.map((i) => i.name).join(",")
       // Never rebuild under a hand that is holding a tile; the next poll catches up.
       if (key !== this.shownKey && !this.gesture) {
@@ -582,8 +591,11 @@ export class InventoryPanel extends BaseScriptComponent {
 
   /** Combined: a world copy of the tile that knows its item (and its GLB) */
   private spawnCard(tile: Tile, pos: vec3): WorldCard {
-    const card = WorldCard.spawn(this.textures[tile.item.name], this.cardSize, pos, this.sceneObject.layer)
-    card.item = {...tile.item, glbUrl: tile.item.glb ? this.serverUrl + tile.item.glb : null}
+    const glbUrl = tile.item.glb ? this.serverUrl + tile.item.glb : null
+    // Combined: the 3D model when it's cached, else the cut-out photo
+    const model = glbUrl && InventoryPanel.cachedModel ? InventoryPanel.cachedModel(glbUrl) : null
+    const card = WorldCard.spawn(this.textures[tile.item.name], this.cardSize, pos, this.sceneObject.layer, model)
+    card.item = {...tile.item, glbUrl}
     return card
   }
 

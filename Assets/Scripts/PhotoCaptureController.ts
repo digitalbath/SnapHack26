@@ -325,6 +325,37 @@ export class PhotoCaptureController extends BaseScriptComponent {
     }
   }
 
+  private commitListeners: (() => void)[] = []
+
+  /** Combined: called when a new capture starts while the last photo is still on its way to a slot */
+  public addCommitListener(cb: () => void): void {
+    this.commitListeners.push(cb)
+  }
+
+  /**
+   * Combined: a new photo is starting. Land the previous one now (finish its flight / skip its wait)
+   * instead of letting hidePreview() drop it, so quick captures in a row all reach their slots.
+   */
+  public commitPending(): void {
+    if (this.isOrbFlying && this.orbFlightOnArrived) {
+      const cb = this.orbFlightOnArrived
+      this.orbFlightOnArrived = null
+      this.orbFlightTargetGetter = null
+      try {
+        cb()
+      } catch (e) {
+        print("[PhotoCaptureController] commit onArrived error: " + e)
+      }
+    }
+    for (const cb of this.commitListeners) {
+      try {
+        cb()
+      } catch (e) {
+        print("[PhotoCaptureController] commit listener error: " + e)
+      }
+    }
+  }
+
   public addGenerateListener(cb: GenerateCallback): void {
     this.generateListeners.push(cb)
   }
@@ -585,6 +616,9 @@ export class PhotoCaptureController extends BaseScriptComponent {
     placement?: CapturePlacement,
     cropRotationRad: number = 0
   ): boolean {
+    if (getTime() - this.lastCaptureTime >= this.minCooldownSec) {
+      this.commitPending()
+    }
     if (this.checkAndNotifyCaptureBlocked()) {
       return false
     }

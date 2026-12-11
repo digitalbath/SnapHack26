@@ -382,6 +382,8 @@ export class TwoPinchPhotoGesture extends BaseScriptComponent {
   }
 
   private beginFraming(): void {
+    // Combined: the last photo may still be waiting to fly to its slot; land it now rather than lose it
+    if (this.photoCaptureController) this.photoCaptureController.commitPending()
     if (this.photoCaptureController && this.photoCaptureController.checkAndNotifyCaptureBlocked()) {
       return
     }

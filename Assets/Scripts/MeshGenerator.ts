@@ -384,7 +384,50 @@ export class MeshGenerator extends BaseScriptComponent {
   }
 
   /** A ready-made GLB (e.g. an inventory item) -> its meshes, like a finished scan but with no generation */
-  async fromGlbUrl(url: string, tag: string = ""): Promise<GeneratedPart[]> {
+  /** Inventory models already downloaded (url -> parts), so a pulled item shows its 3D model at once */
+  private glbCache: {[url: string]: Promise<GeneratedPart[]>} = {}
+  private glbReady: {[url: string]: GeneratedPart[]} = {}
+  private prefetchQueue: string[] = []
+  private prefetching = false
+
+  /** The cached model for url, or null if it isn't downloaded yet */
+  cachedGlb(url: string): GeneratedPart[] | null {
+    return (url && this.glbReady[url]) || null
+  }
+
+  /** Download inventory models in the background, one at a time */
+  prefetchGlbs(urls: string[]) {
+    for (const u of urls) if (u && !this.glbCache[u] && this.prefetchQueue.indexOf(u) < 0) this.prefetchQueue.push(u)
+    this.pumpPrefetch()
+  }
+
+  private pumpPrefetch() {
+    if (this.prefetching) return
+    const u = this.prefetchQueue.shift()
+    if (!u) return
+    this.prefetching = true
+    this.fromGlbUrl(u, " prefetch")
+      .catch((e) => print("[MeshGenerator] prefetch failed: " + e))
+      .then(() => {
+        this.prefetching = false
+        this.pumpPrefetch()
+      })
+  }
+
+  /** A saved model by URL; downloaded once, then served from the cache */
+  fromGlbUrl(url: string, tag: string = ""): Promise<GeneratedPart[]> {
+    if (!this.glbCache[url]) {
+      const p = this.downloadGlb(url, tag)
+      this.glbCache[url] = p
+      p.then(
+        (parts) => (this.glbReady[url] = parts),
+        () => delete this.glbCache[url] // failed: try again next time
+      )
+    }
+    return this.glbCache[url]
+  }
+
+  private async downloadGlb(url: string, tag: string): Promise<GeneratedPart[]> {
     const t0 = getTime()
     const res: any = await this.withTimeout(this.internet.fetch(url, {method: "GET"} as any), 60, "GLB download timed out")
     if (res.status !== 200) throw `GLB download ${res.status}`
