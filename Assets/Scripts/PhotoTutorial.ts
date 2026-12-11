@@ -36,8 +36,8 @@ export class PhotoTutorial extends BaseScriptComponent {
   dropCm: number = 8
 
   @input
-  @hint("Follow smoothing per frame (0-1)")
-  smoothing: number = 0.08
+  @hint("How quickly it catches up with your view (per second; higher = stiffer)")
+  followSpeed: number = 8
 
   private done = false
   private showing = false
@@ -91,21 +91,19 @@ export class PhotoTutorial extends BaseScriptComponent {
 
   private update() {
     if (!this.done && this.gesture && this.gesture.isCurrentlyFraming()) this.finish("framing started")
-    if (this.showing || this.hint.isVisible()) this.place(this.smoothing)
+    if (this.showing || this.hint.isVisible()) this.place(1 - Math.exp(-this.followSpeed * getDeltaTime()))
   }
 
   /** Ease toward a spot in front of the camera, upright and facing it */
   private place(k: number) {
     if (!this.camT) return
+    // centre of the view, wherever you look (up/down too), a little below the line of sight
     const cp = this.camT.getWorldPosition()
-    let fwd = this.camT.back
-    fwd = new vec3(fwd.x, 0, fwd.z)
-    if (fwd.length < 0.001) fwd = new vec3(0, 0, -1)
-    fwd = fwd.normalize()
-    const target = cp.add(fwd.uniformScale(this.distanceCm)).add(new vec3(0, -this.dropCm, 0))
+    const fwd = this.camT.back.normalize()
+    const target = cp.add(fwd.uniformScale(this.distanceCm)).add(this.camT.down.uniformScale(this.dropCm))
     const t = this.root
     t.setWorldPosition(vec3.lerp(t.getWorldPosition(), target, k))
-    const rot = quat.lookAt(fwd.uniformScale(-1), vec3.up())
+    const rot = quat.lookAt(fwd.uniformScale(-1), this.camT.up)
     t.setWorldRotation(quat.slerp(t.getWorldRotation(), rot, k))
   }
 }

@@ -208,6 +208,36 @@ export class RetroUI extends BaseScriptComponent {
     return vis
   }
 
+  /** A HUD panel of w x h cm (dark face, accent edge and corner brackets) facing +z, for backgrounds behind other UI */
+  static panel(parent: SceneObject, w: number, h: number, palette: RetroPalette, renderOrder = 10, name = "RetroPanel"): SceneObject {
+    const root = global.scene.createSceneObject(name)
+    root.setParent(parent)
+    root.layer = parent.layer
+    const edge = 0.12
+    const cut = Math.min(w, h) * 0.06
+    const g = edge * 3
+    const part = (mesh: RenderMesh, z: number, order: number, c: vec4) => {
+      const o = global.scene.createSceneObject("HUD part")
+      o.setParent(root)
+      o.layer = parent.layer
+      o.getTransform().setLocalPosition(new vec3(0, 0, z))
+      const v = o.createComponent("Component.RenderMeshVisual") as RenderMeshVisual
+      v.mesh = mesh
+      v.setRenderOrder(order)
+      const m = RetroUI.solid()
+      if (m) {
+        m.mainPass.baseColor = c
+        v.mainMaterial = m
+      }
+    }
+    const a = palette.accent
+    part(RetroUI.ring(RetroUI.chamfer(w + 2 * g, h + 2 * g, cut + g * 0.6), RetroUI.chamfer(w, h, cut)), -0.06, renderOrder, new vec4(a.x, a.y, a.z, 0.14))
+    part(RetroUI.fan(RetroUI.chamfer(w, h, cut)), -0.04, renderOrder + 1, palette.face)
+    part(RetroUI.ring(RetroUI.chamfer(w, h, cut), RetroUI.chamfer(w - 2 * edge, h - 2 * edge, cut - edge * 0.6)), -0.02, renderOrder + 2, new vec4(a.x, a.y, a.z, 0.9))
+    part(RetroUI.brackets(w, h, edge), -0.02, renderOrder + 2, a)
+    return root
+  }
+
   /**
    * The techno font, upper case, a soft glow, and one size that makes every label in labels fit the
    * w x h button: cap height RETRO.textHeight of h at most, with RETRO.textPadding * h kept clear at each end.

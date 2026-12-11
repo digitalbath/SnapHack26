@@ -32,10 +32,10 @@
     camera: false
     distanceCm: false
     dropCm: false
+    followSpeed: false
     gesture: false
     hint: false
     showDelay: false
-    smoothing: false
     stand: false
   ScriptTypesHidden:
     {}
@@ -53,7 +53,7 @@
       showDelay: !<float> 7.000000
       distanceCm: !<float> 45.000000
       dropCm: !<float> 8.000000
-      smoothing: 0.080000
+      followSpeed: !<float> 8.000000
   ScriptTypes:
     -
       {}
@@ -65,4 +65,4 @@
     - '// @input float showDelay = 7 {"hint":"Seconds after the stand is up before the tutorial shows (lets the intro play out)"}'
     - '// @input float distanceCm = 45 {"hint":"How far in front of the camera (cm)"}'
     - '// @input float dropCm = 8 {"hint":"How far below eye level (cm)"}'
-    - '// @input float smoothing = 0.08 {"hint":"Follow smoothing per frame (0-1)"}'
+    - '// @input float followSpeed = 8 {"hint":"How quickly it catches up with your view (per second; higher = stiffer)"}'

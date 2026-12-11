@@ -14,6 +14,7 @@ import {RoundedRectangle, RoundedRectBlendMode} from "UIKit.lspkg/Scripts/Visual
 import {CanvasController} from "UIKit.lspkg/Scripts/Utility/CanvasController"
 import {IMAGE_MATERIAL_ASSET} from "UIKit.lspkg/Scripts/Utility/Assets"
 import {createChildSceneObjectWithParentLayer} from "UIKit.lspkg/Scripts/Utility/SceneUtilities"
+import {RetroUI, RETRO} from "../RetroUI"
 import {setTextRect} from "UIKit.lspkg/Scripts/Utility/UIKitUtilities"
 import {VisibilityGroup} from "UIKit.lspkg/Scripts/Utility/VisibilityGroup"
 import {WorldCard} from "./WorldCard"
@@ -34,8 +35,10 @@ type Gesture = {
 }
 
 const DECIDE_CM = 1.5 // hand travel before a pinch is classified as scroll vs drag-out (ScrollWindow waits 2.5 cm)
-const LABEL_CM = 2.2 // room under each slot for the place (up to two lines) + date
-const CUTOUT_FILL = 0.78 // cutout fits inside this share of the slot
+const LABEL_CM = 0 // no place/date lines under the slots any more
+/** the tiles' resting cyan rim; it lights white on hover */
+const SLOT_RIM = new vec4(0.27, 0.85, 1, 0.45)
+const CUTOUT_FILL = 0.94 // cutout fits inside this share of the slot
 const GLOW_IN = 0.15 // hover rim fade in / out, s (ease-out)
 const GLOW_OUT = 0.2
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"]
@@ -116,8 +119,10 @@ export class InventoryPanel extends BaseScriptComponent {
     frame.allowScaling = false
     frame.allowTranslation = false // the hand carries the panel (InventoryHandFollow)
     frame.onInitialized.add(() => {
-      frame.innerSize = new vec2(width + 2, height + 2)
-      new CanvasController(this.sceneObject).ensure(new vec2(width + 2, height + 2))
+      const pad = 0.8
+      frame.innerSize = new vec2(width + pad, height + pad)
+      new CanvasController(this.sceneObject).ensure(new vec2(width + pad, height + pad))
+      this.retroChrome(frame, width + pad, height + pad)
 
       const scrollObj = createChildSceneObjectWithParentLayer("InventoryScroll", frame.content)
       scrollObj.getTransform().setLocalPosition(new vec3(0, 0, 0.2)) // one +Z lift off the frame body
@@ -144,6 +149,18 @@ export class InventoryPanel extends BaseScriptComponent {
       this.setStatus("Loading inventory…")
       this.refresh()
     })
+  }
+
+  /** Hide UIKit's grey frame (panel, drawer, shadow) and put the game's retro HUD panel behind the grid instead */
+  private retroChrome(frame: Frame, w: number, h: number) {
+    const content = frame.content
+    const hide = (o: SceneObject) => {
+      if (o === content) return
+      for (const v of o.getComponents("Component.RenderMeshVisual") as RenderMeshVisual[]) v.enabled = false
+      for (let i = 0; i < o.getChildrenCount(); i++) hide(o.getChild(i))
+    }
+    for (let i = 0; i < this.sceneObject.getChildrenCount(); i++) hide(this.sceneObject.getChild(i))
+    if (RetroUI.instance) RetroUI.panel(content, w, h, RETRO.secondary, 10, "InventoryRetroPanel")
   }
 
   // ─── Backend ─────────────────────────────────────────────────────────
@@ -235,12 +252,12 @@ export class InventoryPanel extends BaseScriptComponent {
     slotObj.getTransform().setLocalPosition(new vec3(0, slotY, 0))
     const slot = slotObj.createComponent(RoundedRectangle.getTypeName()) as RoundedRectangle
     slot.size = new vec2(this.tileSize, this.tileSize)
-    slot.cornerRadius = 0.8
+    slot.cornerRadius = 0.25
     slot.blendMode = RoundedRectBlendMode.Normal
-    slot.backgroundColor = new vec4(1, 1, 1, 0.08)
+    slot.backgroundColor = new vec4(0.27, 0.85, 1, 0.1) // a faint cyan well, like the HUD
     slot.border = true
-    slot.borderSize = 0.15
-    slot.borderColor = new vec4(1, 1, 1, 0) // hover rim, faded by tickGlow
+    slot.borderSize = 0.12
+    slot.borderColor = SLOT_RIM // brightens on hover (tickGlow)
     slot.initialize() // build the mesh now so the panel's fade group sees it
 
     const cutout = createChildSceneObjectWithParentLayer("Cutout", obj)
@@ -252,11 +269,6 @@ export class InventoryPanel extends BaseScriptComponent {
     image.mainPass.baseTex = this.textures[item.name]
     image.stretchMode = StretchMode.Fit
 
-    // Stack the lines down from just under the slot; a long place name wraps and pushes the date down.
-    let top = slotY - this.tileSize / 2 - 0.17
-    const date = formatDate(item.taken)
-    if (item.place) top -= this.label(obj, item.place, top, 20, 0.92, FontWeight.Medium, 2) + 0.08
-    if (date) this.label(obj, date, top, 18, 0.72, FontWeight.Normal, 1)
 
     const collider = obj.createComponent("Physics.ColliderComponent") as ColliderComponent
     const box = Shape.createBoxShape()
@@ -309,7 +321,15 @@ export class InventoryPanel extends BaseScriptComponent {
   private tickGlow() {
     const dt = getDeltaTime()
     for (const tile of this.tiles) {
-      if (stepFade(tile.glow, dt)) tile.slot.borderColor = new vec4(1, 1, 1, tile.glow.value)
+      if (stepFade(tile.glow, dt)) {
+        const k = tile.glow.value
+        tile.slot.borderColor = new vec4(
+          SLOT_RIM.x + (1 - SLOT_RIM.x) * k,
+          SLOT_RIM.y + (1 - SLOT_RIM.y) * k,
+          SLOT_RIM.z + (1 - SLOT_RIM.z) * k,
+          SLOT_RIM.w + (1 - SLOT_RIM.w) * k
+        )
+      }
     }
   }
 

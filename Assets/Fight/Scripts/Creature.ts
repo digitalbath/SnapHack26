@@ -124,9 +124,9 @@ export class Creature extends BaseScriptComponent {
   holoTint: vec4 = new vec4(0.2, 0.85, 1.0, 1)
 
   @input
-  @widget(new ColorWidget())
   @showIf("holoSticks")
-  holoAccent: vec4 = new vec4(1.0, 0.25, 0.75, 1)
+  @hint("0 = calm (no tearing, RGB split or colour fringes), 1 = Yegor's full glitch")
+  holoGlitch: number = 0
 
   @input
   @hint("Clips by the end of their name; a comma list picks one at random each time. Empty or not found: faked in code")
@@ -333,7 +333,7 @@ export class Creature extends BaseScriptComponent {
       this.stickKeys.push({o, key: b.o.name.replace(/_[LR]$/, "")})
       const v = o.createComponent("Component.RenderMeshVisual")
       v.mesh = this.boneMesh
-      if (this.holoSticks) HoloSurfaceFX.apply(v, {tint: this.holoTint, accent: this.holoAccent})
+      if (this.holoSticks) HoloSurfaceFX.apply(v, {tint: this.holoTint, accent: this.holoTint, glitchAmount: this.holoGlitch})
       else v.mainMaterial = this.boneMaterial
       const sc = new vec3(thick / ext.x, b.len / ext.y, thick / ext.z)
       const t = o.getTransform()

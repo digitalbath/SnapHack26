@@ -664,8 +664,8 @@
       refreshSeconds: !<float> 10.000000
       columns: !<float> 3.000000
       visibleRows: !<float> 3.000000
-      tileSize: !<float> 5.000000
-      gap: 0.800000
+      tileSize: 6.500000
+      gap: 0.350000
       cardSize: !<float> 10.000000
       statusText: !<reference.Text> 48aa14c6-4a94-4177-841a-417a5ea22751
       testPullSeconds: !<float> 0.000000
@@ -1753,7 +1753,7 @@
     boneMaterial: true
     holoSticks: true
     holoTint: true
-    holoAccent: true
+    holoGlitch: true
     idleClip: true
     walkClip: true
     attackClip: true
@@ -1795,7 +1795,7 @@
       boneMaterial: !<reference.Material> 00000000-0000-0000-0000-000000000000
       holoSticks: true
       holoTint: !<Vec4> {x: 0.200000, y: 0.850000, z: 1.000000, w: 1.000000}
-      holoAccent: !<Vec4> {x: 1.000000, y: 0.250000, z: 0.750000, w: 1.000000}
+      holoGlitch: !<float> 0.000000
       idleClip: idle
       walkClip: walk
       attackClip: attack
@@ -3857,7 +3857,7 @@
     camera: true
     showDelay: true
     distanceCm: true
-    smoothing: true
+    followSpeed: true
   ScriptTypesDefault:
     {}
   ScriptInputs:
@@ -3869,7 +3869,7 @@
       showDelay: !<float> 7.000000
       distanceCm: !<float> 45.000000
       dropCm: !<float> 5.000000
-      smoothing: 0.080000
+      followSpeed: !<float> 8.000000
   ScriptTypes:
     "":
       {}
@@ -4127,7 +4127,7 @@
     lookAround: true
     holoSticks: true
     holoTint: true
-    holoAccent: true
+    holoGlitch: true
     idleClip: true
     walkClip: true
     attackClip: true
@@ -4163,7 +4163,7 @@
       boneMaterial: !<reference.Material> 43eaaff6-fd6a-465c-9c01-4f1396ba9b31
       holoSticks: true
       holoTint: !<Vec4> {x: 0.200000, y: 0.850000, z: 1.000000, w: 1.000000}
-      holoAccent: !<Vec4> {x: 1.000000, y: 0.250000, z: 0.750000, w: 1.000000}
+      holoGlitch: !<float> 0.000000
       idleClip: idle
       walkClip: walk
       attackClip: attack
