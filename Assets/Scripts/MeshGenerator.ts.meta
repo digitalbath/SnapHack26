@@ -34,6 +34,7 @@
     comfyJobTimeout: false
     comfyTexture: false
     engine: false
+    enhanceCutout: false
     gltfMaterial: false
     sf3dForeground: false
     sf3dTexture: false
@@ -66,6 +67,7 @@
       trellisTexture: !<float> 1024.000000
       trellisSimplify: 0.950000
       skipCutout: false
+      enhanceCutout: true
   ScriptTypes:
     -
       {}
@@ -84,3 +86,4 @@
     - '// @input float trellisTexture = 1024 {"hint":"TRELLIS texture size (512 / 1024 / 2048)"}'
     - '// @input float trellisSimplify = 0.95 {"hint":"TRELLIS mesh simplification (0.9-0.98, higher = fewer faces)"}'
     - '// @input bool skipCutout {"hint":"Skip the Nano Banana cut-out and send the plain crop (TRELLIS removes the background itself, less cleanly)"}'
+    - '// @input bool enhanceCutout = true {"hint":"Nano Banana also cleans the photo up (sharpens, relights evenly, removes fingers, completes cut-off parts) before the 3D model; off = plain cut-out, kept exactly as photographed"}'

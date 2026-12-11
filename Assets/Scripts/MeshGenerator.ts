@@ -31,6 +31,19 @@ const CUTOUT_PROMPT =
   "colours, texture, size and position in the frame. Remove everything else, including the floor or table it stands " +
   "on: put it on a plain, flat, pure white background with no shadow."
 
+/** Cut-out plus clean-up: the same object, but a sharp, evenly lit, complete product shot that TRELLIS turns into a
+ *  cleaner mesh and texture (no baked-in shadows, glare or blur, no fingers, nothing cut off by the frame) */
+const ENHANCE_PROMPT =
+  "Turn this photo into a clean studio product shot of the single most prominent object in it - the one the person " +
+  "framed - including what it sits in or is attached to (a plant with its pot, a mug with its handle). It must stay " +
+  "the very same object: same shape, proportions, colours, materials, patterns, printed text and logos, seen from the " +
+  "same angle. Improve the image quality: make it sharp and in focus, remove motion blur, noise and compression " +
+  "artefacts, and bring out fine surface detail. Relight it with soft, even, neutral white studio light: no harsh " +
+  "shadows, no glare or bright reflections, no colour cast, true-to-life colours. Remove any hands or fingers holding " +
+  "it and anything in front of it, and complete any part that is hidden or cut off by the edge of the photo so the " +
+  "whole object is visible. Centre it so it fills about 80% of the frame. Remove everything else, including the floor " +
+  "or table it stands on: put it on a plain, flat, pure white background with no shadow."
+
 const COMFY = "https://cloud.comfy.org"
 
 @component
@@ -92,6 +105,14 @@ export class MeshGenerator extends BaseScriptComponent {
   @hint("Skip the Nano Banana cut-out and send the plain crop (TRELLIS removes the background itself, less cleanly)")
   skipCutout: boolean = false
 
+  @input
+  @hint("Nano Banana also cleans the photo up (sharpens, relights evenly, removes fingers, completes cut-off parts) before the 3D model; off = plain cut-out, kept exactly as photographed")
+  enhanceCutout: boolean = true
+
+  private get cutoutPrompt(): string {
+    return this.enhanceCutout ? ENHANCE_PROMPT : CUTOUT_PROMPT
+  }
+
   private internet: InternetModule = require("LensStudio:InternetModule") as InternetModule
   private remoteMedia: RemoteMediaModule = require("LensStudio:RemoteMediaModule") as RemoteMediaModule
   private holder: SceneObject = null
@@ -137,7 +158,7 @@ export class MeshGenerator extends BaseScriptComponent {
     if (!this.skipCutout) {
       try {
         const nb = await this.replicate("models/google/nano-banana-3/predictions", {
-          prompt: CUTOUT_PROMPT,
+          prompt: this.cutoutPrompt,
           image_input: [photoUri],
           transparent_background: false,
           output_format: "jpg",
@@ -455,7 +476,7 @@ export class MeshGenerator extends BaseScriptComponent {
       "2": {
         class_type: "GeminiNanoBanana3",
         inputs: {
-          "images.image_1": ["1", 0], prompt: CUTOUT_PROMPT, resolution: "1K", "resolution.aspect_ratio": "1:1",
+          "images.image_1": ["1", 0], prompt: this.cutoutPrompt, resolution: "1K", "resolution.aspect_ratio": "1:1",
           background: "opaque", thinking_level: "MINIMAL", seed: seed, response_modalities: "IMAGE"
         }
       },

@@ -1693,6 +1693,7 @@
     trellisTexture: true
     trellisSimplify: true
     skipCutout: true
+    enhanceCutout: true
   ScriptTypesDefault:
     {}
   ScriptInputs:
@@ -1711,6 +1712,7 @@
       trellisTexture: !<float> 1024.000000
       trellisSimplify: 0.950000
       skipCutout: false
+      enhanceCutout: true
   ScriptTypes:
     "":
       {}
