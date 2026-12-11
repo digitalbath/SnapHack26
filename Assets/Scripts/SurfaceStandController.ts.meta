@@ -121,5 +121,5 @@
     - "// @input float slotsFullNoticeDurationSec = 1.9 {\"hint\":\"How many seconds to display the 'Slots full' notice in front of the user\"}"
     - '// @input string fightButtonLabel = "FIGHT" {"hint":"Label displayed on the Fight button when all slots are ready"}'
     - '// @input float fightButtonScale = 1.6 {"hint":"FIGHT button size multiplier"}'
-    - "// @input float fightButtonHeightCm = 11 {\"hint\":\"FIGHT button centre height above the stand's base (cm, before standScale)\"}"
-    - "// @input float fightButtonFrontCm = 30 {\"hint\":\"FIGHT button distance in front of the stand's centre, on your side (cm, before standScale; the pedestal's radius is 22)\"}"
+    - "// @input float fightButtonHeightCm = 29 {\"hint\":\"FIGHT button centre height above the stand's base (cm, before standScale)\"}"
+    - "// @input float fightButtonFrontCm = 41 {\"hint\":\"FIGHT button distance in front of the stand's centre, on your side (cm, before standScale; the pedestal's radius is 22)\"}"

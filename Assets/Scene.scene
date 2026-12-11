@@ -1029,8 +1029,6 @@
     slotsFullNoticeDurationSec: true
     fightButtonLabel: true
     fightButtonScale: true
-    fightButtonHeightCm: true
-    fightButtonFrontCm: true
   ScriptTypesDefault:
     {}
   ScriptInputs:
@@ -1060,8 +1058,8 @@
       slotsFullNoticeDurationSec: 1.900000
       fightButtonLabel: FIGHT
       fightButtonScale: 1.600000
-      fightButtonHeightCm: !<float> 11.000000
-      fightButtonFrontCm: !<float> 30.000000
+      fightButtonHeightCm: !<float> 29.000000
+      fightButtonFrontCm: !<float> 41.000000
   ScriptTypes:
     "":
       {}
@@ -3869,7 +3867,6 @@
   ScriptAsset: !<reference> ebb39e46-7a44-4ca9-bc2d-5816c8823069
   ScriptInputsDefault:
     camera: true
-    showDelay: true
     distanceCm: true
     followSpeed: true
     caption: true
@@ -3882,7 +3879,7 @@
       gesture: !<MappingBased.AssignableType_2> 5174a53f-c4d1-43b1-97e8-3418a474c54b
       hint: !<MappingBased.AssignableType_3> 521722b4-9540-46c3-aefe-f7aca7d67ac7
       camera: !<reference.Camera> 00000000-0000-0000-0000-000000000000
-      showDelay: !<float> 7.000000
+      showDelay: 3.500000
       distanceCm: !<float> 45.000000
       dropCm: !<float> 2.000000
       followSpeed: !<float> 8.000000
