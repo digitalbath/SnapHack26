@@ -4074,6 +4074,7 @@
       genSpriteHeightCm: !<float> 14.000000
       genSpriteLiftCm: !<float> 2.000000
       genExpectedSeconds: !<float> 20.000000
+      idleHint: "Frame a real object, or pull one from your inventory"
   ScriptTypes:
     "":
       {}

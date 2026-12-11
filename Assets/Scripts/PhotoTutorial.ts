@@ -75,6 +75,14 @@ export class PhotoTutorial extends BaseScriptComponent {
   private checkElapsed = 0
 
   private done = false
+  /** Called once when the tutorial is over (practice capture ticked, or a slot got filled) */
+  static onFinished: (() => void) | null = null
+  private announced = false
+  private announce() {
+    if (this.announced) return
+    this.announced = true
+    if (PhotoTutorial.onFinished) PhotoTutorial.onFinished()
+  }
   private showing = false
   private waitTicket = 0
   private camT: Transform
@@ -442,6 +450,7 @@ export class PhotoTutorial extends BaseScriptComponent {
     this.setCaptureIntercept(false)
     print("[PhotoTutorial] done: " + why)
     this.hide(true)
+    this.announce()
   }
 
   private hide(fade: boolean) {
@@ -480,6 +489,7 @@ export class PhotoTutorial extends BaseScriptComponent {
     if (this.checkElapsed >= dur) {
       this.checkActive = false
       this.checkRoot.enabled = false
+      this.announce()
       return
     }
 

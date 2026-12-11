@@ -37,6 +37,7 @@
     genSpriteLiftCm: false
     genSprites: false
     generator: false
+    idleHint: false
     introDemoEnabled: false
     introDemoMaterials: false
     introDemoMeshes: false
@@ -88,6 +89,7 @@
       genSpriteHeightCm: !<float> 14.000000
       genSpriteLiftCm: !<float> 2.000000
       genExpectedSeconds: !<float> 20.000000
+      idleHint: Capture real objects or pick from inventory
   ScriptTypes:
     -
       {}
@@ -116,3 +118,4 @@
     - '// @input float genSpriteHeightCm = 14 {"showIf":"genSprites"}'
     - '// @input float genSpriteLiftCm = 2 {"hint":"Hologram base height above the slot (cm)", "showIf":"genSprites"}'
     - '// @input float genExpectedSeconds = 20 {"hint":"Roughly how long a scan takes, for the progress estimate (Comfy gives no real progress)", "showIf":"genSprites"}'
+    - '// @input string idleHint = "Frame a real object, or pull one from your inventory" {"hint":"Shown above the skeleton once the photo tutorial is over and no slot is filled yet"}'

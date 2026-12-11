@@ -1,7 +1,7 @@
 // From Max's SpecsHack inventory (Hack26/src/SpecsHack). Combined lens changes are marked "Combined:".
 import {Interactable, TargetingPriority} from "InteractionKit.lspkg/Components/Interaction/Interactable/Interactable"
 import {HandInteractor} from "InteractionKit.lspkg/Core/HandInteractor/HandInteractor"
-import {Interactor, InteractorTriggerType, TargetingMode} from "InteractionKit.lspkg/Core/Interactor/Interactor"
+import {Interactor, InteractorInputType, InteractorTriggerType, TargetingMode} from "InteractionKit.lspkg/Core/Interactor/Interactor"
 import {InteractorEvent} from "InteractionKit.lspkg/Core/Interactor/InteractorEvent"
 import {Frame} from "UIKit.lspkg/Scripts/Components/Frame/Frame"
 import {GridItem} from "UIKit.lspkg/Scripts/Components/Layout2D/Grid/GridItem"
@@ -84,7 +84,27 @@ export class InventoryPanel extends BaseScriptComponent {
 
   /** True while a tile is held (pinch or poke in progress, or a copy being dragged out). */
   get busy(): boolean {
-    return this.gesture !== null
+    // Combined: only while the finger / pinch is really still on (a drag-out card counts until it is let go)
+    const g = this.gesture
+    return g !== null && (g.card !== null || g.interactor.currentTrigger !== InteractorTriggerType.None)
+  }
+
+  /** Combined: the hand carrying the panel (0 left, 1 right, -1 none); its own fingers can't grab tiles */
+  carryHand = -1
+  private staleTime = 0
+
+  /** Combined: a hold whose finger let go without the tile hearing it (hand turned away, tracking lost) is dropped */
+  private clearStaleGesture() {
+    const g = this.gesture
+    if (!g || g.card || g.interactor.currentTrigger !== InteractorTriggerType.None) {
+      this.staleTime = 0
+      return
+    }
+    this.staleTime += getDeltaTime()
+    if (this.staleTime < 0.3) return
+    this.staleTime = 0
+    this.gesture = null
+    this.scroll.scrollingPaused = false
   }
 
   /** 0..1 fade of the whole panel: frame, tiles and status text. */
@@ -97,6 +117,7 @@ export class InventoryPanel extends BaseScriptComponent {
     this.createEvent("OnStartEvent").bind(() => this.start())
     this.createEvent("UpdateEvent").bind(() => {
       this.tickDrag()
+      this.clearStaleGesture()
       this.tickGlow()
     })
     this.pollEvent = this.createEvent("DelayedCallbackEvent")
@@ -397,6 +418,8 @@ export class InventoryPanel extends BaseScriptComponent {
   private onTileStart(tile: Tile, e: InteractorEvent) {
     if (this.gesture) return
     const interactor = e.interactor
+    // Combined: the hand the panel rides on would poke its own tiles when the arm turns
+    if (this.carryHand >= 0 && (interactor.inputType & (this.carryHand === 0 ? InteractorInputType.LeftHand : InteractorInputType.RightHand)) !== 0) return
     const tilePos = tile.obj.getTransform().getWorldPosition()
     const g: Gesture = {
       tile,

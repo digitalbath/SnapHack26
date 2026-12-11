@@ -83,6 +83,7 @@ export class InventoryHandFollow extends BaseScriptComponent {
 
     this.fadeToward(show ? 1 : 0)
     if (!show && this.opacity === 0) this.active = -1 // fully gone: either hand can summon it now
+    this.panel.carryHand = this.active // Combined
     const enabled = this.opacity > 0
     if (this.panel.sceneObject.enabled !== enabled) this.panel.sceneObject.enabled = enabled
   }

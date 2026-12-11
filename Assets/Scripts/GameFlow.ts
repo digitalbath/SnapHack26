@@ -7,6 +7,7 @@ import {WorldCard} from "./Inventory/WorldCard"
 import {InventoryHandFollow} from "./Inventory/InventoryHandFollow"
 import {PulledItem} from "./Inventory/InventoryPanel"
 import {RetroUI, RETRO, RetroButtonVisual} from "./RetroUI"
+import {PhotoTutorial} from "./PhotoTutorial"
 import {GenProgressSprite} from "../YegorFX/GenPreview/GenProgressSprite"
 
 /** Yegor's progress-hologram material, also used on the creature's cut-out cards while a model generates */
@@ -164,6 +165,10 @@ export class GameFlow extends BaseScriptComponent {
     this.stand.onSlotFilled.push((i, tex, crop) => this.make(i, tex, crop))
     this.stand.onSlotCleared.push((i) => this.clear(i))
     WorldCard.onReleased = (card) => this.pullIntoSlot(card)
+    PhotoTutorial.onFinished = () => {
+      this.tutorialDone = true
+      this.updateButton()
+    }
     this.createEvent("UpdateEvent").bind(() => {
       this.pulseCards()
       this.tickGens()
@@ -687,6 +692,11 @@ export class GameFlow extends BaseScriptComponent {
     ev.reset(sec)
   }
 
+  private tutorialDone = false
+  @input
+  @hint("Shown above the skeleton once the photo tutorial is over and no slot is filled yet")
+  idleHint: string = "Frame a real object, or pull one from your inventory"
+
   private updateButton() {
     const n = this.ready.filter((r) => r).length
     const all = n == this.slotCount
@@ -703,7 +713,7 @@ export class GameFlow extends BaseScriptComponent {
     if (all) this.say("")
     else if (this.busy > 0) this.say(`Making a mesh... (${n}/${this.slotCount})`)
     else if (this.mounted && n > 0) this.say(`Frame ${this.slotCount - n} more object${this.slotCount - n == 1 ? "" : "s"}`)
-    else this.say("")
+    else this.say(this.tutorialDone && this.mounted && !this.handedOver ? this.idleHint : "")
   }
 
   /** From the fight back to building: the stand grows back and the creature walks onto it again */
