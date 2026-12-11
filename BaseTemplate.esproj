@@ -16,6 +16,7 @@ metaInfo:
   lensName: Reality Clash
   lensDescriptors:
     - AI_MUTATED
+    - GEN_AI_ICON
   lensApplicableContext:
     - live_camera
     - reply_camera
@@ -26,7 +27,7 @@ metaInfo:
   lensClientCompatibilities:
     - Spectacles
   platformBundlesEnabled: false
-  iconHash: ""
+  iconHash: 1f673686d9678e8c7107bb4fb1bfe319
   videoPreviewHash: ""
   localizationsHash: ""
   fromTemplateName: Default
