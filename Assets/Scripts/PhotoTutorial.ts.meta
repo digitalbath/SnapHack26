@@ -29,6 +29,7 @@
   ExportUid: 00000000-0000-0000-0000-000000000000
   PackagePolicy: CanBeUnpacked
   ScriptInputsHidden:
+    animPlayer: false
     camera: false
     caption: false
     captionDropCm: false
@@ -60,6 +61,7 @@
       caption: Pull to capture
       captionDropCm: !<float> 9.000000
       captionHeightCm: 2.400000
+      animPlayer: !<reference.AnimationPlayer> 00000000-0000-0000-0000-000000000000
   ScriptTypes:
     -
       {}
@@ -75,3 +77,4 @@
     - '// @input string caption = "Pull to capture" {"hint":"Caption under the hands"}'
     - "// @input float captionDropCm = 7.5 {\"hint\":\"Caption centre below the tutorial's centre, cm\"}"
     - '// @input float captionHeightCm = 0.9 {"hint":"Caption height, cm"}'
+    - "// @input Component.AnimationPlayer animPlayer {\"hint\":\"The hands' AnimationPlayer (found under / around the hint if empty)\"}"

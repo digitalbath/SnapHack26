@@ -3873,6 +3873,7 @@
     distanceCm: true
     followSpeed: true
     caption: true
+    animPlayer: true
   ScriptTypesDefault:
     {}
   ScriptInputs:
@@ -3888,6 +3889,7 @@
       caption: Pull to capture
       captionDropCm: 7.500000
       captionHeightCm: 0.900000
+      animPlayer: !<reference.AnimationPlayer> 00000000-0000-0000-0000-000000000000
   ScriptTypes:
     "":
       {}

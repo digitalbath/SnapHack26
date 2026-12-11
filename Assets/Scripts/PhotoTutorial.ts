@@ -52,6 +52,11 @@ export class PhotoTutorial extends BaseScriptComponent {
   @hint("Caption height, cm")
   captionHeightCm: number = 0.9
 
+  @input
+  @allowUndefined
+  @hint("The hands' AnimationPlayer (found under / around the hint if empty)")
+  animPlayer: AnimationPlayer
+
   private captionText: Text | null = null
   private captionT: Transform | null = null
 
@@ -75,6 +80,39 @@ export class PhotoTutorial extends BaseScriptComponent {
     this.stand.onStandReset.push(() => this.hide(false))
     this.stand.onSlotFilled.push(() => this.finish("a slot was filled"))
     this.buildCaption()
+    if (!this.animPlayer) this.animPlayer = this.findPlayer(this.hint.getSceneObject())
+    if (this.animPlayer)
+      for (const c of this.animPlayer.clips) c.playbackMode = PlaybackMode.Loop
+    else print("[PhotoTutorial] no AnimationPlayer found for the hands")
+  }
+
+  /** The hands' AnimationPlayer: on the hint object, under it, or on one of its parents */
+  private findPlayer(o: SceneObject): AnimationPlayer | null {
+    const down = (x: SceneObject): AnimationPlayer | null => {
+      const p = x.getComponent("Component.AnimationPlayer") as AnimationPlayer
+      if (p) return p
+      for (let i = 0; i < x.getChildrenCount(); i++) {
+        const r = down(x.getChild(i))
+        if (r) return r
+      }
+      return null
+    }
+    for (let x: SceneObject | null = o; x; x = x.getParent()) {
+      const r = down(x)
+      if (r) return r
+    }
+    return null
+  }
+
+  /** Keep the hands moving: loop every clip, restart any that stopped (from the top when it first appears) */
+  private keepAnimating(fromStart: boolean) {
+    const p = this.animPlayer
+    if (!p) return
+    for (const c of p.clips) {
+      if (c.disabled) continue
+      if (fromStart) p.playClipAt(c.name, 0)
+      else if (!p.getClipIsPlaying(c.name)) p.playClipAt(c.name, 0)
+    }
   }
 
   /** "PULL TO CAPTURE" in the buttons' font and colours, under the hands; fades with them */
@@ -110,6 +148,7 @@ export class PhotoTutorial extends BaseScriptComponent {
     ev.bind(() => {
       if (my !== this.waitTicket || this.done) return
       this.place(1)
+      this.keepAnimating(true)
       this.hint.show()
       this.showing = true
       print("[PhotoTutorial] showing the photo gesture")
@@ -134,7 +173,10 @@ export class PhotoTutorial extends BaseScriptComponent {
 
   private update() {
     if (!this.done && this.gesture && this.gesture.isCurrentlyFraming()) this.finish("framing started")
-    if (this.showing || this.hint.isVisible()) this.place(1 - Math.exp(-this.followSpeed * getDeltaTime()))
+    if (this.showing || this.hint.isVisible()) {
+      this.place(1 - Math.exp(-this.followSpeed * getDeltaTime()))
+      this.keepAnimating(false)
+    }
     if (this.captionT) {
       const op = Math.max(0, Math.min(1, ((this.hint as any).opacity as number) || 0))
       this.tintCaption(op)
