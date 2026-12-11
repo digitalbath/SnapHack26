@@ -74,7 +74,7 @@
     - '// @input AssignableType_1 stand {"hint":"SurfaceStandController used for stand state and reset events"}'
     - '// @input AssignableType_2 gameFlow {"hint":"GameFlow whose onIntroFinished fires after the creature loses its intro items (falls back to stand.onStandReady)"}'
     - '// @input AssignableType_3 photoCaptureController {"hint":"PhotoCaptureController whose capture is intercepted once during the hand-sign practice gesture"}'
-    - "// @input AssignableType_4 handSignController {\"hint\":\"HandSignVisibilityController on the 'hand sign 1' prefab shown as the capture gesture instruction\"}"
+    - "// @input AssignableType_4 handSignController {\"hint\":\"HandSignVisibilityController on the 'hand sign 2' prefab shown as the capture gesture instruction\"}"
     - '// @input Asset.Material unlitBaseMaterial {"hint":"Base Unlit material cloned for the prompt banner"}'
     - '// @input string donePromptText = "Capture real objects!" {"hint":"Short prompt text shown after the user completes the hand-sign gesture"}'
     - '// @input float startDelaySec = 0.35 {"hint":"Seconds to wait after the intro item-loss animation ends before showing the hand sign"}'
