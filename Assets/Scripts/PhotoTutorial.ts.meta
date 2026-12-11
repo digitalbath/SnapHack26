@@ -1,0 +1,80 @@
+- !<AssetImportMetadata/8ae7afb2-da3f-4b2a-b7b3-a861e10d98f1>
+  ImportedAssetIds:
+    TypeScriptAsset: !<reference> ebb39e46-7a44-4ca9-bc2d-5816c8823069
+  ImporterName: TypeScriptAssetImporter
+  PrimaryAsset: !<reference> ebb39e46-7a44-4ca9-bc2d-5816c8823069
+  PackageType: NotAPackage
+  LegacyPackagePolicy: ~
+  ExtraData:
+    {}
+  AssetDataMap:
+    TypeScriptAsset: !<own> dc1d1a87-103a-43ff-8a4a-2b3c2c08fe98
+  DependentFiles:
+    []
+  ImporterSettings: !<AssetImporterSettings>
+    {}
+  CompressionSettings: !<own> 00000000-0000-0000-0000-000000000000
+- !<TypeScriptAssetData/dc1d1a87-103a-43ff-8a4a-2b3c2c08fe98>
+  SvgIcon: ""
+  SetupScript:
+    code: ""
+  Description: ""
+  VersionMajor: 0
+  VersionMinor: 0
+  VersionPatch: 0
+  VersionPrerelease: ""
+  UpdateOrder: 0
+  RunInEditor: false
+  ComponentUid: 22845858-5b94-43c6-bd1b-55807f938974
+  ExportUid: 00000000-0000-0000-0000-000000000000
+  PackagePolicy: CanBeUnpacked
+  ScriptInputsHidden:
+    animPlayer: false
+    camera: false
+    caption: false
+    captionDropCm: false
+    captionHeightCm: false
+    distanceCm: false
+    dropCm: false
+    followSpeed: false
+    gesture: false
+    hint: false
+    showDelay: false
+    stand: false
+  ScriptTypesHidden:
+    {}
+  ReadMe: !<reference> 00000000-0000-0000-0000-000000000000
+  DeclarationFile: !<reference> 00000000-0000-0000-0000-000000000000
+  Tags:
+    []
+  Attachments:
+    []
+  DefaultScriptInputs:
+    - stand: !<MappingBased.AssignableType_1> 00000000-0000-0000-0000-000000000000
+      gesture: !<MappingBased.AssignableType_2> 00000000-0000-0000-0000-000000000000
+      hint: !<MappingBased.AssignableType_3> 00000000-0000-0000-0000-000000000000
+      camera: !<reference.Camera> 00000000-0000-0000-0000-000000000000
+      showDelay: !<float> 7.000000
+      distanceCm: !<float> 45.000000
+      dropCm: !<float> 8.000000
+      followSpeed: !<float> 8.000000
+      caption: Pull to capture
+      captionDropCm: !<float> 9.000000
+      captionHeightCm: 2.400000
+      animPlayer: !<reference.AnimationPlayer> 00000000-0000-0000-0000-000000000000
+  ScriptTypes:
+    -
+      {}
+  InputLines:
+    - // @input AssignableType_1 stand
+    - // @input AssignableType_2 gesture
+    - '// @input AssignableType_3 hint {"hint":"The HandSignVisibilityController on the tutorial animation"}'
+    - '// @input Component.Camera camera {"hint":"Camera to place the tutorial in front of (found automatically if empty)"}'
+    - '// @input float showDelay = 7 {"hint":"Seconds after the stand is up before the tutorial shows (lets the intro play out)"}'
+    - '// @input float distanceCm = 45 {"hint":"How far in front of the camera (cm)"}'
+    - '// @input float dropCm = 8 {"hint":"How far below eye level (cm)"}'
+    - '// @input float followSpeed = 8 {"hint":"How quickly it catches up with your view (per second; higher = stiffer)"}'
+    - '// @input string caption = "Pull to capture" {"hint":"Caption under the hands"}'
+    - "// @input float captionDropCm = 7.5 {\"hint\":\"Caption centre below the tutorial's centre, cm\"}"
+    - '// @input float captionHeightCm = 0.9 {"hint":"Caption height, cm"}'
+    - "// @input Component.AnimationPlayer animPlayer {\"hint\":\"The hands' AnimationPlayer (found under / around the hint if empty)\"}"

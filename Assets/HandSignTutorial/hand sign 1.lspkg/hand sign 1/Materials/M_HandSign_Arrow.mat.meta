@@ -1,8 +1,8 @@
-- !<AssetImportMetadata/d61832d3-1b64-ced1-2fcc-5ef6cffcef46>
+- !<AssetImportMetadata/0256ed74-d67d-4f06-abfd-454c4d3b3e39>
   ImportedAssetIds:
-    AnimationAsset: !<reference> 5af94c9a-16d7-4e19-8893-aa7da9470033
-  ImporterName: AnimationAssetImporter
-  PrimaryAsset: !<reference> 5af94c9a-16d7-4e19-8893-aa7da9470033
+    Material: !<reference> d190d792-fcf6-4c6e-974a-f246d766a721
+  ImporterName: MaterialImporter
+  PrimaryAsset: !<reference> d190d792-fcf6-4c6e-974a-f246d766a721
   PackageType: NotAPackage
   LegacyPackagePolicy: ~
   ExtraData:

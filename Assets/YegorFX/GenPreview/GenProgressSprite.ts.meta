@@ -1,0 +1,83 @@
+- !<AssetImportMetadata/a3503847-d5c9-486d-9f08-8fddab9897a6>
+  ImportedAssetIds:
+    TypeScriptAsset: !<reference> 80de976a-e9e6-4ebd-99d4-639a95fd5b2a
+  ImporterName: TypeScriptAssetImporter
+  PrimaryAsset: !<reference> 80de976a-e9e6-4ebd-99d4-639a95fd5b2a
+  PackageType: NotAPackage
+  LegacyPackagePolicy: ~
+  ExtraData:
+    {}
+  AssetDataMap:
+    TypeScriptAsset: !<own> a9be6d7a-d884-425c-9f63-8207b07d3aec
+  DependentFiles:
+    []
+  ImporterSettings: !<AssetImporterSettings>
+    {}
+  CompressionSettings: !<own> 00000000-0000-0000-0000-000000000000
+- !<TypeScriptAssetData/a9be6d7a-d884-425c-9f63-8207b07d3aec>
+  SvgIcon: ""
+  SetupScript:
+    code: ""
+  Description: ""
+  VersionMajor: 0
+  VersionMinor: 0
+  VersionPatch: 0
+  VersionPrerelease: ""
+  UpdateOrder: 0
+  RunInEditor: false
+  ComponentUid: 54f1e31c-ba7e-4e02-a60c-4301cb742c7a
+  ExportUid: 00000000-0000-0000-0000-000000000000
+  PackagePolicy: CanBeUnpacked
+  ScriptInputsHidden:
+    anchorBottom: false
+    cameraObject: false
+    height: false
+    hologramColor: false
+    loopDelay: false
+    progressSmoothing: false
+    renderOrder: false
+    scanlineCount: false
+    simulateDuration: false
+    simulateProgress: false
+    startProgress: false
+    texture: false
+    yawOnlyBillboard: false
+  ScriptTypesHidden:
+    {}
+  ReadMe: !<reference> 00000000-0000-0000-0000-000000000000
+  DeclarationFile: !<reference> 00000000-0000-0000-0000-000000000000
+  Tags:
+    []
+  Attachments:
+    []
+  DefaultScriptInputs:
+    - texture: !<reference.Texture> 00000000-0000-0000-0000-000000000000
+      height: !<float> 60.000000
+      anchorBottom: true
+      yawOnlyBillboard: true
+      renderOrder: !<float> 10.000000
+      cameraObject: !<reference.SceneObject> 00000000-0000-0000-0000-000000000000
+      hologramColor: !<Vec4> {x: 0.250000, y: 0.750000, z: 1.000000, w: 1.000000}
+      scanlineCount: !<float> 60.000000
+      startProgress: !<float> 0.000000
+      progressSmoothing: !<float> 3.000000
+      simulateProgress: true
+      simulateDuration: !<float> 14.000000
+      loopDelay: !<float> 4.000000
+  ScriptTypes:
+    -
+      {}
+  InputLines:
+    - '// @input Asset.Texture texture {"hint":"Isolated object image (with alpha)"}'
+    - '// @input float height = 60 {"hint":"Sprite height in cm (width follows the image aspect)"}'
+    - "// @input bool anchorBottom = true {\"hint\":\"ON: this object's position is the sprite's bottom (stand it on the floor). OFF: centre\"}"
+    - '// @input bool yawOnlyBillboard {"hint":"ON: rotate around the vertical axis only (stays upright). OFF: face the camera on all axes"}'
+    - '// @input float renderOrder = 10 {"hint":"Draw order vs other see-through content (e.g. HUD). Higher = drawn later, on top"}'
+    - '// @input SceneObject cameraObject {"hint":"Camera to face. Empty = first Camera found in the scene"}'
+    - '// @input vec4 hologramColor = {0.25,0.75,1,1} {"widget":"color"}'
+    - '// @input float scanlineCount = 60 {"hint":"Hologram scanlines across the sprite height (low = chunky, reads well when small)"}'
+    - '// @input float startProgress {"hint":"Starting progress 0..1"}'
+    - '// @input float progressSmoothing = 3 {"hint":"How fast the look eases towards a new progress value"}'
+    - '// @input bool simulateProgress = true {"hint":"Demo: fake a generation run (random progress steps), pop, hold, and loop"}'
+    - '// @input float simulateDuration = 14 {"hint":"Seconds for a simulated run from 0 to 100 %", "showIf":"simulateProgress", "showIfValue":true}'
+    - '// @input float loopDelay = 4 {"hint":"Seconds to show the finished sprite before the demo restarts", "showIf":"simulateProgress", "showIfValue":true}'

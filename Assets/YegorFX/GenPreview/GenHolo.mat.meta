@@ -1,8 +1,8 @@
-- !<AssetImportMetadata/7e908537-84d7-de0f-d98c-43e6f547c5f6>
+- !<AssetImportMetadata/c7b7e9a4-969b-418e-98d5-afdf73068f6d>
   ImportedAssetIds:
-    Material: !<reference> ae815b1a-0359-4573-933e-69071c8d9369
+    Material: !<reference> d76e6edf-18cc-45b6-95b9-a321394bc44e
   ImporterName: MaterialImporter
-  PrimaryAsset: !<reference> ae815b1a-0359-4573-933e-69071c8d9369
+  PrimaryAsset: !<reference> d76e6edf-18cc-45b6-95b9-a321394bc44e
   PackageType: NotAPackage
   LegacyPackagePolicy: ~
   ExtraData:

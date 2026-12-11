@@ -1,0 +1,1277 @@
+SchemaVersion: 1
+Nodes:
+  ChildNodes:
+    Node0:
+      DependencyIndex: 0
+      LevelID: 201
+      NodeCount: 0
+      NodeType: 1
+      Ports:
+        Channels:
+          ItemIndex: 2
+          ItemList: "xyzw : rgba : xyz : rgb : xy : x"
+        Default:
+          Variable: [0.0, 0.0, -100.0, 0.0]
+        Group:
+          String: CyberFire
+        Output:
+          IOType: 1
+          Variable: [0.0, 0.0, 0.0, 0.0]
+        ScriptName:
+          String: spawnPosition
+        SortIndex:
+          Variable: 0
+        Title:
+          String: "Spawn Position"
+      PositionX: -700
+      PositionY: -400
+      TemplateID: nodes_inputs_parameters_float
+      Title1: Float Parameter
+      Title2: "Spawn Position"
+    Node1:
+      DependencyIndex: 1
+      LevelID: 202
+      NodeCount: 0
+      NodeType: 1
+      Ports:
+        Channels:
+          ItemIndex: 2
+          ItemList: "xyzw : rgba : xyz : rgb : xy : x"
+        Default:
+          Variable: [0.0, 0.0, 1.0, 0.0]
+        Group:
+          String: CyberFire
+        Output:
+          IOType: 1
+          Variable: [0.0, 0.0, 0.0, 0.0]
+        ScriptName:
+          String: spawnDirection
+        SortIndex:
+          Variable: 1
+        Title:
+          String: "Spawn Direction"
+      PositionX: -700
+      PositionY: -260
+      TemplateID: nodes_inputs_parameters_float
+      Title1: Float Parameter
+      Title2: "Spawn Direction"
+    Node2:
+      DependencyIndex: 2
+      LevelID: 203
+      NodeCount: 0
+      NodeType: 1
+      Ports:
+        Channels:
+          ItemIndex: 5
+          ItemList: "xyzw : rgba : xyz : rgb : xy : x"
+        Default:
+          Variable: 1.0
+        Group:
+          String: CyberFire
+        Output:
+          IOType: 1
+          Variable: 0.0
+        ScriptName:
+          String: scale
+        SortIndex:
+          Variable: 2
+        Title:
+          String: "Scale"
+      PositionX: -700
+      PositionY: -120
+      TemplateID: nodes_inputs_parameters_float
+      Title1: Float Parameter
+      Title2: "Scale"
+    Node3:
+      DependencyIndex: 3
+      LevelID: 204
+      NodeCount: 0
+      NodeType: 1
+      Ports:
+        Channels:
+          ItemIndex: 0
+          ItemList: "rgba : rgb"
+        Default:
+          Variable: [1.0, 0.2, 0.75, 1.0]
+        Group:
+          String: CyberFire
+        Output:
+          IOType: 1
+          Variable: [0.0, 0.0, 0.0, 0.0]
+        ScriptName:
+          String: colorA
+        SortIndex:
+          Variable: 3
+        UniqueID:
+          String: Color A
+      PositionX: -700
+      PositionY: 20
+      TemplateID: nodes_inputs_parameters_color
+      Title1: Color Parameter
+      Title2: Color A
+    Node4:
+      DependencyIndex: 4
+      LevelID: 205
+      NodeCount: 0
+      NodeType: 1
+      Ports:
+        Channels:
+          ItemIndex: 0
+          ItemList: "rgba : rgb"
+        Default:
+          Variable: [0.2, 0.85, 1.0, 1.0]
+        Group:
+          String: CyberFire
+        Output:
+          IOType: 1
+          Variable: [0.0, 0.0, 0.0, 0.0]
+        ScriptName:
+          String: colorB
+        SortIndex:
+          Variable: 4
+        UniqueID:
+          String: Color B
+      PositionX: -700
+      PositionY: 160
+      TemplateID: nodes_inputs_parameters_color
+      Title1: Color Parameter
+      Title2: Color B
+    Node5:
+      DependencyIndex: 5
+      LevelID: 206
+      NodeCount: 0
+      NodeType: 1
+      Ports:
+        Channels:
+          ItemIndex: 5
+          ItemList: "xyzw : rgba : xyz : rgb : xy : x"
+        Default:
+          Variable: 1.6
+        Group:
+          String: CyberFire
+        Output:
+          IOType: 1
+          Variable: 0.0
+        ScriptName:
+          String: intensity
+        SortIndex:
+          Variable: 5
+        Title:
+          String: "Intensity"
+      PositionX: -700
+      PositionY: 300
+      TemplateID: nodes_inputs_parameters_float
+      Title1: Float Parameter
+      Title2: "Intensity"
+    Node6:
+      DependencyIndex: 6
+      LevelID: 207
+      NodeCount: 0
+      NodeType: 1
+      Ports:
+        Channels:
+          ItemIndex: 5
+          ItemList: "xyzw : rgba : xyz : rgb : xy : x"
+        Default:
+          Variable: -100000.0
+        Group:
+          String: CyberFire
+        Output:
+          IOType: 1
+          Variable: 0.0
+        ScriptName:
+          String: floorY
+        SortIndex:
+          Variable: 6
+        Title:
+          String: "Floor Height (world Y cm)"
+      PositionX: -700
+      PositionY: 440
+      TemplateID: nodes_inputs_parameters_float
+      Title1: Float Parameter
+      Title2: "Floor Height (world Y cm)"
+    Node7:
+      DependencyIndex: 7
+      LevelID: 208
+      NodeCount: 0
+      NodeType: 1
+      Ports:
+        Channels:
+          ItemIndex: 5
+          ItemList: "xyzw : rgba : xyz : rgb : xy : x"
+        Default:
+          Variable: 0.35
+        Group:
+          String: CyberFire
+        Output:
+          IOType: 1
+          Variable: 0.0
+        ScriptName:
+          String: bounce
+        SortIndex:
+          Variable: 7
+        Title:
+          String: "Floor Bounce"
+      PositionX: -700
+      PositionY: 580
+      TemplateID: nodes_inputs_parameters_float
+      Title1: Float Parameter
+      Title2: "Floor Bounce"
+    Node8:
+      DependencyIndex: 8
+      LevelID: 209
+      NodeCount: 0
+      NodeType: 1
+      Ports:
+        Channels:
+          ItemIndex: 5
+          ItemList: "xyzw : rgba : xyz : rgb : xy : x"
+        Default:
+          Variable: 0.6
+        Group:
+          String: CyberFire
+        Output:
+          IOType: 1
+          Variable: 0.0
+        ScriptName:
+          String: floorFriction
+        SortIndex:
+          Variable: 8
+        Title:
+          String: "Floor Friction"
+      PositionX: -700
+      PositionY: 720
+      TemplateID: nodes_inputs_parameters_float
+      Title1: Float Parameter
+      Title2: "Floor Friction"
+    Node9:
+      DependencyIndex: 9
+      LevelID: 210
+      NodeCount: 0
+      NodeType: 1
+      Ports:
+        Channels:
+          ItemIndex: 5
+          ItemList: "xyzw : rgba : xyz : rgb : xy : x"
+        Default:
+          Variable: 6.0
+        Group:
+          String: CyberFire
+        Output:
+          IOType: 1
+          Variable: 0.0
+        ScriptName:
+          String: duration
+        SortIndex:
+          Variable: 9
+        Title:
+          String: "Burn Duration (s)"
+      PositionX: -700
+      PositionY: 860
+      TemplateID: nodes_inputs_parameters_float
+      Title1: Float Parameter
+      Title2: "Burn Duration (s)"
+    Node10:
+      DependencyIndex: 10
+      LevelID: 11
+      NodeCount: 0
+      NodeType: 1
+      Ports:
+        ParticleCount:
+          Variable: 232
+        ParticleOut:
+          ClassType2: PARTICLE
+          IOType: 1
+      PositionX: -150
+      PositionY: -340
+      TemplateID: nodes_particle_emit_begin
+      Title1: Emit Particle
+      Title2: "Count: 232"
+    Node11:
+      DependencyIndex: 11
+      LevelID: 13
+      NodeCount: 0
+      NodeType: 1
+      Ports:
+        BurstCount:
+          Variable: 232.0
+        BurstPeriod:
+          Variable: 100000.0
+        ParticleIn:
+          ClassType2: PARTICLE
+          Connection0:
+            NodeLevelID: 11
+            PortID: ParticleOut
+        ParticleOut:
+          ClassType2: PARTICLE
+          IOType: 1
+      PositionX: -140
+      PositionY: -285
+      TemplateID: node_main_particle_spawn_burst
+      Title1: Spawn Burst
+    Node11CheckEnabled: true
+    Node11CheckExists: true
+    Node12:
+      DependencyIndex: 12
+      LevelID: 12
+      NodeCount: 0
+      NodeType: 1
+      Ports:
+        ParticleIn:
+          ClassType2: PARTICLE
+          Connection0:
+            NodeLevelID: 13
+            PortID: ParticleOut
+        ParticleOut:
+          ClassType2: PARTICLE
+          IOType: 1
+      PositionX: -140
+      PositionY: -226
+      TemplateID: nodes_particle_emit_end
+      Title1: Particle ( Emit End )
+    Node13:
+      DependencyIndex: 13
+      LevelID: 61
+      NodeCount: 0
+      NodeType: 1
+      Ports:
+        LifeSpan:
+          ItemIndex: 1
+          ItemList: "Live Forever : Max Life"
+        MaxLife:
+          Variable: 10.0
+        Maxparticles:
+          Variable: 232
+        Particle:
+          ClassType2: PARTICLE
+          IOType: 1
+        ParticleIn:
+          ClassType2: PARTICLE
+          Connection0:
+            NodeLevelID: 12
+            PortID: ParticleOut
+        SizeInheritsParentScale:
+          Variable: false
+        Space:
+          ItemIndex: 0
+          ItemList: "World : Local"
+        SpawnAmount:
+          Variable: 232
+      PositionX: -150
+      PositionY: 0
+      TemplateID: nodes_particle_spawn_begin
+      TemplateVersionMinor: 1
+      Title1: Initialize Particle
+    Node14:
+      DependencyIndex: 14
+      LevelID: 100
+      NodeCount: 0
+      NodeType: 1
+      Ports:
+        Code:
+          ClassType1: TEXT
+          String: |
+            input_vec3 SpawnPosition;
+            input_vec3 SpawnDirection;
+            input_float Scale;
+            input_float Duration;
+            
+            vec3 safeDir(vec3 d)
+            {
+            	float l = length(d);
+            	return l > 0.0001 ? d / l : vec3(0.0, 1.0, 0.0);
+            }
+            
+            vec3 coneDir(vec3 dir, float spreadDeg, vec2 r)
+            {
+            	float cosMax = cos(radians(clamp(spreadDeg, 0.0, 180.0)));
+            	float cosT = mix(cosMax, 1.0, r.x);
+            	float sinT = sqrt(max(0.0, 1.0 - cosT * cosT));
+            	float phi = r.y * 6.2831853;
+            	vec3 helper = abs(dir.y) < 0.99 ? vec3(0.0, 1.0, 0.0) : vec3(1.0, 0.0, 0.0);
+            	vec3 t = normalize(cross(helper, dir));
+            	vec3 b = cross(dir, t);
+            	return t * (cos(phi) * sinT) + b * (sin(phi) * sinT) + dir * cosT;
+            }
+            
+            vec3 rotAxis(vec3 v, vec3 k, float a)
+            {
+            	float c = cos(a);
+            	float s = sin(a);
+            	return v * c + cross(k, v) * s + k * dot(k, v) * (1.0 - c);
+            }
+            
+            float hash21(vec2 p)
+            {
+            	p = fract(p * vec2(123.34, 456.21));
+            	p += dot(p, p + 45.32);
+            	return fract(p.x * p.y);
+            }
+            
+            float vnoise(vec2 p)
+            {
+            	vec2 i = floor(p);
+            	vec2 f = fract(p);
+            	f = f * f * (3.0 - 2.0 * f);
+            	float a = hash21(i);
+            	float b = hash21(i + vec2(1.0, 0.0));
+            	float c = hash21(i + vec2(0.0, 1.0));
+            	float d = hash21(i + vec2(1.0, 1.0));
+            	return mix(mix(a, b, f.x), mix(c, d, f.x), f.y);
+            }
+            
+            float fbm(vec2 p)
+            {
+            	float v = 0.0;
+            	float a = 0.5;
+            	for (int k = 0; k < 3; k++) {
+            		v += a * vnoise(p);
+            		p = p * 2.03 + vec2(17.1, 3.7);
+            		a *= 0.5;
+            	}
+            	return v;
+            }
+            
+            vec3 billboardVertex(vec3 pos, vec3 ax, vec3 ay, float s, float ang, vec2 q)
+            {
+            	float ca = cos(ang);
+            	float sa = sin(ang);
+            	return pos + ((ax * ca + ay * sa) * q.x + (ay * ca - ax * sa) * q.y) * s;
+            }
+            
+            vec3 streakVertex(vec3 pos, vec3 vel, float size, float stretch, vec3 toCam, vec3 camUp, vec3 camRight, vec2 q)
+            {
+            	float speed = length(vel);
+            	vec3 axis = speed > 0.001 ? vel / speed : camUp;
+            	vec3 side = cross(axis, toCam);
+            	float sl = length(side);
+            	if (sl < 0.001) {
+            		axis = camUp;
+            		side = camRight;
+            	} else {
+            		side /= sl;
+            	}
+            	float len = size * max(1.0, speed * stretch);
+            	return pos + side * (q.x * size) + axis * ((q.y - 0.5) * len);
+            }
+            
+            vec3 streakColor(vec2 uv, vec3 tint, float alpha, float intensity, float whiteCore)
+            {
+            	float across = 1.0 - abs(uv.x * 2.0 - 1.0);
+            	float tail = smoothstep(0.0, 0.9, uv.y);
+            	float headCap = smoothstep(1.0, 0.85, uv.y);
+            	float glow = across * across * tail * headCap;
+            	float core = smoothstep(0.5, 1.0, across) * tail * headCap;
+            	return (tint * glow * intensity + vec3(core) * whiteCore) * alpha;
+            }
+            
+            void main()
+            {
+            	system.setParticleMass(1.0);
+            	system.setParticlePosition(SpawnPosition);
+            	system.setParticleVelocity(vec3(0.0));
+            	system.setParticleColor(vec4(0.0));
+            	system.setParticleSize(0.0);
+            	system.setParticleLife(clamp(Duration, 0.5, 9.5) + 0.2);
+            }
+
+        CustomCodeNodeAsset:
+          ClassType1: REFUID
+          String: ""
+        ID:
+          Variable: 100
+        ParticleIn:
+          ClassType2: PARTICLE
+          Connection0:
+            NodeLevelID: 61
+            PortID: Particle
+        ParticleOut:
+          ClassType2: PARTICLE
+          IOType: 1
+        SpawnPosition:
+          Connection0:
+            NodeLevelID: 201
+            PortID: Output
+          Variable: [0.0, 0.0, 0.0]
+        SpawnDirection:
+          Connection0:
+            NodeLevelID: 202
+            PortID: Output
+          Variable: [0.0, 0.0, 1.0]
+        Scale:
+          Connection0:
+            NodeLevelID: 203
+            PortID: Output
+          Variable: 1.0
+        Duration:
+          Connection0:
+            NodeLevelID: 210
+            PortID: Output
+          Variable: 6.0
+        Title:
+          String: Fire Spawn
+      PositionX: -140
+      PositionY: 55
+      TemplateID: node_util_custom_container_spawn
+      TemplateVersionMinor: 1
+      Title1: Fire Spawn
+    Node14CheckEnabled: true
+    Node14CheckExists: true
+    Node15:
+      DependencyIndex: 15
+      LevelID: 25
+      NodeCount: 0
+      NodeType: 1
+      Ports:
+        ParticleIn:
+          ClassType2: PARTICLE
+          Connection0:
+            NodeLevelID: 100
+            PortID: ParticleOut
+        ParticleOut:
+          ClassType2: PARTICLE
+          IOType: 1
+      PositionX: -140
+      PositionY: 312
+      TemplateID: nodes_particle_spawn_end
+      Title1: Particle ( Spawn End )
+    Node16:
+      DependencyIndex: 16
+      LevelID: 85
+      NodeCount: 0
+      NodeType: 1
+      Ports:
+        ParticleIn:
+          ClassType2: PARTICLE
+          Connection0:
+            NodeLevelID: 25
+            PortID: ParticleOut
+        ParticleOut:
+          ClassType2: PARTICLE
+          IOType: 1
+        Simulate:
+          Variable: true
+        Space:
+          ItemIndex: 0
+          ItemList: "World : Local"
+      PositionX: -150
+      PositionY: 780
+      TemplateID: nodes_particle_update_begin
+      Title1: Update Particle
+      Title2: World Space
+    Node17:
+      DependencyIndex: 17
+      LevelID: 101
+      NodeCount: 0
+      NodeType: 1
+      Ports:
+        Code:
+          ClassType1: TEXT
+          String: |
+            input_vec4 ColorA;
+            input_vec4 ColorB;
+            input_float Scale;
+            input_float FloorY;
+            input_float Bounce;
+            input_float FloorFriction;
+            input_vec3 SpawnPosition;
+            input_float Duration;
+            
+            vec3 safeDir(vec3 d)
+            {
+            	float l = length(d);
+            	return l > 0.0001 ? d / l : vec3(0.0, 1.0, 0.0);
+            }
+            
+            vec3 coneDir(vec3 dir, float spreadDeg, vec2 r)
+            {
+            	float cosMax = cos(radians(clamp(spreadDeg, 0.0, 180.0)));
+            	float cosT = mix(cosMax, 1.0, r.x);
+            	float sinT = sqrt(max(0.0, 1.0 - cosT * cosT));
+            	float phi = r.y * 6.2831853;
+            	vec3 helper = abs(dir.y) < 0.99 ? vec3(0.0, 1.0, 0.0) : vec3(1.0, 0.0, 0.0);
+            	vec3 t = normalize(cross(helper, dir));
+            	vec3 b = cross(dir, t);
+            	return t * (cos(phi) * sinT) + b * (sin(phi) * sinT) + dir * cosT;
+            }
+            
+            vec3 rotAxis(vec3 v, vec3 k, float a)
+            {
+            	float c = cos(a);
+            	float s = sin(a);
+            	return v * c + cross(k, v) * s + k * dot(k, v) * (1.0 - c);
+            }
+            
+            float hash21(vec2 p)
+            {
+            	p = fract(p * vec2(123.34, 456.21));
+            	p += dot(p, p + 45.32);
+            	return fract(p.x * p.y);
+            }
+            
+            float vnoise(vec2 p)
+            {
+            	vec2 i = floor(p);
+            	vec2 f = fract(p);
+            	f = f * f * (3.0 - 2.0 * f);
+            	float a = hash21(i);
+            	float b = hash21(i + vec2(1.0, 0.0));
+            	float c = hash21(i + vec2(0.0, 1.0));
+            	float d = hash21(i + vec2(1.0, 1.0));
+            	return mix(mix(a, b, f.x), mix(c, d, f.x), f.y);
+            }
+            
+            float fbm(vec2 p)
+            {
+            	float v = 0.0;
+            	float a = 0.5;
+            	for (int k = 0; k < 3; k++) {
+            		v += a * vnoise(p);
+            		p = p * 2.03 + vec2(17.1, 3.7);
+            		a *= 0.5;
+            	}
+            	return v;
+            }
+            
+            vec3 billboardVertex(vec3 pos, vec3 ax, vec3 ay, float s, float ang, vec2 q)
+            {
+            	float ca = cos(ang);
+            	float sa = sin(ang);
+            	return pos + ((ax * ca + ay * sa) * q.x + (ay * ca - ax * sa) * q.y) * s;
+            }
+            
+            vec3 streakVertex(vec3 pos, vec3 vel, float size, float stretch, vec3 toCam, vec3 camUp, vec3 camRight, vec2 q)
+            {
+            	float speed = length(vel);
+            	vec3 axis = speed > 0.001 ? vel / speed : camUp;
+            	vec3 side = cross(axis, toCam);
+            	float sl = length(side);
+            	if (sl < 0.001) {
+            		axis = camUp;
+            		side = camRight;
+            	} else {
+            		side /= sl;
+            	}
+            	float len = size * max(1.0, speed * stretch);
+            	return pos + side * (q.x * size) + axis * ((q.y - 0.5) * len);
+            }
+            
+            vec3 streakColor(vec2 uv, vec3 tint, float alpha, float intensity, float whiteCore)
+            {
+            	float across = 1.0 - abs(uv.x * 2.0 - 1.0);
+            	float tail = smoothstep(0.0, 0.9, uv.y);
+            	float headCap = smoothstep(1.0, 0.85, uv.y);
+            	float glow = across * across * tail * headCap;
+            	float core = smoothstep(0.5, 1.0, across) * tail * headCap;
+            	return (tint * glow * intensity + vec3(core) * whiteCore) * alpha;
+            }
+            
+            void main()
+            {
+            	int idx = system.getParticleIndex();
+            	float fi = float(idx);
+            	
+            	bool isGlow = idx == 0;
+            	bool isFlame = idx >= 1 && idx < 110;
+            	bool isEmber = idx >= 110 && idx < 170;
+            	bool isStreak = idx >= 170 && idx < 200;
+            	bool isSmoke = idx >= 200 && idx < 224;
+            	bool isRing = idx >= 224;
+            
+            	float T = system.getParticleAge();
+            	float D = clamp(Duration, 0.5, 9.5);
+            	vec4 r = system.getRandomVec4(vec2(fi, 3.7));
+            	// burn envelope: catch fire fast, burn, die down over the last 1.6 s
+            	float env = smoothstep(0.0, 0.3, T) * (1.0 - smoothstep(D - 1.6, D, T));
+            	float ignite = 1.0 + 1.2 * exp(-T * 3.0);
+            	float spread = mix(0.35, 1.0, smoothstep(0.0, 1.0, T));
+            	float R = 38.0 * Scale * spread;
+            	vec3 base = SpawnPosition;
+            	vec3 pos = base;
+            	float size = 0.0;
+            	vec4 c = vec4(0.0);
+            
+            	if (isGlow) {
+            		float flick = 0.8 + 0.2 * sin(T * 23.0) * sin(T * 9.0 + 1.3);
+            		pos = base + vec3(0.0, 0.4, 0.0);
+            		size = R * 2.8;
+            		c = vec4(ColorA.rgb * flick, env);
+            	} else {
+            		float P;
+            		float showFrac = 1.0;
+            		if (isFlame) P = mix(0.55, 1.0, r.x);
+            		else if (isEmber) P = mix(1.2, 2.2, r.x);
+            		else if (isStreak) { P = mix(0.8, 1.8, r.x); showFrac = 0.35; }
+            		else if (isSmoke) P = mix(1.8, 2.8, r.x);
+            		else P = 1.5;
+            		float delay = isRing ? (fi - 224.0) * 0.19 : r.y * P;
+            		float local = T - delay;
+            		float cyc = local / P;
+            		float n = floor(cyc);
+            		float ph = fract(cyc) / showFrac;
+            		vec4 rc = system.getRandomVec4(vec2(fi, n + 17.0));
+            		// no new cycles once the fire is dying (lets live ones finish)
+            		float alive = step(0.0, local) * step(ph, 1.0) * step(n * P + delay, D - 0.8);
+            		float ang = rc.x * 6.2831853;
+            		vec3 radial = vec3(cos(ang), 0.0, sin(ang));
+            
+            		if (isFlame) {
+            			float rad = sqrt(rc.y) * R * 0.85;
+            			float center = 1.0 - rad / max(R, 0.001) * 0.5;
+            			float rise = mix(30.0, 70.0, rc.z) * Scale * center * ignite;
+            			pos = base + radial * rad + vec3(0.0, ph * rise, 0.0);
+            			pos.x += sin(T * 6.0 + fi) * 3.0 * Scale * ph;
+            			pos.z += cos(T * 5.0 + fi * 1.7) * 3.0 * Scale * ph;
+            			size = mix(9.0, 17.0, rc.w) * Scale * center * pow(max(sin(ph * 3.14159), 0.0), 0.6) * (1.0 - ph * 0.35);
+            			vec3 col = mix(vec3(1.0, 0.85, 1.0), ColorA.rgb, smoothstep(0.0, 0.35, ph));
+            			col = mix(col, ColorB.rgb, smoothstep(0.45, 1.0, ph));
+            			c = vec4(col, (1.0 - ph) * smoothstep(0.0, 0.1, ph));
+            		} else if (isEmber) {
+            			float rad = sqrt(rc.y) * R * 0.7;
+            			float rise = mix(80.0, 170.0, rc.z) * Scale * ignite;
+            			pos = base + radial * rad + vec3(0.0, pow(ph, 0.8) * rise, 0.0);
+            			pos += vec3(rc.w - 0.5, 0.0, rc.z - 0.5) * 50.0 * Scale * ph;
+            			// digital jitter: hop on a 2.5 cm grid a dozen times a second
+            			vec4 j = system.getRandomVec4(vec2(fi, floor(T * 12.0) + 3.0));
+            			pos += (j.xyz - 0.5) * 2.5 * Scale;
+            			size = mix(0.8, 2.2, rc.w) * Scale;
+            			float blink = step(0.25, j.w);
+            			vec3 col = rc.w < 0.45 ? ColorA.rgb : (rc.w < 0.85 ? ColorB.rgb : vec3(1.0));
+            			c = vec4(col, (1.0 - ph) * blink);
+            		} else if (isStreak) {
+            			float rad = sqrt(rc.y) * R * 0.8;
+            			pos = base + radial * rad + vec3(0.0, ph * mix(90.0, 170.0, rc.z) * Scale, 0.0);
+            			size = mix(10.0, 24.0, rc.w) * Scale;
+            			c = vec4(mix(ColorB.rgb, vec3(1.0), 0.3), (1.0 - ph));
+            		} else if (isSmoke) {
+            			float rad = sqrt(rc.y) * R * 0.6;
+            			pos = base + radial * rad + vec3(0.0, mix(50.0, 170.0, ph) * Scale, 0.0);
+            			pos.x += sin(T * 0.7 + fi) * 10.0 * Scale * ph;
+            			size = mix(14.0, 34.0, ph) * Scale * mix(0.8, 1.2, rc.w);
+            			c = vec4(vec3(0.05, 0.02, 0.08), 0.32 * max(sin(ph * 3.14159), 0.0));
+            		} else {
+            			pos = base + vec3(0.0, 0.6, 0.0);
+            			size = R * 2.0 * (0.3 + ph * 1.5);
+            			c = vec4(0.0); // expanding floor rings: off
+            		}
+            		c.a *= alive;
+            	}
+            	c.a *= env;
+            	system.setParticlePosition(pos);
+            	system.setParticleSize(size);
+            	system.setParticleColor(c);
+            }
+
+        CustomCodeNodeAsset:
+          ClassType1: REFUID
+          String: ""
+        ID:
+          Variable: 101
+        ParticleIn:
+          ClassType2: PARTICLE
+          Connection0:
+            NodeLevelID: 85
+            PortID: ParticleOut
+        ParticleOut:
+          ClassType2: PARTICLE
+          IOType: 1
+        ColorA:
+          Connection0:
+            NodeLevelID: 204
+            PortID: Output
+          Variable: [1.0, 1.0, 1.0, 1.0]
+        ColorB:
+          Connection0:
+            NodeLevelID: 205
+            PortID: Output
+          Variable: [1.0, 1.0, 1.0, 1.0]
+        Scale:
+          Connection0:
+            NodeLevelID: 203
+            PortID: Output
+          Variable: 1.0
+        SpawnPosition:
+          Connection0:
+            NodeLevelID: 201
+            PortID: Output
+          Variable: [0.0, 0.0, 0.0]
+        Duration:
+          Connection0:
+            NodeLevelID: 210
+            PortID: Output
+          Variable: 6.0
+        FloorY:
+          Connection0:
+            NodeLevelID: 207
+            PortID: Output
+          Variable: -100000.0
+        Bounce:
+          Connection0:
+            NodeLevelID: 208
+            PortID: Output
+          Variable: 0.35
+        FloorFriction:
+          Connection0:
+            NodeLevelID: 209
+            PortID: Output
+          Variable: 0.6
+        Title:
+          String: Fire Update
+      PositionX: -140
+      PositionY: 835
+      TemplateID: node_util_custom_container_update
+      TemplateVersionMinor: 1
+      Title1: Fire Update
+    Node17CheckEnabled: true
+    Node17CheckExists: true
+    Node18:
+      DependencyIndex: 18
+      LevelID: 15
+      NodeCount: 0
+      NodeType: 1
+      Ports:
+        ParticleIn:
+          ClassType2: PARTICLE
+          Connection0:
+            NodeLevelID: 101
+            PortID: ParticleOut
+        ParticleOut:
+          ClassType2: PARTICLE
+          IOType: 1
+      PositionX: -140
+      PositionY: 966
+      TemplateID: nodes_particle_update_end
+      Title1: Particle Update ( End )
+    Node19:
+      DependencyIndex: 19
+      LevelID: 39
+      NodeCount: 0
+      NodeType: 1
+      Ports:
+        BlendMode:
+          ItemIndex: 4
+          ItemList: "Disabled : Normal : Multiply : Add : Premultiplied Alpha : Glass : Colored Glass : Alpha Test : Alpha To Coverage : Screen : Min : Max : Custom"
+        CustomMaterial:
+          Variable: true
+        DepthTest:
+          Variable: true
+        DepthWrite:
+          Variable: false
+        ID:
+          String: Output_39
+        Name:
+          String: CyberFire
+        OutputName:
+          String: Output
+        Particle:
+          ClassType2: PARTICLE
+          Connection0:
+            NodeLevelID: 15
+            PortID: ParticleOut
+        ParticleOut:
+          ClassType2: PARTICLE
+          IOType: 1
+        TwoSided:
+          Variable: true
+      PositionX: -150
+      PositionY: 1360
+      TemplateID: nodes_particle_output_begin
+      Title1: Output Quad ( World Space )
+    Node19CheckEnabled: true
+    Node19CheckExists: true
+    Node20:
+      DependencyIndex: 20
+      LevelID: 104
+      NodeCount: 0
+      NodeType: 1
+      Ports:
+        Code:
+          ClassType1: TEXT
+          String: |
+            vec3 safeDir(vec3 d)
+            {
+            	float l = length(d);
+            	return l > 0.0001 ? d / l : vec3(0.0, 1.0, 0.0);
+            }
+            
+            vec3 coneDir(vec3 dir, float spreadDeg, vec2 r)
+            {
+            	float cosMax = cos(radians(clamp(spreadDeg, 0.0, 180.0)));
+            	float cosT = mix(cosMax, 1.0, r.x);
+            	float sinT = sqrt(max(0.0, 1.0 - cosT * cosT));
+            	float phi = r.y * 6.2831853;
+            	vec3 helper = abs(dir.y) < 0.99 ? vec3(0.0, 1.0, 0.0) : vec3(1.0, 0.0, 0.0);
+            	vec3 t = normalize(cross(helper, dir));
+            	vec3 b = cross(dir, t);
+            	return t * (cos(phi) * sinT) + b * (sin(phi) * sinT) + dir * cosT;
+            }
+            
+            vec3 rotAxis(vec3 v, vec3 k, float a)
+            {
+            	float c = cos(a);
+            	float s = sin(a);
+            	return v * c + cross(k, v) * s + k * dot(k, v) * (1.0 - c);
+            }
+            
+            float hash21(vec2 p)
+            {
+            	p = fract(p * vec2(123.34, 456.21));
+            	p += dot(p, p + 45.32);
+            	return fract(p.x * p.y);
+            }
+            
+            float vnoise(vec2 p)
+            {
+            	vec2 i = floor(p);
+            	vec2 f = fract(p);
+            	f = f * f * (3.0 - 2.0 * f);
+            	float a = hash21(i);
+            	float b = hash21(i + vec2(1.0, 0.0));
+            	float c = hash21(i + vec2(0.0, 1.0));
+            	float d = hash21(i + vec2(1.0, 1.0));
+            	return mix(mix(a, b, f.x), mix(c, d, f.x), f.y);
+            }
+            
+            float fbm(vec2 p)
+            {
+            	float v = 0.0;
+            	float a = 0.5;
+            	for (int k = 0; k < 3; k++) {
+            		v += a * vnoise(p);
+            		p = p * 2.03 + vec2(17.1, 3.7);
+            		a *= 0.5;
+            	}
+            	return v;
+            }
+            
+            vec3 billboardVertex(vec3 pos, vec3 ax, vec3 ay, float s, float ang, vec2 q)
+            {
+            	float ca = cos(ang);
+            	float sa = sin(ang);
+            	return pos + ((ax * ca + ay * sa) * q.x + (ay * ca - ax * sa) * q.y) * s;
+            }
+            
+            vec3 streakVertex(vec3 pos, vec3 vel, float size, float stretch, vec3 toCam, vec3 camUp, vec3 camRight, vec2 q)
+            {
+            	float speed = length(vel);
+            	vec3 axis = speed > 0.001 ? vel / speed : camUp;
+            	vec3 side = cross(axis, toCam);
+            	float sl = length(side);
+            	if (sl < 0.001) {
+            		axis = camUp;
+            		side = camRight;
+            	} else {
+            		side /= sl;
+            	}
+            	float len = size * max(1.0, speed * stretch);
+            	return pos + side * (q.x * size) + axis * ((q.y - 0.5) * len);
+            }
+            
+            vec3 streakColor(vec2 uv, vec3 tint, float alpha, float intensity, float whiteCore)
+            {
+            	float across = 1.0 - abs(uv.x * 2.0 - 1.0);
+            	float tail = smoothstep(0.0, 0.9, uv.y);
+            	float headCap = smoothstep(1.0, 0.85, uv.y);
+            	float glow = across * across * tail * headCap;
+            	float core = smoothstep(0.5, 1.0, across) * tail * headCap;
+            	return (tint * glow * intensity + vec3(core) * whiteCore) * alpha;
+            }
+            
+            void main()
+            {
+            	int idx = system.getParticleIndex();
+            	float fi = float(idx);
+            	
+            	bool isGlow = idx == 0;
+            	bool isFlame = idx >= 1 && idx < 110;
+            	bool isEmber = idx >= 110 && idx < 170;
+            	bool isStreak = idx >= 170 && idx < 200;
+            	bool isSmoke = idx >= 200 && idx < 224;
+            	bool isRing = idx >= 224;
+            
+            	vec3 pos = system.getParticlePosition();
+            	float size = system.getParticleSize();
+            	vec2 uv = system.getSurfaceUVCoord0();
+            	vec2 q = uv - vec2(0.5);
+            	vec3 toCam = normalize(system.getCameraPosition() - pos);
+            	vec3 right = system.getCameraRight();
+            	vec3 up = system.getCameraUp();
+            	vec3 side = cross(vec3(0.0, 1.0, 0.0), toCam);
+            	float sl = length(side);
+            	side = sl > 0.001 ? side / sl : right;
+            	vec3 vp;
+            	if (isGlow || isRing) {
+            		vp = pos + vec3(q.x, 0.0, q.y) * size;               // flat on the floor
+            	} else if (isFlame) {
+            		vp = pos + side * (q.x * size * 1.3) + vec3(0.0, uv.y * size * 1.8, 0.0) - vec3(0.0, size * 0.3, 0.0);
+            	} else if (isStreak) {
+            		vp = pos + side * (q.x * 0.6) + vec3(0.0, (uv.y - 1.0) * size, 0.0);
+            	} else if (isEmber) {
+            		vp = pos + (right * q.x + up * q.y) * size;
+            	} else {
+            		vp = billboardVertex(pos, right, up, size, fi, q);
+            	}
+            	system.setVertexPosition(vp);
+            	system.setVertexNormal(toCam);
+            	system.setVertexTangent(right);
+            }
+
+        CustomCodeNodeAsset:
+          ClassType1: REFUID
+          String: ""
+        ID:
+          Variable: 104
+        ParticleIn:
+          ClassType2: PARTICLE
+          Connection0:
+            NodeLevelID: 39
+            PortID: ParticleOut
+        ParticleOut:
+          ClassType2: PARTICLE
+          IOType: 1
+        Stage:
+          ItemIndex: 0
+          ItemList: "Vertex : Pixel"
+        Title:
+          String: Fire Vertex
+      PositionX: -140
+      PositionY: 1415
+      TemplateID: node_util_custom_container_output_vertex
+      TemplateVersionMinor: 1
+      Title1: Fire Vertex
+    Node20CheckEnabled: true
+    Node20CheckExists: true
+    Node21:
+      DependencyIndex: 21
+      LevelID: 102
+      NodeCount: 0
+      NodeType: 1
+      Ports:
+        Code:
+          ClassType1: TEXT
+          String: |
+            input_float Intensity;
+            input_vec4 ColorB;
+            
+            vec3 safeDir(vec3 d)
+            {
+            	float l = length(d);
+            	return l > 0.0001 ? d / l : vec3(0.0, 1.0, 0.0);
+            }
+            
+            vec3 coneDir(vec3 dir, float spreadDeg, vec2 r)
+            {
+            	float cosMax = cos(radians(clamp(spreadDeg, 0.0, 180.0)));
+            	float cosT = mix(cosMax, 1.0, r.x);
+            	float sinT = sqrt(max(0.0, 1.0 - cosT * cosT));
+            	float phi = r.y * 6.2831853;
+            	vec3 helper = abs(dir.y) < 0.99 ? vec3(0.0, 1.0, 0.0) : vec3(1.0, 0.0, 0.0);
+            	vec3 t = normalize(cross(helper, dir));
+            	vec3 b = cross(dir, t);
+            	return t * (cos(phi) * sinT) + b * (sin(phi) * sinT) + dir * cosT;
+            }
+            
+            vec3 rotAxis(vec3 v, vec3 k, float a)
+            {
+            	float c = cos(a);
+            	float s = sin(a);
+            	return v * c + cross(k, v) * s + k * dot(k, v) * (1.0 - c);
+            }
+            
+            float hash21(vec2 p)
+            {
+            	p = fract(p * vec2(123.34, 456.21));
+            	p += dot(p, p + 45.32);
+            	return fract(p.x * p.y);
+            }
+            
+            float vnoise(vec2 p)
+            {
+            	vec2 i = floor(p);
+            	vec2 f = fract(p);
+            	f = f * f * (3.0 - 2.0 * f);
+            	float a = hash21(i);
+            	float b = hash21(i + vec2(1.0, 0.0));
+            	float c = hash21(i + vec2(0.0, 1.0));
+            	float d = hash21(i + vec2(1.0, 1.0));
+            	return mix(mix(a, b, f.x), mix(c, d, f.x), f.y);
+            }
+            
+            float fbm(vec2 p)
+            {
+            	float v = 0.0;
+            	float a = 0.5;
+            	for (int k = 0; k < 3; k++) {
+            		v += a * vnoise(p);
+            		p = p * 2.03 + vec2(17.1, 3.7);
+            		a *= 0.5;
+            	}
+            	return v;
+            }
+            
+            vec3 billboardVertex(vec3 pos, vec3 ax, vec3 ay, float s, float ang, vec2 q)
+            {
+            	float ca = cos(ang);
+            	float sa = sin(ang);
+            	return pos + ((ax * ca + ay * sa) * q.x + (ay * ca - ax * sa) * q.y) * s;
+            }
+            
+            vec3 streakVertex(vec3 pos, vec3 vel, float size, float stretch, vec3 toCam, vec3 camUp, vec3 camRight, vec2 q)
+            {
+            	float speed = length(vel);
+            	vec3 axis = speed > 0.001 ? vel / speed : camUp;
+            	vec3 side = cross(axis, toCam);
+            	float sl = length(side);
+            	if (sl < 0.001) {
+            		axis = camUp;
+            		side = camRight;
+            	} else {
+            		side /= sl;
+            	}
+            	float len = size * max(1.0, speed * stretch);
+            	return pos + side * (q.x * size) + axis * ((q.y - 0.5) * len);
+            }
+            
+            vec3 streakColor(vec2 uv, vec3 tint, float alpha, float intensity, float whiteCore)
+            {
+            	float across = 1.0 - abs(uv.x * 2.0 - 1.0);
+            	float tail = smoothstep(0.0, 0.9, uv.y);
+            	float headCap = smoothstep(1.0, 0.85, uv.y);
+            	float glow = across * across * tail * headCap;
+            	float core = smoothstep(0.5, 1.0, across) * tail * headCap;
+            	return (tint * glow * intensity + vec3(core) * whiteCore) * alpha;
+            }
+            
+            void main()
+            {
+            	int idx = system.getParticleIndex();
+            	float fi = float(idx);
+            	
+            	bool isGlow = idx == 0;
+            	bool isFlame = idx >= 1 && idx < 110;
+            	bool isEmber = idx >= 110 && idx < 170;
+            	bool isStreak = idx >= 170 && idx < 200;
+            	bool isSmoke = idx >= 200 && idx < 224;
+            	bool isRing = idx >= 224;
+            
+            	vec2 uv = system.getSurfaceUVCoord0();
+            	vec2 q = uv - vec2(0.5);
+            	float d = length(q) * 2.0;
+            	float T = system.getParticleAge();
+            	vec4 c = system.getParticleColor();
+            	vec4 o = vec4(0.0);
+            	if (c.a <= 0.001) {
+            		system.setPixelColor0(o);
+            		return;
+            	}
+            	if (isGlow) {
+            		// irregular burning patch: noisy edge, hot inner glow, faint hex/grid lines
+            		float ang = atan(q.y, q.x);
+            		float edgeN = fbm(vec2(ang * 2.0, T * 0.8)) - 0.5;
+            		float edge = 0.78 + edgeN * 0.35;
+            		float inside = smoothstep(edge, edge - 0.25, d);
+            		float re = (d - edge) * 9.0;
+            		float rim = exp(-re * re);
+            		vec2 g = abs(fract(q * 9.0) - 0.5);
+            		float grid = smoothstep(0.44, 0.5, max(g.x, g.y));
+            		float n = fbm(q * 5.0 + vec2(0.0, -T * 0.6));
+            		vec3 col = c.rgb * inside * (0.25 + 0.35 * n) + ColorB.rgb * grid * inside * 0.35 + c.rgb * rim * 0.9;
+            		o = vec4(col * c.a * Intensity, 0.0);
+            	} else if (isFlame) {
+            		float y = uv.y;
+            		// licking: the upper part sways sideways on noise
+            		float sway = (vnoise(vec2(fi * 3.1, y * 2.0 - T * 3.0)) - 0.5) * 0.8 * y;
+            		float x = (uv.x - 0.5) * 2.0 - sway;
+            		float nz = vnoise(vec2(x * 2.5 + fi * 7.3, y * 4.0 - T * 5.0));
+            		// teardrop: round belly low down, tapering tongue on top
+            		float w = (0.25 + 0.75 * sqrt(clamp(1.0 - y, 0.0, 1.0))) * smoothstep(0.0, 0.3, y + 0.12) * (0.7 + 0.6 * nz);
+            		float dd = abs(x) / max(w, 0.01);
+            		float top = smoothstep(1.0, 0.45, y + (nz - 0.5) * 0.3);
+            		float body = smoothstep(1.0, 0.25, dd) * top;
+            		float core = smoothstep(0.6, 0.0, dd) * smoothstep(0.7, 0.15, y) * smoothstep(0.0, 0.18, y);
+            		float halo = exp(-dd * dd * 0.8) * top * 0.25;
+            		vec3 col = c.rgb * (body + halo) * Intensity + vec3(1.0, 0.9, 1.0) * core * 0.25;
+            		o = vec4(col * c.a, 0.0);
+            	} else if (isEmber) {
+            		float m = max(abs(q.x), abs(q.y)) * 2.0;
+            		float sq = 1.0 - smoothstep(0.5, 0.6, m);
+            		float glow = exp(-m * m * 2.5) * 0.45;
+            		o = vec4(c.rgb * (sq + glow) * Intensity * c.a, 0.0);
+            	} else if (isStreak) {
+            		float across = 1.0 - abs(uv.x * 2.0 - 1.0);
+            		float head = smoothstep(0.0, 1.0, uv.y);
+            		o = vec4(c.rgb * across * head * head * Intensity * 1.4 * c.a, 0.0);
+            	} else if (isSmoke) {
+            		float n = fbm(q * 2.5 + vec2(fi * 3.1, -T * 0.4));
+            		float dens = smoothstep(1.0, 0.2, d + (n - 0.5) * 1.0);
+            		float a = dens * c.a;
+            		o = vec4(c.rgb * a, a);
+            	} else {
+            		float be = (d - 0.92) * 22.0;
+            		float band = exp(-be * be) * step(d, 1.0);
+            		o = vec4(c.rgb * band * Intensity * c.a, 0.0);
+            	}
+            	system.setPixelColor0(o);
+            }
+
+        CustomCodeNodeAsset:
+          ClassType1: REFUID
+          String: ""
+        ID:
+          Variable: 102
+        ParticleIn:
+          ClassType2: PARTICLE
+          Connection0:
+            NodeLevelID: 104
+            PortID: ParticleOut
+        ParticleOut:
+          ClassType2: PARTICLE
+          IOType: 1
+        Intensity:
+          Connection0:
+            NodeLevelID: 206
+            PortID: Output
+          Variable: 1.5
+        ColorB:
+          Connection0:
+            NodeLevelID: 205
+            PortID: Output
+          Variable: [1.0, 1.0, 1.0, 1.0]
+        Stage:
+          ItemIndex: 1
+          ItemList: "Vertex : Pixel"
+        Title:
+          String: Fire Pixel
+      PositionX: -140
+      PositionY: 1468
+      TemplateID: node_util_custom_container_output_pixel
+      TemplateVersionMinor: 1
+      Title1: Fire Pixel
+    Node21CheckEnabled: true
+    Node21CheckExists: true
+    Node22:
+      DependencyIndex: 22
+      LevelID: 40
+      NodeCount: 0
+      NodeType: 1
+      Ports:
+        Particle:
+          ClassType2: PARTICLE
+          Connection0:
+            NodeLevelID: 102
+            PortID: ParticleOut
+      PositionX: -147
+      PositionY: 1496
+      TemplateID: nodes_particle_output_end
+      Title1: Particle ( Output End )
+  IsSubGraph0: true
+  IsSubGraph1: true
+  IsSubGraph2: true
+  IsSubGraph3: true
+  LevelID: 0
+  NodeType: 3
+  PositionX: 0
+  PositionY: 0
+  TemplateID: nodes_main_subgraph
+  Title1: ""
+SystemID: dev.snap.particles

@@ -205,7 +205,6 @@ export class PhotoCaptureController extends BaseScriptComponent {
   private captureBlockedChecker: (() => boolean) | null = null
   private captureBlockedNotifier: (() => void) | null = null
   private tutorialCaptureInterceptor: (() => boolean) | null = null
-  private beforeCaptureHook: (() => void) | null = null
 
   onAwake(): void {
     this.createEvent("OnStartEvent").bind(() => this.onStart())
@@ -534,14 +533,6 @@ export class PhotoCaptureController extends BaseScriptComponent {
     this.tutorialCaptureInterceptor = interceptor
   }
 
-  /**
-   * Optional hook invoked right before a new screenshot overwrites the active preview/orb state,
-   * allowing any waiting or in-flight screenshot to be committed into its target slot immediately.
-   */
-  public setBeforeCaptureHook(hook: (() => void) | null): void {
-    this.beforeCaptureHook = hook
-  }
-
   public isCaptureBlocked(): boolean {
     return this.captureBlockedChecker ? this.captureBlockedChecker() : false
   }
@@ -585,11 +576,6 @@ export class PhotoCaptureController extends BaseScriptComponent {
       }
       print("[PhotoCaptureController] Tutorial practice screenshot consumed (not sent to slots)")
       return true
-    }
-
-    // Commit any previous waiting/in-flight screenshot into its slot before overwriting preview state
-    if (this.beforeCaptureHook) {
-      this.beforeCaptureHook()
     }
 
     const effectiveCrop = cropRect ? cropRect : Rect.create(-1, 1, -1, 1)

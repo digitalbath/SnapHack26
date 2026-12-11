@@ -104,8 +104,8 @@ export class SurfaceStandController extends BaseScriptComponent {
   sideOffsetCm: number = 48.0
 
   @input
-  @hint("Leash radius in cm (200 = 2.0m): inside this circle the stand stays completely still; walking beyond it pulls the stand along")
-  leashRadiusCm: number = 200.0
+  @hint("Leash radius in cm (150 = 1.5m): inside this circle the stand stays completely still; walking beyond it pulls the stand along")
+  leashRadiusCm: number = 150.0
 
   @input
   @hint("How smoothly the stand follows once you walk beyond the leash radius (Y stays strictly locked to ground)")
@@ -150,6 +150,10 @@ export class SurfaceStandController extends BaseScriptComponent {
   @input
   @hint("Label displayed on the Fight button when all slots are ready")
   fightButtonLabel: string = "FIGHT"
+
+  @input
+  @hint("FIGHT button size multiplier")
+  fightButtonScale: number = 1.6
 
   @input
   @hint("FIGHT button centre height above the stand's base (cm, before standScale)")
@@ -259,8 +263,6 @@ export class SurfaceStandController extends BaseScriptComponent {
   private pendingOrbTexture: Texture | null = null
   private pendingOrbCropRect: Rect = Rect.create(-1, 1, -1, 1)
   private activeFlightTargetSlotIdx: number | null = null
-  private activeFlightTexture: Texture | null = null
-  private activeFlightCropRect: Rect = Rect.create(-1, 1, -1, 1)
   private orbGuideLineObj: SceneObject | null = null
   private orbGuideLineMat: Material | null = null
   private orbGuideRibbonBuilder: MeshBuilder | null = null
@@ -335,7 +337,6 @@ export class SurfaceStandController extends BaseScriptComponent {
         () => this.areAllSlotsOccupied(),
         () => this.showSlotsFullNotice()
       )
-      this.photoCaptureController.setBeforeCaptureHook(() => this.flushPendingOrbToSlotNow())
     }
 
     this.enterFindSurfacePhase()
@@ -526,6 +527,12 @@ export class SurfaceStandController extends BaseScriptComponent {
   }
 
   /** Show the slot's generated 3D model in place of its photo (a small spinning model inside the slot) */
+  /** Hide slot i's photo disc (e.g. once its cut-out hologram takes over), keeping the slot filled */
+  public hideSlotPhoto(index: number): void {
+    const slot = this.slots[index]
+    if (slot && slot.photoDiscObj) slot.photoDiscObj.enabled = false
+  }
+
   public showSlotModel(index: number, mesh: RenderMesh, material: Material): void {
     if (index < 0 || index >= this.slots.length) return
     const slot = this.slots[index]
@@ -736,7 +743,6 @@ export class SurfaceStandController extends BaseScriptComponent {
     this.orbFlyTimer = 0
     this.orbReadySoundPlayed = false
     this.activeFlightTargetSlotIdx = null
-    this.activeFlightTexture = null
     this.hideOrbGuideLine()
     this.resetSlots()
     for (const cb of this.onStandReset) cb()
@@ -754,44 +760,6 @@ export class SurfaceStandController extends BaseScriptComponent {
         this.orbFlyTimer.toFixed(1) +
         "s"
     )
-  }
-
-  /**
-   * Called right before a new screenshot is captured: if the previous screenshot is still waiting
-   * or mid-flight to a slot, commit it to its slot immediately so it is never overwritten or lost.
-   */
-  private flushPendingOrbToSlotNow(): void {
-    if (this.activeFlightTargetSlotIdx !== null) {
-      const slotIdx = this.activeFlightTargetSlotIdx
-      const tex = this.activeFlightTexture
-      const crop = this.activeFlightCropRect
-      this.activeFlightTargetSlotIdx = null
-      this.activeFlightTexture = null
-      this.hideOrbGuideLine()
-      if (slotIdx >= 0 && slotIdx < this.slots.length && !this.slots[slotIdx].filled) {
-        print("[SurfaceStandController] New capture started -> committing in-flight screenshot to Slot " + (slotIdx + 1))
-        this.fillSlot(slotIdx, tex, crop)
-      }
-      return
-    }
-    if (this.orbFlyPending) {
-      this.orbFlyPending = false
-      this.orbFlyTimer = 0
-      this.orbReadySoundPlayed = false
-      this.hideOrbGuideLine()
-      const nextSlotIdx = this.getNextEmptySlotIndex()
-      const tex =
-        (this.photoCaptureController ? this.photoCaptureController.getLastCapturedTexture() : null) ||
-        this.pendingOrbTexture
-      const crop =
-        (this.photoCaptureController ? this.photoCaptureController.getLastCropRect() : null) ||
-        this.pendingOrbCropRect
-      this.pendingOrbTexture = null
-      if (nextSlotIdx !== -1) {
-        print("[SurfaceStandController] New capture started -> committing pending screenshot to Slot " + (nextSlotIdx + 1))
-        this.fillSlot(nextSlotIdx, tex, crop)
-      }
-    }
   }
 
   private onTap(): void {
@@ -1508,27 +1476,22 @@ export class SurfaceStandController extends BaseScriptComponent {
 
     if (nextSlotIdx !== -1) {
       this.activeFlightTargetSlotIdx = nextSlotIdx
-      this.activeFlightTexture = capturedTex
-      this.activeFlightCropRect = capturedCrop
       print("[SurfaceStandController] Launching screenshot -> Slot " + (nextSlotIdx + 1))
       this.photoCaptureController.launchOrbToTarget(
         () => this.getSlotWorldPosition(nextSlotIdx),
         () => {
           this.activeFlightTargetSlotIdx = null
-          this.activeFlightTexture = null
           this.hideOrbGuideLine()
           this.fillSlot(nextSlotIdx, capturedTex, capturedCrop)
         }
       )
     } else {
       this.activeFlightTargetSlotIdx = -1
-      this.activeFlightTexture = null
       print("[SurfaceStandController] All 3 slots filled -> launching orb to skeleton center")
       this.photoCaptureController.launchOrbToTarget(
         () => this.getSkeletonChestWorldPosition(),
         () => {
           this.activeFlightTargetSlotIdx = null
-          this.activeFlightTexture = null
           this.hideOrbGuideLine()
           this.skeletonPulseElapsed = 0
           if (this.slotFillAudio) {
@@ -3439,7 +3402,7 @@ export class SurfaceStandController extends BaseScriptComponent {
         ? this.fightBtnVisibleAlpha * (1.0 + Math.sin(this.fightBtnVisibleAlpha * Math.PI) * 0.15)
         : 1.0
 
-    const finalScale = Math.max(0.01, appearOvershoot * breathe * hoverScale * pressPop)
+    const finalScale = Math.max(0.01, appearOvershoot * breathe * hoverScale * pressPop) * this.fightButtonScale
     this.fightBtnRoot.getTransform().setLocalScale(new vec3(finalScale, finalScale, finalScale))
 
     const a = Math.min(1.0, this.fightBtnVisibleAlpha)

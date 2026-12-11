@@ -1,8 +1,8 @@
-- !<AssetImportMetadata/bb15d02d-33f4-d95e-4b82-8789b8d30d5f>
+- !<AssetImportMetadata/2671629b-ce0c-64c1-3b41-1fe98ee4fa87>
   ImportedAssetIds:
-    FileMesh: !<reference> 6561579c-a9c7-48af-983e-87466037b670
+    FileMesh: !<reference> 335498a2-937d-4c24-ae85-69ef42cf0000
   ImporterName: FileMeshImporter
-  PrimaryAsset: !<reference> 6561579c-a9c7-48af-983e-87466037b670
+  PrimaryAsset: !<reference> 335498a2-937d-4c24-ae85-69ef42cf0000
   PackageType: NotAPackage
   LegacyPackagePolicy: ~
   ExtraData:

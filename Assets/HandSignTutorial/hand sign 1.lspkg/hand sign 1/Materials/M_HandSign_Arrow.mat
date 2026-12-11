@@ -1,8 +1,8 @@
-- !<Material/b638a9f4-2eea-41f0-a1ca-5e1b24dd8a34>
+- !<Material/d190d792-fcf6-4c6e-974a-f246d766a721>
   PackagePath: ""
   PassesInfo:
-    - !<own> e82139c0-4ab6-43db-8486-9ce76300e79e
-- !<PassInfo/e82139c0-4ab6-43db-8486-9ce76300e79e>
+    - !<own> 7f984402-3caf-4277-b9d0-8137d7bb52aa
+- !<PassInfo/7f984402-3caf-4277-b9d0-8137d7bb52aa>
   CachedProperties:
     - Port_Depth_N004:
         typeIdx: 1
@@ -67,4 +67,4 @@
     gradientStrength:
       typeIdx: 1
       value: 0.000000
-  Pass: !<reference> 8dbb8533-1baf-4ff0-b7ab-f7c0400ed20b
+  Pass: !<reference> 0205e3cd-d81f-4267-bef6-0774cf6fea86

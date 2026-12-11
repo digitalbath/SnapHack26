@@ -6,6 +6,11 @@ import {TwoPinchPhotoGesture} from "./TwoPinchPhotoGesture"
 import {WorldCard} from "./Inventory/WorldCard"
 import {InventoryHandFollow} from "./Inventory/InventoryHandFollow"
 import {PulledItem} from "./Inventory/InventoryPanel"
+import {RetroUI, RETRO, RetroButtonVisual} from "./RetroUI"
+import {GenProgressSprite} from "../YegorFX/GenPreview/GenProgressSprite"
+
+/** Yegor's progress-hologram material, also used on the creature's cut-out cards while a model generates */
+const GEN_HOLO_MAT = requireAsset("../YegorFX/GenPreview/GenHolo.mat") as Material
 
 /**
  * Ties the pieces together:
@@ -97,10 +102,35 @@ export class GameFlow extends BaseScriptComponent {
   @hint("Matching materials for Intro Demo Meshes")
   introDemoMaterials: Material[]
 
+  @input
+  @hint("Yegor's progress hologram over a slot while its 3D model is generating; pops into 3D as the model lands")
+  genSprites: boolean = true
+
+  @input
+  @showIf("genSprites")
+  genSpriteHeightCm: number = 14
+
+  @input
+  @showIf("genSprites")
+  @hint("Hologram base height above the slot (cm)")
+  genSpriteLiftCm: number = 2
+
+  @input
+  @showIf("genSprites")
+  @hint("Roughly how long a scan takes, for the progress estimate (Comfy gives no real progress)")
+  genExpectedSeconds: number = 20
+
   private slotCount = 3
   private ready: boolean[] = [false, false, false]
   /** bumps whenever a slot is cleared, so a mesh that arrives late for an old photo is dropped */
   private ticket: number[] = [0, 0, 0]
+  /** each slot's cut-out image (scan or inventory), handed to the fight for the kicked-out objects */
+  private slotCutouts: (Texture | null)[] = [null, null, null]
+  /** Yegor's progress hologram over each slot while its model is on the way */
+  private gens: (GenProgressSprite | null)[] = [null, null, null]
+  private genStart: number[] = [0, 0, 0]
+  private genExpect: number[] = [20, 20, 20]
+  private genFinishing: boolean[] = [false, false, false]
   /** inventory items on their way into a slot: make() loads their GLB instead of scanning */
   private pulled: (PulledItem | null)[] = [null, null, null]
   private busy = 0
@@ -108,31 +138,10 @@ export class GameFlow extends BaseScriptComponent {
   private handedOver = false
   private introPlayed = false
   private introActive = false
-  private introFinished = false
   private introTicket = 0
   private introDemoSlots: boolean[] = [false, false, false]
   private introRoarDriving = false
   private introRoarPopTimes: number[] = [2.76, 3.0, 3.24]
-
-  /** Listeners notified once the post-emergence item-loss intro animation finishes (or immediately if disabled). */
-  public onIntroFinished: Array<() => void> = []
-
-  public hasIntroFinished(): boolean {
-    return this.introFinished
-  }
-
-  private notifyIntroFinished() {
-    if (this.introFinished) return
-    this.introFinished = true
-    print("[GameFlow] Intro animation finished -> notifying listeners")
-    for (const cb of this.onIntroFinished) {
-      try {
-        cb()
-      } catch (e) {
-        print(`[GameFlow] onIntroFinished listener error: ${e}`)
-      }
-    }
-  }
 
   onAwake() {
     this.createEvent("OnStartEvent").bind(() => this.start())
@@ -147,6 +156,7 @@ export class GameFlow extends BaseScriptComponent {
     WorldCard.onReleased = (card) => this.pullIntoSlot(card)
     this.createEvent("UpdateEvent").bind(() => {
       this.pulseCards()
+      this.tickGens()
       this.updateIntroRoar()
     })
     this.stand.setFightButtonReady(false)
@@ -193,8 +203,6 @@ export class GameFlow extends BaseScriptComponent {
     if (!this.mounted) this.mount()
     if (this.introActive) {
       this.scheduleIntroDemoPops()
-    } else {
-      this.notifyIntroFinished()
     }
     if (this.testScans > 0 && this.testCapture) {
       const delay = this.introActive ? 6.8 : 0
@@ -267,7 +275,6 @@ export class GameFlow extends BaseScriptComponent {
       if (len <= 0) {
         this.cancelIntroDemo()
         this.player.play(this.player.walkClip, true)
-        this.notifyIntroFinished()
         return
       }
       const slowStart = Math.max(0.1, this.introRoarSlowStartSec)
@@ -332,14 +339,12 @@ export class GameFlow extends BaseScriptComponent {
       this.introRoarDriving = false
       this.stand.setFollowLocked(false)
       this.player.play(this.player.walkClip, true, 1, 0.65)
-      this.notifyIntroFinished()
     }
   }
 
   private cancelIntroDemo() {
     this.introRoarDriving = false
     this.stand.setFollowLocked(false)
-    this.introFinished = false
     if (!this.introActive) return
     this.introTicket++
     this.introActive = false
@@ -409,22 +414,28 @@ export class GameFlow extends BaseScriptComponent {
     this.updateButton()
     this.busy++
     this.say("Loading from your inventory...")
-    if (tex && this.cutoutMaterial) {
-      const m = this.cutoutMaterial.clone()
-      m.mainPass.baseTex = tex
-      m.mainPass.depthWrite = false
+    this.slotCutouts[i] = tex
+    if (tex) this.startGen(i, tex, 0.45, 2)
+    const m = tex ? this.cardMaterial(tex) : null
+    if (m) {
       this.cutMats[i] = m
+      this.holoCards[i] = this.genSprites && !!GEN_HOLO_MAT
       this.player.setSlotMesh(i, this.card(), m, true)
     }
     try {
       const parts = await this.generator.fromGlbUrl(item.glbUrl, ` slot ${i + 1}`)
       if (my !== this.ticket[i] || this.handedOver) return
-      this.cutMats[i] = null
-      this.player.setSlotMesh(i, parts[0].mesh, parts[0].material)
-      this.stand.showSlotModel(i, parts[0].mesh, parts[0].material)
-      this.ready[i] = true
+      this.finishGen(i, () => {
+        if (my !== this.ticket[i] || this.handedOver) return
+        this.cutMats[i] = null
+        this.player.setSlotMesh(i, parts[0].mesh, parts[0].material)
+        this.stand.showSlotModel(i, parts[0].mesh, parts[0].material)
+        this.ready[i] = true // only now, so Fight can't be pressed before the model is on
+        this.updateButton()
+      })
     } catch (e) {
       print(`[GameFlow] slot ${i + 1}: inventory model failed: ${e}`)
+      this.stopGen(i)
       if (my === this.ticket[i]) {
         this.stand.setSlotError(i)
         this.say("That one didn't load - delete it and try again")
@@ -452,24 +463,33 @@ export class GameFlow extends BaseScriptComponent {
     this.updateButton()
     this.busy++
     this.say("Making a mesh...")
+    const t0 = getTime()
     try {
       // scans run side by side: Replicate limits how often jobs can be started, not how many run at once
       const parts = await this.generator.generate(tex, crop, ` slot ${i + 1}`, (cut) => {
         // stand-in: the cut-out on crossed planes, until the mesh replaces it on the same bones
-        if (my !== this.ticket[i] || this.handedOver || !this.cutoutMaterial) return
-        const m = this.cutoutMaterial.clone()
-        m.mainPass.baseTex = cut
-        // transparent pixels must not write depth, or they hide the cards behind them (dark blocks)
-        m.mainPass.depthWrite = false
+        if (my !== this.ticket[i] || this.handedOver) return
+        const m = this.cardMaterial(cut)
+        if (!m) return
         this.cutMats[i] = m
+        this.holoCards[i] = this.genSprites && !!GEN_HOLO_MAT
         this.player.setSlotMesh(i, this.card(), m, true)
+        this.slotCutouts[i] = cut
+        // the hologram picks up from the time already spent (a Comfy scan takes ~20 s)
+        this.startGen(i, cut, 0, this.genExpectedSeconds, t0)
       })
       if (my !== this.ticket[i] || this.handedOver) return // the photo was deleted meanwhile
-      this.cutMats[i] = null
-      this.player.setSlotMesh(i, parts[0].mesh, parts[0].material)
-      this.stand.showSlotModel(i, parts[0].mesh, parts[0].material)
-      this.ready[i] = true
+      // the model lands as the hologram pops into 3D
+      this.finishGen(i, () => {
+        if (my !== this.ticket[i] || this.handedOver) return
+        this.cutMats[i] = null
+        this.player.setSlotMesh(i, parts[0].mesh, parts[0].material)
+        this.stand.showSlotModel(i, parts[0].mesh, parts[0].material)
+        this.ready[i] = true // only now, so Fight can't be pressed before the model is on
+        this.updateButton()
+      })
     } catch (e) {
+      this.stopGen(i)
       if (e === "cancelled") return
       print(`[GameFlow] slot ${i + 1}: mesh failed: ${e}`)
       if (my === this.ticket[i]) {
@@ -506,7 +526,53 @@ export class GameFlow extends BaseScriptComponent {
   private cutMats: Material[] = []
   private pulseCards() {
     const a = 0.72 + 0.2 * Math.sin(getTime() * 3.5)
-    for (const m of this.cutMats) if (m) m.mainPass.baseColor = new vec4(1, 1, 1, a)
+    for (let i = 0; i < this.cutMats.length; i++) {
+      const m = this.cutMats[i]
+      if (!m) continue
+      if (!this.holoCards[i]) {
+        m.mainPass.baseColor = new vec4(1, 1, 1, a)
+        continue
+      }
+      // hologram cards follow their slot's progress hologram: blue glitch -> colour, flash at the pop
+      const g = this.gens[i] as any
+      const src: Pass = g && g.holoPass
+      if (!src) continue
+      const d = m.mainPass as any
+      d.holoAmount = (src as any).holoAmount
+      d.colorAmount = (src as any).colorAmount
+      d.glitchAmount = (src as any).glitchAmount
+      d.solidity = (src as any).solidity
+      d.intensity = (src as any).intensity
+      d.flash = (src as any).flash
+    }
+  }
+
+  private holoCards: boolean[] = [false, false, false]
+
+  /** The creature's stand-in card material for a cut-out: Yegor's progress hologram, else the plain cut-out */
+  private cardMaterial(tex: Texture): Material | null {
+    if (this.genSprites && GEN_HOLO_MAT) {
+      const m = GEN_HOLO_MAT.clone()
+      const p = m.mainPass as any
+      // graph defaults aren't applied at runtime: write every value
+      p.baseTex = tex
+      p.holoColor = new vec4(0.25, 0.75, 1.0, 1)
+      p.lineCount = 60
+      p.timeOffset = Math.random() * 100
+      p.holoAmount = 1
+      p.colorAmount = 0
+      p.glitchAmount = 0.6
+      p.solidity = 0.3
+      p.intensity = 1
+      p.flash = 0
+      return m
+    }
+    if (!this.cutoutMaterial) return null
+    const m = this.cutoutMaterial.clone()
+    m.mainPass.baseTex = tex
+    // transparent pixels must not write depth, or they hide the cards behind them (dark blocks)
+    m.mainPass.depthWrite = false
+    return m
   }
 
   private clear(i: number) {
@@ -515,8 +581,88 @@ export class GameFlow extends BaseScriptComponent {
     this.generator.cancel(` slot ${i + 1}`) // stop its Comfy job: frees a job place and stops the cost
     this.cutMats[i] = null
     this.ready[i] = false
+    this.slotCutouts[i] = null
+    this.stopGen(i)
     this.player.setSlotMesh(i, null, null)
     this.updateButton()
+  }
+
+  /** Show the progress hologram over slot i (replacing any), its progress estimated from the time since t0 */
+  private startGen(i: number, tex: Texture, from: number, expectSec: number, t0: number = getTime()) {
+    this.stopGen(i)
+    if (!this.genSprites || !tex) return
+    const o = global.scene.createSceneObject("GenSprite slot " + (i + 1))
+    o.layer = this.getSceneObject().layer
+    o.getTransform().setWorldPosition(this.genSpot(i))
+    // its inputs are checked when it wakes: create it switched off, fill them in, then switch it on
+    o.enabled = false
+    const g = o.createComponent(GenProgressSprite.getTypeName()) as GenProgressSprite
+    g.texture = tex
+    g.simulateProgress = false
+    g.startProgress = from
+    g.height = this.genSpriteHeightCm
+    if (this.stand.camera) g.cameraObject = this.stand.camera.getSceneObject()
+    o.enabled = true
+    this.gens[i] = g
+    // the cut-out hologram replaces the raw photo on the slot
+    this.stand.hideSlotPhoto(i)
+    this.genStart[i] = t0 - from * expectSec
+    this.genExpect[i] = Math.max(1, expectSec)
+    this.genFinishing[i] = false
+  }
+
+  /** The model is here: pop the hologram, put the model in at the pop (or at once if there's no hologram) */
+  private finishGen(i: number, land: () => void) {
+    const g = this.gens[i]
+    let done = false
+    const once = () => {
+      if (done) return
+      done = true
+      land()
+    }
+    if (!g) return once()
+    this.genFinishing[i] = true
+    g.addOnComplete(() => {
+      once()
+      // let the flash and the springy settle play over the model, then remove the sprite
+      this.later(0.9, () => {
+        if (this.gens[i] === g) this.stopGen(i)
+      })
+    })
+    g.setProgress(1)
+    this.later(3, () => {
+      once()
+      if (this.gens[i] === g) this.stopGen(i)
+    })
+  }
+
+  private stopGen(i: number) {
+    const g = this.gens[i]
+    this.gens[i] = null
+    this.genFinishing[i] = false
+    if (g) g.getSceneObject().destroy()
+  }
+
+  /** Each frame: keep the holograms on their slots (the stand follows the user) and creep their progress */
+  private tickGens() {
+    for (let i = 0; i < this.slotCount; i++) {
+      const g = this.gens[i]
+      if (!g) continue
+      g.getSceneObject().getTransform().setWorldPosition(this.genSpot(i))
+      if (this.genFinishing[i]) continue
+      const t = (getTime() - this.genStart[i]) / this.genExpect[i]
+      g.setProgress(0.95 * (1 - Math.exp(-2 * t)))
+    }
+  }
+
+  private genSpot(i: number): vec3 {
+    return this.stand.getSlotWorldPosition(i).add(new vec3(0, this.genSpriteLiftCm, 0))
+  }
+
+  private later(sec: number, fn: () => void) {
+    const ev = this.createEvent("DelayedCallbackEvent")
+    ev.bind(fn)
+    ev.reset(sec)
   }
 
   private updateButton() {
@@ -562,12 +708,35 @@ export class GameFlow extends BaseScriptComponent {
     if (this.handedOver) return
     this.handedOver = true
     InventoryHandFollow.suppressed = true
+    this.fight.ejectTextures = this.slotCutouts.filter((t) => !!t)
+    for (let i = 0; i < this.slotCount; i++) this.stopGen(i)
     this.say("")
     this.fight.adoptPlayer(this.stand.getGroundY())
     this.stand.dismiss(() => this.fight.begin())
   }
 
+  private statusVis: RetroButtonVisual | null = null
+
+  /** The progress line above the stand, in the buttons' font and hologram frame (hidden when empty) */
   private say(s: string) {
-    if (this.statusText) this.statusText.text = s
+    const t = this.statusText
+    if (!t) return
+    t.text = s
+    if (this.statusVis) {
+      this.statusVis.root.destroy()
+      this.statusVis = null
+    }
+    if (!s || !RetroUI.instance) return
+    const h = RETRO.buttonH
+    const w = Math.max(RETRO.buttonW, RetroUI.widthFor(t, s, h))
+    const so = t.getSceneObject()
+    const vis = RetroUI.build(so.getParent() || so, w, h, RETRO.secondary, [], 25, "StatusHUD")
+    vis.root.getTransform().setLocalPosition(so.getTransform().getLocalPosition().add(new vec3(0, 0, -0.1)))
+    vis.root.getTransform().setLocalRotation(so.getTransform().getLocalRotation())
+    RetroUI.styleLabel(t, w, h, [s])
+    t.setRenderOrder(29)
+    vis.text = t
+    vis.setPalette(RETRO.secondary)
+    this.statusVis = vis
   }
 }

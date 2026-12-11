@@ -1,0 +1,74 @@
+- !<AssetImportMetadata/c93bb666-12d9-4b46-9d65-db0c20b3cce1>
+  ImportedAssetIds:
+    TypeScriptAsset: !<reference> f6011ae6-84b1-4f1c-b4ff-6deef76d180e
+  ImporterName: TypeScriptAssetImporter
+  PrimaryAsset: !<reference> f6011ae6-84b1-4f1c-b4ff-6deef76d180e
+  PackageType: NotAPackage
+  LegacyPackagePolicy: ~
+  ExtraData:
+    {}
+  AssetDataMap:
+    TypeScriptAsset: !<own> 39db5645-d280-47e5-ba46-23d8d6e9e5b8
+  DependentFiles:
+    []
+  ImporterSettings: !<AssetImporterSettings>
+    {}
+  CompressionSettings: !<own> 00000000-0000-0000-0000-000000000000
+- !<TypeScriptAssetData/39db5645-d280-47e5-ba46-23d8d6e9e5b8>
+  SvgIcon: ""
+  SetupScript:
+    code: ""
+  Description: ""
+  VersionMajor: 0
+  VersionMinor: 0
+  VersionPatch: 0
+  VersionPrerelease: ""
+  UpdateOrder: 0
+  RunInEditor: false
+  ComponentUid: e4468268-0369-4afc-8b32-6b045a2eecf9
+  ExportUid: 00000000-0000-0000-0000-000000000000
+  PackagePolicy: CanBeUnpacked
+  ScriptInputsHidden:
+    accent: false
+    edgeWidth: false
+    fillAmount: false
+    glitchAmount: false
+    gridSize: false
+    includeChildren: false
+    intensity: false
+    randomTimeOffset: false
+    scanDensity: false
+    tint: false
+  ScriptTypesHidden:
+    {}
+  ReadMe: !<reference> 00000000-0000-0000-0000-000000000000
+  DeclarationFile: !<reference> 00000000-0000-0000-0000-000000000000
+  Tags:
+    []
+  Attachments:
+    []
+  DefaultScriptInputs:
+    - tint: !<Vec4> {x: 0.200000, y: 0.850000, z: 1.000000, w: 1.000000}
+      accent: !<Vec4> {x: 1.000000, y: 0.200000, z: 0.750000, w: 1.000000}
+      intensity: !<float> 1.000000
+      edgeWidth: 0.350000
+      gridSize: 2.500000
+      fillAmount: 0.180000
+      scanDensity: 0.600000
+      glitchAmount: 0.600000
+      randomTimeOffset: true
+      includeChildren: false
+  ScriptTypes:
+    -
+      {}
+  InputLines:
+    - '// @input vec4 tint = {0.2,0.85,1,1} {"widget":"color"}'
+    - '// @input vec4 accent = {1,0.2,0.75,1} {"hint":"Colour of the glitch flashes and RGB-split fringes", "widget":"color"}'
+    - // @input float intensity = 1
+    - '// @input float edgeWidth = 0.35 {"hint":"Edge line width in cm"}'
+    - '// @input float gridSize = 2.5 {"hint":"Face grid cell size in cm"}'
+    - '// @input float fillAmount = 0.18 {"hint":"Glow of the faces between the edges (0 = wireframe only)"}'
+    - '// @input float scanDensity = 0.6 {"hint":"Scanlines per cm (low = chunky)"}'
+    - '// @input float glitchAmount = 0.6 {"hint":"0..1 how often / how strongly it glitches"}'
+    - // @input bool randomTimeOffset = true
+    - '// @input bool includeChildren {"hint":"Also apply to RenderMeshVisuals on child objects"}'

@@ -34,12 +34,16 @@
     autoStartSeconds: false
     backButton: false
     backButtonLeftCm: false
+    buttonAboveTextCm: false
     buttonBelowEyesCm: false
     buttonDistanceCm: false
+    buttonGapCm: false
+    buttonScale: false
     coolantFX: false
     cooldown: false
     debrisFX: false
     distanceCm: false
+    ejector: false
     enemy: false
     enemyLabel: false
     explosionFX: false
@@ -50,9 +54,12 @@
     floorBelowEyesCm: false
     head: false
     hitAt: false
+    hitFxScale: false
+    hitStyle: false
     plasmaFX: false
     player: false
     playerLabel: false
+    rivalEntranceCm: false
     sounds: false
     sparks: false
     startGapCm: false
@@ -88,6 +95,10 @@
       fightButton: !<reference.SceneObject> 00000000-0000-0000-0000-000000000000
       fightButtonText: !<reference.Text> 00000000-0000-0000-0000-000000000000
       backButton: !<reference.SceneObject> 00000000-0000-0000-0000-000000000000
+      buttonAboveTextCm: !<float> 12.000000
+      buttonGapCm: !<float> 3.000000
+      buttonScale: 1.300000
+      rivalEntranceCm: !<float> 60.000000
       backButtonLeftCm: !<float> 22.000000
       buttonDistanceCm: !<float> 50.000000
       buttonBelowEyesCm: !<float> 25.000000
@@ -98,9 +109,12 @@
       autoStartSeconds: !<float> -1.000000
       sparks: !<MappingBased.AssignableType_3> 00000000-0000-0000-0000-000000000000
       plasmaFX: !<MappingBased.AssignableType_4> 00000000-0000-0000-0000-000000000000
+      hitStyle: !<float> 1.000000
+      hitFxScale: 0.700000
       debrisFX: !<MappingBased.AssignableType_5> 00000000-0000-0000-0000-000000000000
       explosionFX: !<MappingBased.AssignableType_6> 00000000-0000-0000-0000-000000000000
       coolantFX: !<MappingBased.AssignableType_7> 00000000-0000-0000-0000-000000000000
+      ejector: !<MappingBased.AssignableType_8> 00000000-0000-0000-0000-000000000000
   ScriptTypes:
     -
       {}
@@ -124,6 +138,10 @@
     - '// @input SceneObject fightButton {"hint":"Optional: a UIKit button or SIK Interactable. Pinching it starts / restarts the fight"}'
     - "// @input Component.Text fightButtonText {\"hint\":\"Optional: the button's label\"}"
     - '// @input SceneObject backButton {"hint":"Stand mode: a UIKit button shown during the fight that takes you back to building your creature"}'
+    - '// @input float buttonAboveTextCm = 12 {"hint":"REMATCH / BACK: how far above the fight text (ROUND 1 / YOU WIN) their centres sit (cm)"}'
+    - '// @input float buttonGapCm = 3 {"hint":"REMATCH / BACK: gap between the two when both show (cm)"}'
+    - '// @input float buttonScale = 1.3 {"hint":"REMATCH / BACK size multiplier"}'
+    - '// @input float rivalEntranceCm = 60 {"hint":"First fight from the stand: how far further out the rival starts, so it walks in from your left (cm)"}'
     - '// @input float backButtonLeftCm = 22 {"hint":"Back button: how far left of the Fight button (cm)"}'
     - '// @input float buttonDistanceCm = 50 {"hint":"Fight button distance in front of you (cm)"}'
     - '// @input float buttonBelowEyesCm = 25 {"hint":"Fight button height below your eyes (cm)"}'
@@ -133,6 +151,9 @@
     - '// @input float autoStartSeconds = -1 {"hint":"Testing: start this many seconds after the lens starts (-1 = wait for the button)"}'
     - "// @input AssignableType_3 sparks {\"hint\":\"Yegor's VFX: sparks on every hit (your hits fire-orange, the rival's electric-blue)\"}"
     - "// @input AssignableType_4 plasmaFX {\"hint\":\"Yegor's VFX: plasma burst when a hit knocks parts off\"}"
+    - "// @input float hitStyle = 1 {\"hint\":\"Hit effect: 0 = sparks (orange / electric blue), 1 = plasma burst in the attacker's colour + a small blast when parts fly off\"}"
+    - '// @input float hitFxScale = 0.7 {"hint":"Hit effect size (plasma style)"}'
     - "// @input AssignableType_5 debrisFX {\"hint\":\"Yegor's VFX: metal debris from every part that flies off\"}"
     - "// @input AssignableType_6 explosionFX {\"hint\":\"Yegor's VFX: explosion on the K.O.\"}"
     - "// @input AssignableType_7 coolantFX {\"hint\":\"Yegor's VFX: coolant leak on the K.O.\"}"
+    - "// @input AssignableType_8 ejector {\"hint\":\"Yegor's kicked-out objects: now and then a hit sends an object flying off to set the floor on fire\"}"

@@ -208,6 +208,36 @@ export class RetroUI extends BaseScriptComponent {
     return vis
   }
 
+  /** A HUD panel of w x h cm (dark face, accent edge and corner brackets) facing +z, for backgrounds behind other UI */
+  static panel(parent: SceneObject, w: number, h: number, palette: RetroPalette, renderOrder = 10, name = "RetroPanel"): SceneObject {
+    const root = global.scene.createSceneObject(name)
+    root.setParent(parent)
+    root.layer = parent.layer
+    const edge = 0.12
+    const cut = Math.min(w, h) * 0.06
+    const g = edge * 3
+    const part = (mesh: RenderMesh, z: number, order: number, c: vec4) => {
+      const o = global.scene.createSceneObject("HUD part")
+      o.setParent(root)
+      o.layer = parent.layer
+      o.getTransform().setLocalPosition(new vec3(0, 0, z))
+      const v = o.createComponent("Component.RenderMeshVisual") as RenderMeshVisual
+      v.mesh = mesh
+      v.setRenderOrder(order)
+      const m = RetroUI.solid()
+      if (m) {
+        m.mainPass.baseColor = c
+        v.mainMaterial = m
+      }
+    }
+    const a = palette.accent
+    part(RetroUI.ring(RetroUI.chamfer(w + 2 * g, h + 2 * g, cut + g * 0.6), RetroUI.chamfer(w, h, cut)), -0.06, renderOrder, new vec4(a.x, a.y, a.z, 0.14))
+    part(RetroUI.fan(RetroUI.chamfer(w, h, cut)), -0.04, renderOrder + 1, palette.face)
+    part(RetroUI.ring(RetroUI.chamfer(w, h, cut), RetroUI.chamfer(w - 2 * edge, h - 2 * edge, cut - edge * 0.6)), -0.02, renderOrder + 2, new vec4(a.x, a.y, a.z, 0.9))
+    part(RetroUI.brackets(w, h, edge), -0.02, renderOrder + 2, a)
+    return root
+  }
+
   /**
    * The techno font, upper case, a soft glow, and one size that makes every label in labels fit the
    * w x h button: cap height RETRO.textHeight of h at most, with RETRO.textPadding * h kept clear at each end.
@@ -235,6 +265,14 @@ export class RetroUI extends BaseScriptComponent {
     const byH = (h * RETRO.textHeight) / (FONT_CAP * em)
     const byW = Math.max(0.1, w - 2 * RETRO.textPadding * h) / (widest * em)
     t.size = Math.max(1, Math.floor(Math.min(byH, byW)))
+  }
+
+  /** Width (cm) of a button h cm tall that fits label at the size styleLabel gives it, padding included */
+  static widthFor(t: Text, label: string, h: number): number {
+    const em = RetroUI.cmPerSizeUnit(t)
+    if (em <= 0) return RETRO.buttonW
+    const size = Math.max(1, Math.floor((h * RETRO.textHeight) / (FONT_CAP * em)))
+    return RetroUI.emWidth(label) * em * size + 2 * RETRO.textPadding * h
   }
 
   /** Width of a label in ems (upper case) */
@@ -275,7 +313,7 @@ export class RetroUI extends BaseScriptComponent {
     return RetroUI.emCache
   }
 
-  private static solid(): Material | null {
+  static solid(): Material | null {
     const ui = RetroUI.instance
     if (!ui || !ui.solidMaterial) return null
     const m = ui.solidMaterial.clone()
@@ -354,5 +392,68 @@ export class RetroUI extends BaseScriptComponent {
     b.appendIndices(idx)
     b.updateMesh()
     return b.getMesh()
+  }
+}
+
+
+/**
+ * A HUD health bar w x h cm facing +z: dark face, accent edge, an accent fill from the left and a pale
+ * "damage" trail that catches up with the fill after a hit. setFraction(0..1); call update(dt) every frame.
+ */
+export class HudBar {
+  root: SceneObject
+  private fill: Transform
+  private trail: Transform
+  private shown = 1
+  private target = 1
+  private trailF = 1
+  private hold = 0
+
+  constructor(parent: SceneObject, w: number, h: number, palette: RetroPalette, name = "HudBar") {
+    this.root = RetroUI.panel(parent, w, h, palette, 40, name)
+    const inset = 0.28
+    const fw = w - 2 * inset,
+      fh = h - 2 * inset
+    const rect = RetroUI.fan([new vec2(0, -fh / 2), new vec2(fw, -fh / 2), new vec2(fw, fh / 2), new vec2(0, fh / 2)])
+    const part = (z: number, order: number, c: vec4): Transform => {
+      const o = global.scene.createSceneObject(name + " fill")
+      o.setParent(this.root)
+      o.layer = this.root.layer
+      const t = o.getTransform()
+      t.setLocalPosition(new vec3(-fw / 2, 0, z))
+      const v = o.createComponent("Component.RenderMeshVisual") as RenderMeshVisual
+      v.mesh = rect
+      v.setRenderOrder(order)
+      const m = RetroUI.solid()
+      if (m) {
+        m.mainPass.baseColor = c
+        v.mainMaterial = m
+      }
+      return t
+    }
+    const a = palette.accent
+    this.trail = part(-0.015, 44, new vec4(1, 1, 1, 0.55))
+    this.fill = part(-0.01, 45, new vec4(a.x, a.y, a.z, 1))
+  }
+
+  setFraction(f: number, instant = false) {
+    f = Math.max(0, Math.min(1, f))
+    if (f < this.target) this.hold = 0.45 // the trail waits a moment, then slides down
+    this.target = f
+    if (instant) this.shown = this.trailF = f
+    this.apply()
+  }
+
+  update(dt: number) {
+    this.shown += (this.target - this.shown) * (1 - Math.exp(-14 * dt))
+    if (this.hold > 0) this.hold -= dt
+    else this.trailF += (this.shown - this.trailF) * (1 - Math.exp(-4 * dt))
+    if (this.trailF < this.shown) this.trailF = this.shown
+    this.apply()
+  }
+
+  private apply() {
+    this.fill.setLocalScale(new vec3(Math.max(0.0001, this.shown), 1, 1))
+    this.trail.setLocalScale(new vec3(Math.max(0.0001, this.trailF), 1, 1))
   }
 }

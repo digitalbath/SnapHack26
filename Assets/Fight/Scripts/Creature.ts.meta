@@ -43,6 +43,9 @@
     eyeWhite: false
     heightCm: false
     hitClip: false
+    holoGlitch: false
+    holoSticks: false
+    holoTint: false
     idleClip: false
     introClip: false
     lookAround: false
@@ -86,6 +89,9 @@
       slotCount: !<float> 0.000000
       boneMesh: !<reference.RenderMesh> 00000000-0000-0000-0000-000000000000
       boneMaterial: !<reference.Material> 00000000-0000-0000-0000-000000000000
+      holoSticks: true
+      holoTint: !<Vec4> {x: 0.200000, y: 0.850000, z: 1.000000, w: 1.000000}
+      holoGlitch: !<float> 0.000000
       idleClip: idle
       walkClip: walk
       attackClip: attack
@@ -117,6 +123,9 @@
     - '// @input float slotCount {"hint":"Parts come from this many scan slots at runtime (setSlotMesh); 0 = use Part Meshes above"}'
     - '// @input Asset.RenderMesh boneMesh {"hint":"Optional thin stick drawn along every bone, so the bare skeleton shows before parts arrive (a unit box)"}'
     - // @input Asset.Material boneMaterial
+    - "// @input bool holoSticks = true {\"hint\":\"Draw the bone sticks with Yegor's glitchy hologram box look (HoloSurfaceFX) instead of Bone Material\"}"
+    - '// @input vec4 holoTint = {0.2,0.85,1,1} {"widget":"color", "showIf":"holoSticks"}'
+    - "// @input float holoGlitch {\"hint\":\"0 = calm (no tearing, RGB split or colour fringes), 1 = Yegor's full glitch\", \"showIf\":\"holoSticks\"}"
     - '// @input string idleClip = "idle" {"hint":"Clips by the end of their name; a comma list picks one at random each time. Empty or not found: faked in code"}'
     - '// @input string walkClip = "walk"'
     - '// @input string attackClip = "attack,attack_2"'
