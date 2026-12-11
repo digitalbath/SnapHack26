@@ -52,10 +52,16 @@
     fightSpacing: false
     finishAt: false
     floorBelowEyesCm: false
+    handRig: false
     head: false
     hitAt: false
     hitFxScale: false
     hitStyle: false
+    meetClearanceCm: false
+    music: false
+    musicFadeIn: false
+    musicFadeOut: false
+    musicVolume: false
     plasmaFX: false
     player: false
     playerLabel: false
@@ -85,6 +91,7 @@
       startGapCm: !<float> 70.000000
       walkSpeedCm: !<float> 22.000000
       fightSpacing: 1.350000
+      meetClearanceCm: !<float> 4.000000
       attackSpeed: 1.600000
       hitAt: 0.500000
       cooldown: !<Vec2> {x: 0.400000, y: 1.300000}
@@ -104,17 +111,22 @@
       buttonBelowEyesCm: !<float> 25.000000
       sounds: !<reference.AudioTrackAsset[]>
         []
+      music: !<reference.AudioTrackAsset> 00000000-0000-0000-0000-000000000000
+      musicVolume: 0.600000
+      musicFadeIn: 0.600000
+      musicFadeOut: !<float> 2.000000
+      handRig: !<MappingBased.AssignableType_3> 00000000-0000-0000-0000-000000000000
       waitForStand: false
       walkInGapCm: !<float> 110.000000
       autoStartSeconds: !<float> -1.000000
-      sparks: !<MappingBased.AssignableType_3> 00000000-0000-0000-0000-000000000000
-      plasmaFX: !<MappingBased.AssignableType_4> 00000000-0000-0000-0000-000000000000
+      sparks: !<MappingBased.AssignableType_4> 00000000-0000-0000-0000-000000000000
+      plasmaFX: !<MappingBased.AssignableType_5> 00000000-0000-0000-0000-000000000000
       hitStyle: !<float> 1.000000
       hitFxScale: 0.700000
-      debrisFX: !<MappingBased.AssignableType_5> 00000000-0000-0000-0000-000000000000
-      explosionFX: !<MappingBased.AssignableType_6> 00000000-0000-0000-0000-000000000000
-      coolantFX: !<MappingBased.AssignableType_7> 00000000-0000-0000-0000-000000000000
-      ejector: !<MappingBased.AssignableType_8> 00000000-0000-0000-0000-000000000000
+      debrisFX: !<MappingBased.AssignableType_6> 00000000-0000-0000-0000-000000000000
+      explosionFX: !<MappingBased.AssignableType_7> 00000000-0000-0000-0000-000000000000
+      coolantFX: !<MappingBased.AssignableType_8> 00000000-0000-0000-0000-000000000000
+      ejector: !<MappingBased.AssignableType_9> 00000000-0000-0000-0000-000000000000
   ScriptTypes:
     -
       {}
@@ -128,6 +140,7 @@
     - '// @input float startGapCm = 70 {"hint":"Gap between the two creatures at the start (cm)"}'
     - // @input float walkSpeedCm = 22
     - "// @input float fightSpacing = 1.35 {\"hint\":\"How far apart they stand to fight (1 = head reaches the other's body; bigger = less overlap)\"}"
+    - "// @input float meetClearanceCm = 4 {\"hint\":\"Gap left between the two snouts when they meet before the fight (cm), so they don't overlap. Capped so hits still land\"}"
     - '// @input float attackSpeed = 1.6 {"hint":"Attack clip speed (1 = as animated)"}'
     - '// @input float hitAt = 0.5 {"hint":"When in the attack clip the blow lands (0..1)"}'
     - '// @input vec2 cooldown = {0.4,1.3} {"hint":"Seconds between attacks: min and max"}'
@@ -146,14 +159,19 @@
     - '// @input float buttonDistanceCm = 50 {"hint":"Fight button distance in front of you (cm)"}'
     - '// @input float buttonBelowEyesCm = 25 {"hint":"Fight button height below your eyes (cm)"}'
     - '// @input Asset.AudioTrackAsset[] sounds = {} {"hint":"Sound effects and announcer lines, matched by asset name"}'
+    - '// @input Asset.AudioTrackAsset music {"hint":"Fight music: loops from the walk-in until the K.O., fades out the rest of the time"}'
+    - '// @input float musicVolume = 0.6 {"hint":"Fight music volume (0-1)"}'
+    - '// @input float musicFadeIn = 0.6 {"hint":"Fight music fade-in / fade-out time (s)"}'
+    - // @input float musicFadeOut = 2
+    - "// @input AssignableType_3 handRig {\"hint\":\"Yegor's hand overlays + fist bursts: shown only from the walk-in to the K.O.\"}"
     - '// @input bool waitForStand {"hint":"Stand mode: the player is built on a stand first. Rival, labels and button stay hidden until showFightButton / the stand hands the player over (adoptPlayer)"}'
     - '// @input float walkInGapCm = 110 {"hint":"Stand mode: how far apart they start on the first fight, so they walk in to meet (cm)"}'
     - '// @input float autoStartSeconds = -1 {"hint":"Testing: start this many seconds after the lens starts (-1 = wait for the button)"}'
-    - "// @input AssignableType_3 sparks {\"hint\":\"Yegor's VFX: sparks on every hit (your hits fire-orange, the rival's electric-blue)\"}"
-    - "// @input AssignableType_4 plasmaFX {\"hint\":\"Yegor's VFX: plasma burst when a hit knocks parts off\"}"
+    - "// @input AssignableType_4 sparks {\"hint\":\"Yegor's VFX: sparks on every hit (your hits fire-orange, the rival's electric-blue)\"}"
+    - "// @input AssignableType_5 plasmaFX {\"hint\":\"Yegor's VFX: plasma burst when a hit knocks parts off\"}"
     - "// @input float hitStyle = 1 {\"hint\":\"Hit effect: 0 = sparks (orange / electric blue), 1 = plasma burst in the attacker's colour + a small blast when parts fly off\"}"
     - '// @input float hitFxScale = 0.7 {"hint":"Hit effect size (plasma style)"}'
-    - "// @input AssignableType_5 debrisFX {\"hint\":\"Yegor's VFX: metal debris from every part that flies off\"}"
-    - "// @input AssignableType_6 explosionFX {\"hint\":\"Yegor's VFX: explosion on the K.O.\"}"
-    - "// @input AssignableType_7 coolantFX {\"hint\":\"Yegor's VFX: coolant leak on the K.O.\"}"
-    - "// @input AssignableType_8 ejector {\"hint\":\"Yegor's kicked-out objects: now and then a hit sends an object flying off to set the floor on fire\"}"
+    - "// @input AssignableType_6 debrisFX {\"hint\":\"Yegor's VFX: metal debris from every part that flies off\"}"
+    - "// @input AssignableType_7 explosionFX {\"hint\":\"Yegor's VFX: explosion on the K.O.\"}"
+    - "// @input AssignableType_8 coolantFX {\"hint\":\"Yegor's VFX: coolant leak on the K.O.\"}"
+    - "// @input AssignableType_9 ejector {\"hint\":\"Yegor's kicked-out objects: now and then a hit sends an object flying off to set the floor on fire\"}"

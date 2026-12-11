@@ -33,6 +33,7 @@
     font: false
     holoStyle: false
     solidMaterial: false
+    useFightLabel: false
   ScriptTypesHidden:
     {}
   ReadMe: !<reference> 00000000-0000-0000-0000-000000000000
@@ -46,6 +47,7 @@
       solidMaterial: !<reference.Material> 00000000-0000-0000-0000-000000000000
       holoStyle: true
       fightLabel: !<reference.Texture> 00000000-0000-0000-0000-000000000000
+      useFightLabel: false
   ScriptTypes:
     -
       {}
@@ -54,3 +56,4 @@
     - '// @input Asset.Material solidMaterial {"hint":"Plain unlit colour material (baseColor) to clone for the button panels, e.g. StandUnlitMat"}'
     - "// @input bool holoStyle = true {\"hint\":\"Yegor's hologram button frames (HoloButtonFX) instead of the dark chamfered panels\"}"
     - '// @input Asset.Texture fightLabel {"hint":"Shown in place of the text whenever a button reads FIGHT (btn_text_fight)"}'
+    - '// @input bool useFightLabel {"hint":"Use the FIGHT image above instead of text. Off = FIGHT gets the same solid text as every other button (the image reads too see-through)"}'

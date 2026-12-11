@@ -74,6 +74,10 @@ export class MeshGenerator extends BaseScriptComponent {
   comfySmoothIters: number = 2
 
   @input
+  @hint("Comfy TRELLIS.2: how far the rebuilt surface snaps back onto TRELLIS's own surface (0 = not at all, 1 = fully: keeps its detail and colours lined up)")
+  comfyProjectBack: number = 1
+
+  @input
   @hint("Comfy TRELLIS.2: edges sharper than this angle keep hard shading (180 = smooth everything into blobs)")
   comfyCreaseAngle: number = 60
 
@@ -535,7 +539,7 @@ export class MeshGenerator extends BaseScriptComponent {
         class_type: "RemeshMesh",
         inputs: {
           mesh: ["23", 0], resolution: 512, sign_mode: "solid", "sign_mode.fill": 20.0, "sign_mode.qef": false, band: 1.0,
-          project_back: 0.0, fix_poles: false, smooth_iters: Math.max(0, Math.round(this.comfySmoothIters)), drop_small_components: 0.01, precluster_max_verts: 20000000
+          project_back: this.comfyProjectBack, fix_poles: false, smooth_iters: Math.max(0, Math.round(this.comfySmoothIters)), drop_small_components: 0.01, precluster_max_verts: 20000000
         }
       },
       "27": {

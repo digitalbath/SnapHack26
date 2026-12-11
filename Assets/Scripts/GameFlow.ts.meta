@@ -47,6 +47,7 @@
     introRoarStartClipTime: false
     player: false
     stand: false
+    statusGapCm: false
     statusText: false
     testAutoFight: false
     testCancelAfter: false
@@ -67,6 +68,7 @@
       fight: !<MappingBased.AssignableType_4> 00000000-0000-0000-0000-000000000000
       facingDeg: !<float> -90.000000
       statusText: !<reference.Text> 00000000-0000-0000-0000-000000000000
+      statusGapCm: !<float> 14.000000
       testScans: !<float> 0.000000
       testCancelAfter: !<float> 0.000000
       cutoutMaterial: !<reference.Material> 00000000-0000-0000-0000-000000000000
@@ -96,6 +98,7 @@
     - // @input AssignableType_4 fight
     - '// @input float facingDeg = -90 {"hint":"Which way the creature faces on the stand, in degrees around up (0 = towards you, 90 = to your right as you face the stand)"}'
     - "// @input Component.Text statusText {\"hint\":\"Optional text above the stand for progress ('Making a mesh...')\"}"
+    - '// @input float statusGapCm = 14 {"hint":"Gap between the top of the skeleton and the progress text above the stand (cm)"}'
     - '// @input float testScans {"hint":"Editor testing: take this many demo captures automatically once the stand is up (costs Replicate credit!), 0 = off"}'
     - '// @input float testCancelAfter {"hint":"Editor testing: delete slot 1 this many seconds after its test capture (checks the scan is cancelled), 0 = off"}'
     - '// @input Asset.Material cutoutMaterial {"hint":"Unlit, two-sided, alpha-blended material with baseTex: the cut-out is shown on crossed planes with it until the 3D mesh arrives (empty = no stand-in)"}'

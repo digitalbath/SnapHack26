@@ -1,0 +1,59 @@
+- !<AssetImportMetadata/45c5b1b2-66a9-419d-8510-b879e6124188>
+  ImportedAssetIds:
+    TypeScriptAsset: !<reference> c33cde15-4c88-438a-b46f-33dae4f459c1
+  ImporterName: TypeScriptAssetImporter
+  PrimaryAsset: !<reference> c33cde15-4c88-438a-b46f-33dae4f459c1
+  PackageType: NotAPackage
+  LegacyPackagePolicy: ~
+  ExtraData:
+    {}
+  AssetDataMap:
+    TypeScriptAsset: !<own> 9c856fe6-ccf0-429c-8646-07063e2e47ed
+  DependentFiles:
+    []
+  ImporterSettings: !<AssetImporterSettings>
+    {}
+  CompressionSettings: !<own> 00000000-0000-0000-0000-000000000000
+- !<TypeScriptAssetData/9c856fe6-ccf0-429c-8646-07063e2e47ed>
+  SvgIcon: ""
+  SetupScript:
+    code: ""
+  Description: ""
+  VersionMajor: 0
+  VersionMinor: 0
+  VersionPatch: 0
+  VersionPrerelease: ""
+  UpdateOrder: 0
+  RunInEditor: false
+  ComponentUid: af35df86-d8c5-48b2-b655-63c346ab301b
+  ExportUid: 00000000-0000-0000-0000-000000000000
+  PackagePolicy: CanBeUnpacked
+  ScriptInputsHidden:
+    debugLogs: false
+    leftAsset: false
+    leftTracker: false
+    rightAsset: false
+    rightTracker: false
+  ScriptTypesHidden:
+    {}
+  ReadMe: !<reference> 00000000-0000-0000-0000-000000000000
+  DeclarationFile: !<reference> 00000000-0000-0000-0000-000000000000
+  Tags:
+    []
+  Attachments:
+    []
+  DefaultScriptInputs:
+    - leftTracker: !<reference.ObjectTracking3D> 00000000-0000-0000-0000-000000000000
+      rightTracker: !<reference.ObjectTracking3D> 00000000-0000-0000-0000-000000000000
+      leftAsset: !<reference.Asset> 00000000-0000-0000-0000-000000000000
+      rightAsset: !<reference.Asset> 00000000-0000-0000-0000-000000000000
+      debugLogs: false
+  ScriptTypes:
+    -
+      {}
+  InputLines:
+    - '// @input Component.ObjectTracking3D leftTracker {"hint":"Object Tracking 3D using the LEFT hand tracking asset (should sit under the camera). Leave empty to create one from Left Asset"}'
+    - '// @input Component.ObjectTracking3D rightTracker {"hint":"Object Tracking 3D using the RIGHT hand tracking asset (should sit under the camera). Leave empty to create one from Right Asset"}'
+    - '// @input Asset.Asset leftAsset {"hint":"Used only when Left Tracker is empty"}'
+    - '// @input Asset.Asset rightAsset {"hint":"Used only when Right Tracker is empty"}'
+    - '// @input bool debugLogs {"hint":"Log tracking found/lost and joint setup"}'

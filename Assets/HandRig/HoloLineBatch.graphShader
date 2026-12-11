@@ -1,0 +1,159 @@
+SchemaVersion: 1
+Nodes:
+  ChildNodes:
+    Node0:
+      DependencyIndex: 0
+      LevelID: 10
+      NodeCount: 0
+      NodeType: 1
+      Ports:
+        Channels:
+          ItemIndex: 5
+          ItemList: "xyzw : rgba : xyz : rgb : xy : x"
+        Default:
+          Variable: 1.0
+        Output:
+          IOType: 1
+          Variable: 0.0
+        ScriptName:
+          String: intensity
+        SortIndex:
+          Variable: 0
+        Step:
+          Variable: 0.01
+        Title:
+          String: "Intensity"
+      PositionX: -600
+      PositionY: -300
+      TemplateID: nodes_inputs_parameters_float
+      Title1: Float Parameter
+      Title2: "Intensity"
+    Node1:
+      DependencyIndex: 1
+      LevelID: 11
+      NodeCount: 0
+      NodeType: 1
+      Ports:
+        Channels:
+          ItemIndex: 5
+          ItemList: "xyzw : rgba : xyz : rgb : xy : x"
+        Default:
+          Variable: 0.5
+        Output:
+          IOType: 1
+          Variable: 0.0
+        ScriptName:
+          String: glitch
+        SortIndex:
+          Variable: 1
+        Step:
+          Variable: 0.01
+        Title:
+          String: "Glitch"
+      PositionX: -600
+      PositionY: -180
+      TemplateID: nodes_inputs_parameters_float
+      Title1: Float Parameter
+      Title2: "Glitch"
+    Node2:
+      DependencyIndex: 2
+      LevelID: 0
+      NodeCount: 0
+      NodeType: 1
+      Ports:
+        Code:
+          ClassType1: TEXT
+          String: |
+            input_float Intensity;
+            input_float Glitch;
+            output_vec4 result;
+            
+            void main()
+            {
+            	vec2 uv = system.getSurfaceUVCoord0();
+            	vec2 p1 = system.getSurfaceUVCoord1();
+            	vec4 vc = system.getSurfaceColor();
+            	float t = system.getTimeElapsed() + p1.y;
+            	vec3 wp = system.getSurfacePositionWorldSpace();
+            	float g = clamp(Glitch, 0.0, 1.0);
+            	float dashN = floor(vc.a * 10.0 + 0.5);
+            
+            	float d = fract(uv.x - t * p1.x) - 0.5;
+            	float pulse = exp(-d * d * 60.0);
+            	float dash = dashN > 0.5 ? step(0.35, fract(uv.x * dashN - t * 0.5)) : 1.0;
+            	float scan = 0.72 + 0.28 * sin(wp.y * 1.6 - t * 5.0);
+            
+            	float nf = system.getRandomFloat(vec2(floor(t * 20.0), 1.7));
+            	float flick = 0.82 + 0.18 * nf;
+            	float burst = step(1.0 - 0.25 * g, system.getRandomFloat(vec2(floor(t * 7.0), p1.y)));
+            	float band = system.getRandomFloat(vec2(floor(wp.y * 0.8), floor(t * 14.0)));
+            	float drop = (burst > 0.5 && band < 0.5) ? 0.12 : 1.0;
+            
+            	float I = Intensity;
+            	vec3 col = vc.rgb * (0.6 + 1.4 * pulse) * scan * flick * drop * dash * I;
+            	col += vec3(1.0) * pulse * 0.25 * I * drop * dash * min(1.0, length(vc.rgb));
+            	result = vec4(max(col, vec3(0.0)), 1.0);
+            }
+
+        CustomCodeNodeAsset:
+          ClassType1: REFUID
+          String: ""
+        ID:
+          Variable: 0
+        Stage:
+          ItemIndex: 1
+          ItemList: "Vertex : Pixel"
+        Title:
+          String: Holo Line Batch
+        Intensity:
+          Connection0:
+            NodeLevelID: 10
+            PortID: Output
+          Variable: 1.0
+        Glitch:
+          Connection0:
+            NodeLevelID: 11
+            PortID: Output
+          Variable: 0.5
+        ngs_Height:
+          Variable: 400
+        ngs_Version:
+          String: 0.1.0
+        result:
+          IOType: 1
+          Variable: [0.0, 0.0, 0.0, 0.0]
+      PositionX: -60
+      PositionY: 90
+      TemplateID: node_util_custom
+      TemplateVersionMinor: 2
+      Title1: Holo Line Batch
+    Node3:
+      DependencyIndex: 3
+      CommentSizeX: 0
+      CommentSizeY: 0
+      LevelID: 4
+      NodeCount: 0
+      NodeType: 1
+      Ports:
+        FinalColor:
+          ClassType1: COLOR
+          Connection0:
+            NodeLevelID: 0
+            PortID: result
+          Variable: [1.0, 1.0, 1.0, 1.0]
+      PositionX: 300
+      PositionY: 90
+      TemplateID: nodes_main_graph
+      Title1: Shader
+      Title2: 3D
+  IsSubGraph0: true
+  IsSubGraph1: true
+  IsSubGraph2: true
+  IsSubGraph3: true
+  LevelID: 0
+  NodeType: 3
+  PositionX: 0
+  PositionY: 0
+  TemplateID: nodes_main_subgraph
+  Title1: ""
+SystemID: dev.snap.shaders

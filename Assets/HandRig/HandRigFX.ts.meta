@@ -1,0 +1,94 @@
+- !<AssetImportMetadata/79a70a27-ce62-4331-a1c6-13f58d845303>
+  ImportedAssetIds:
+    TypeScriptAsset: !<reference> 91a96901-3a8f-41bd-9ab7-43be7de01832
+  ImporterName: TypeScriptAssetImporter
+  PrimaryAsset: !<reference> 91a96901-3a8f-41bd-9ab7-43be7de01832
+  PackageType: NotAPackage
+  LegacyPackagePolicy: ~
+  ExtraData:
+    {}
+  AssetDataMap:
+    TypeScriptAsset: !<own> 8393dc3b-f6d2-4732-8fc1-2c9f08ed852b
+  DependentFiles:
+    []
+  ImporterSettings: !<AssetImporterSettings>
+    {}
+  CompressionSettings: !<own> 00000000-0000-0000-0000-000000000000
+- !<TypeScriptAssetData/8393dc3b-f6d2-4732-8fc1-2c9f08ed852b>
+  SvgIcon: ""
+  SetupScript:
+    code: ""
+  Description: ""
+  VersionMajor: 0
+  VersionMinor: 0
+  VersionPatch: 0
+  VersionPrerelease: ""
+  UpdateOrder: 0
+  RunInEditor: false
+  ComponentUid: e5c1eb38-3b8b-49e1-81f2-0ec10ac845e0
+  ExportUid: 00000000-0000-0000-0000-000000000000
+  PackagePolicy: CanBeUnpacked
+  ScriptInputsHidden:
+    backPlate: false
+    cameraObject: false
+    fingerRings: false
+    forearmBrace: false
+    glitch: false
+    intensity: false
+    leftColor: false
+    palmReticle: false
+    rightColor: false
+    secondaryColor: false
+    showOnStart: false
+    sidePanel: false
+    tendons: false
+    thickness: false
+    tipMarkers: false
+    wristRings: false
+  ScriptTypesHidden:
+    {}
+  ReadMe: !<reference> 00000000-0000-0000-0000-000000000000
+  DeclarationFile: !<reference> 00000000-0000-0000-0000-000000000000
+  Tags:
+    []
+  Attachments:
+    []
+  DefaultScriptInputs:
+    - cameraObject: !<reference.SceneObject> 00000000-0000-0000-0000-000000000000
+      leftColor: !<Vec3> {x: 0.200000, y: 0.850000, z: 1.000000}
+      rightColor: !<Vec3> {x: 1.000000, y: 0.250000, z: 0.750000}
+      secondaryColor: !<Vec3> {x: 0.800000, y: 0.950000, z: 1.000000}
+      intensity: !<float> 1.000000
+      glitch: 0.500000
+      thickness: !<float> 1.000000
+      showOnStart: true
+      wristRings: true
+      forearmBrace: true
+      tendons: true
+      fingerRings: true
+      backPlate: true
+      palmReticle: true
+      tipMarkers: true
+      sidePanel: true
+  ScriptTypes:
+    -
+      {}
+  InputLines:
+    - '// @input SceneObject cameraObject {"hint":"Camera for billboarded markers. Empty = first Camera in the scene"}'
+    - '// @input vec3 leftColor = {0.2,0.85,1} {"widget":"color"}'
+    - '// @input vec3 rightColor = {1,0.25,0.75} {"widget":"color"}'
+    - '// @input vec3 secondaryColor = {0.8,0.95,1} {"hint":"Secondary line colour (rails, inner rings, brackets)", "widget":"color"}'
+    - // @input float intensity = 1
+    - // @input float glitch = 0.5
+    - '// @input float thickness = 1 {"hint":"Line thickness multiplier"}'
+    - '// @input bool showOnStart = true {"hint":"Animate in on start. Turn off when a HandRigController drives the rig"}'
+    - '// @ui {"widget":"group_start", "label":"Elements"}'
+    - // @input bool wristRings = true
+    - // @input bool forearmBrace = true
+    - // @input bool tendons = true
+    - // @input bool fingerRings = true
+    - // @input bool backPlate = true
+    - // @input bool palmReticle = true
+    - // @input bool tipMarkers = true
+    - // @input bool sidePanel = true
+    - '// @ui {"widget":"group_end"}'

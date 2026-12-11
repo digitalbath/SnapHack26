@@ -103,7 +103,7 @@ export class RetroButtonVisual {
 
   /** While the label reads FIGHT, show Yegor's fire FIGHT image instead of the text (cheap: only acts on change) */
   syncLabel() {
-    if (!this.holo || !this.text || !RetroUI.instance || !RetroUI.instance.fightLabel) return
+    if (!this.holo || !this.text || !RetroUI.instance || !RetroUI.instance.fightLabel || !RetroUI.instance.useFightLabel) return
     const fight = this.text.text.toUpperCase().replace(/[^A-Z]/g, "") == "FIGHT"
     if (fight === this.shownFight) return
     this.shownFight = fight
@@ -130,6 +130,10 @@ export class RetroUI extends BaseScriptComponent {
   @allowUndefined
   @hint("Shown in place of the text whenever a button reads FIGHT (btn_text_fight)")
   fightLabel: Texture
+
+  @input
+  @hint("Use the FIGHT image above instead of text. Off = FIGHT gets the same solid text as every other button (the image reads too see-through)")
+  useFightLabel: boolean = false
 
   static instance: RetroUI | null = null
   private visuals: RetroButtonVisual[] = []
