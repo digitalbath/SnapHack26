@@ -207,11 +207,13 @@ export class InventoryPanel extends BaseScriptComponent {
   // ─── Backend ─────────────────────────────────────────────────────────
 
   private async refresh() {
+    if (this.loading) return
     this.loading = true
     try {
       const res = await this.internet.fetch(this.serverUrl + "/api/library", {method: "GET"})
       if (res.status !== 200) throw new Error("HTTP " + res.status)
-      const items: Item[] = (await res.json()).items
+      const rawItems: Item[] = (await res.json()).items || []
+      const items = this.dedupe(rawItems)
       const key = items.map((i) => i.name).join(",")
       // Never rebuild under a hand that is holding a tile; the next poll catches up.
       if (key !== this.shownKey && !this.gesture) {
@@ -228,6 +230,23 @@ export class InventoryPanel extends BaseScriptComponent {
     }
     this.loading = false
     this.pollEvent.reset(Math.max(1, this.refreshSeconds))
+  }
+
+  /** Skip items already present (by name, png, glb, or non-generic label). */
+  private dedupe(items: Item[]): Item[] {
+    const seenIds = new Set<string>()
+    const seenLabels = new Set<string>()
+    return items.filter((item) => {
+      const id = item.name || item.png || item.glb
+      if (!id || seenIds.has(id)) return false
+      if (item.png && seenIds.has(item.png)) return false
+      const normLabel = (item.label || "").trim().toLowerCase()
+      if (normLabel && normLabel !== "scan" && seenLabels.has(normLabel)) return false
+      seenIds.add(id)
+      if (item.png) seenIds.add(item.png)
+      if (normLabel && normLabel !== "scan") seenLabels.add(normLabel)
+      return true
+    })
   }
 
   private loadTexture(item: Item): Promise<void> {

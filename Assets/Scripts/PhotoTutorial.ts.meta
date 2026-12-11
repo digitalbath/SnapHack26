@@ -34,6 +34,7 @@
     caption: false
     captionDropCm: false
     captionHeightCm: false
+    checkmarkDurationSec: false
     distanceCm: false
     dropCm: false
     followSpeed: false
@@ -62,6 +63,7 @@
       captionDropCm: !<float> 9.000000
       captionHeightCm: 2.400000
       animPlayer: !<reference.AnimationPlayer> 00000000-0000-0000-0000-000000000000
+      checkmarkDurationSec: 1.450000
   ScriptTypes:
     -
       {}
@@ -78,3 +80,4 @@
     - "// @input float captionDropCm = 7.5 {\"hint\":\"Caption centre below the tutorial's centre, cm\"}"
     - '// @input float captionHeightCm = 0.9 {"hint":"Caption height, cm"}'
     - "// @input Component.AnimationPlayer animPlayer {\"hint\":\"The hands' AnimationPlayer (found under / around the hint if empty)\"}"
+    - '// @input float checkmarkDurationSec = 1.45 {"hint":"How long (seconds) to show the green checkmark after the practice capture"}'

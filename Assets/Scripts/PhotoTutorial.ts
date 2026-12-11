@@ -93,6 +93,10 @@ export class PhotoTutorial extends BaseScriptComponent {
     this.stand.onStandReady.push(() => this.scheduleShow())
     this.stand.onStandReset.push(() => this.resetTutorial())
     this.stand.onSlotFilled.push(() => this.finish("a slot was filled"))
+    if (this.stand && this.stand.photoCaptureController) {
+      this.stand.photoCaptureController.setSilentCaptureBlocker("tutorial-wait", () => !this.done && !this.showing)
+    }
+    this.bringHintToFront()
     this.buildCaption()
     this.buildCheckmark()
     if (!this.animPlayer) this.animPlayer = this.findPlayer(this.hint.getSceneObject())
@@ -130,6 +134,33 @@ export class PhotoTutorial extends BaseScriptComponent {
     }
   }
 
+  /** Keep the tutorial hands and arrow on the topmost layer so nothing in the scene can occlude them */
+  private bringHintToFront() {
+    const visit = (o: SceneObject) => {
+      const visuals = o.getComponents("Component.RenderMeshVisual") as RenderMeshVisual[]
+      const isArrow = o.name.toLowerCase().indexOf("arrow") >= 0
+      for (const v of visuals) {
+        v.setRenderOrder(isArrow ? 501 : 500)
+        for (const mat of v.materials) {
+          if (!mat) continue
+          const passCount = typeof mat.getPassCount === "function" ? mat.getPassCount() : 1
+          for (let p = 0; p < passCount; p++) {
+            const pass = typeof mat.getPass === "function" ? mat.getPass(p) : mat.mainPass
+            if (!pass) continue
+            try {
+              pass.depthTest = false
+              pass.depthWrite = false
+            } catch (_e) {
+              // Ignore if material pass does not expose depth flags
+            }
+          }
+        }
+      }
+      for (let i = 0; i < o.getChildrenCount(); i++) visit(o.getChild(i))
+    }
+    visit(this.hint.getSceneObject())
+  }
+
   /** "PULL TO CAPTURE" in the buttons' font and colours, under the hands; fades with them */
   private buildCaption() {
     if (!this.caption) return
@@ -140,7 +171,7 @@ export class PhotoTutorial extends BaseScriptComponent {
     const h = this.captionHeightCm / RETRO.textHeight // styleLabel's cap height is textHeight of the box
     RetroUI.styleLabel(t, 1000, h, [this.caption])
     t.depthTest = false
-    t.setRenderOrder(320)
+    t.setRenderOrder(510)
     this.captionText = t
     this.captionT = o.getTransform()
     this.tintCaption(0)
@@ -163,8 +194,8 @@ export class PhotoTutorial extends BaseScriptComponent {
     rimObj.layer = layer
     rimObj.getTransform().setLocalPosition(new vec3(0, 0, -0.04))
     const rimVis = rimObj.createComponent("Component.RenderMeshVisual") as RenderMeshVisual
-    rimVis.mesh = this.createCircleMesh(4.65, 36)
-    rimVis.setRenderOrder(324)
+    rimVis.mesh = this.createRingMesh(4.12, 4.65, 40)
+    rimVis.setRenderOrder(514)
     this.checkRimMat = this.cloneOverlayMat(baseMat, new vec4(0.45, 1.0, 0.65, 0.0))
     if (this.checkRimMat) rimVis.mainMaterial = this.checkRimMat
 
@@ -172,8 +203,8 @@ export class PhotoTutorial extends BaseScriptComponent {
     bgObj.setParent(root)
     bgObj.layer = layer
     const bgVis = bgObj.createComponent("Component.RenderMeshVisual") as RenderMeshVisual
-    bgVis.mesh = this.createCircleMesh(4.15, 36)
-    bgVis.setRenderOrder(325)
+    bgVis.mesh = this.createCircleMesh(4.15, 40)
+    bgVis.setRenderOrder(515)
     this.checkBgMat = this.cloneOverlayMat(baseMat, new vec4(0.12, 0.80, 0.38, 0.0))
     if (this.checkBgMat) bgVis.mainMaterial = this.checkBgMat
 
@@ -183,7 +214,7 @@ export class PhotoTutorial extends BaseScriptComponent {
     markObj.getTransform().setLocalPosition(new vec3(0, 0, 0.06))
     const markVis = markObj.createComponent("Component.RenderMeshVisual") as RenderMeshVisual
     markVis.mesh = this.createCheckmarkMesh()
-    markVis.setRenderOrder(326)
+    markVis.setRenderOrder(516)
     this.checkMarkMat = this.cloneOverlayMat(baseMat, new vec4(1.0, 1.0, 1.0, 0.0))
     if (this.checkMarkMat) markVis.mainMaterial = this.checkMarkMat
   }
@@ -204,13 +235,19 @@ export class PhotoTutorial extends BaseScriptComponent {
   }
 
   private createCircleMesh(radius: number, segments: number): RenderMesh {
-    const b = new MeshBuilder([{name: "position", components: 3}])
+    const b = new MeshBuilder([
+      {name: "position", components: 3},
+      {name: "normal", components: 3},
+      {name: "texture0", components: 2},
+    ])
     b.topology = MeshTopology.Triangles
     b.indexType = MeshIndexType.UInt16
-    b.appendVerticesInterleaved([0, 0, 0])
+    b.appendVerticesInterleaved([0, 0, 0, 0, 0, 1, 0.5, 0.5])
     for (let i = 0; i <= segments; i++) {
       const a = (i / segments) * Math.PI * 2.0
-      b.appendVerticesInterleaved([Math.cos(a) * radius, Math.sin(a) * radius, 0])
+      const ca = Math.cos(a)
+      const sa = Math.sin(a)
+      b.appendVerticesInterleaved([ca * radius, sa * radius, 0, 0, 0, 1, 0.5 + 0.5 * ca, 0.5 + 0.5 * sa])
     }
     const idx: number[] = []
     for (let i = 1; i <= segments; i++) {
@@ -221,33 +258,115 @@ export class PhotoTutorial extends BaseScriptComponent {
     return b.getMesh()
   }
 
+  private createRingMesh(innerRadius: number, outerRadius: number, segments: number): RenderMesh {
+    const b = new MeshBuilder([
+      {name: "position", components: 3},
+      {name: "normal", components: 3},
+      {name: "texture0", components: 2},
+    ])
+    b.topology = MeshTopology.Triangles
+    b.indexType = MeshIndexType.UInt16
+    const verts: number[] = []
+    const idx: number[] = []
+    for (let i = 0; i <= segments; i++) {
+      const a = (i / segments) * Math.PI * 2.0
+      const ca = Math.cos(a)
+      const sa = Math.sin(a)
+      verts.push(ca * innerRadius, sa * innerRadius, 0, 0, 0, 1, 0.5, 0.5)
+      verts.push(ca * outerRadius, sa * outerRadius, 0, 0, 0, 1, 0.5, 0.5)
+    }
+    for (let i = 0; i < segments; i++) {
+      const k = i * 2
+      idx.push(k, k + 1, k + 3, k, k + 3, k + 2)
+    }
+    b.appendVerticesInterleaved(verts)
+    b.appendIndices(idx)
+    b.updateMesh()
+    return b.getMesh()
+  }
+
   private createCheckmarkMesh(): RenderMesh {
-    const b = new MeshBuilder([{name: "position", components: 3}])
+    const b = new MeshBuilder([
+      {name: "position", components: 3},
+      {name: "normal", components: 3},
+      {name: "texture0", components: 2},
+    ])
     b.topology = MeshTopology.Triangles
     b.indexType = MeshIndexType.UInt16
 
+    // Exact 90-degree checkmark with rounded caps and rounded outer elbow (zero overlapping triangles)
+    const invSqrt2 = Math.SQRT1_2
+    const bx = -0.55
+    const by = -1.18
+    const len1 = 1.78
+    const len2 = 3.40
+    const ax = bx - len1 * invSqrt2
+    const ay = by + len1 * invSqrt2
+    const cx = bx + len2 * invSqrt2
+    const cy = by + len2 * invSqrt2
+    const w = 0.44
+
+    // Unit normals (left of each stroke direction)
+    const n1x = invSqrt2
+    const n1y = invSqrt2
+    const n2x = -invSqrt2
+    const n2y = invSqrt2
+
+    const qInX = bx + w * (n1x + n2x)
+    const qInY = by + w * (n1y + n2y)
+    const aInX = ax + w * n1x
+    const aInY = ay + w * n1y
+    const aOutX = ax - w * n1x
+    const aOutY = ay - w * n1y
+    const b1OutX = bx - w * n1x
+    const b1OutY = by - w * n1y
+    const b2OutX = bx - w * n2x
+    const b2OutY = by - w * n2y
+    const cInX = cx + w * n2x
+    const cInY = cy + w * n2y
+    const cOutX = cx - w * n2x
+    const cOutY = cy - w * n2y
+
     const verts: number[] = []
     const idx: number[] = []
-    const addSegment = (x0: number, y0: number, x1: number, y1: number, halfW: number) => {
-      const dx = x1 - x0
-      const dy = y1 - y0
-      const len = Math.sqrt(dx * dx + dy * dy) || 1
-      const nx = (-dy / len) * halfW
-      const ny = (dx / len) * halfW
-      const base = verts.length / 3
-      verts.push(
-        x0 + nx, y0 + ny, 0,
-        x0 - nx, y0 - ny, 0,
-        x1 - nx, y1 - ny, 0,
-        x1 + nx, y1 + ny, 0
-      )
-      idx.push(base, base + 1, base + 2, base, base + 2, base + 3)
+    const addVert = (x: number, y: number): number => {
+      const i = verts.length / 8
+      verts.push(x, y, 0, 0, 0, 1, 0.5, 0.5)
+      return i
+    }
+    const addTri = (x0: number, y0: number, x1: number, y1: number, x2: number, y2: number) => {
+      const i0 = addVert(x0, y0)
+      const i1 = addVert(x1, y1)
+      const i2 = addVert(x2, y2)
+      idx.push(i0, i1, i2)
+    }
+    const addArcFan = (ox: number, oy: number, startRad: number, sweepRad: number, segs: number) => {
+      const cIdx = addVert(ox, oy)
+      let prevIdx = addVert(ox + Math.cos(startRad) * w, oy + Math.sin(startRad) * w)
+      for (let i = 1; i <= segs; i++) {
+        const a = startRad + sweepRad * (i / segs)
+        const curIdx = addVert(ox + Math.cos(a) * w, oy + Math.sin(a) * w)
+        idx.push(cIdx, prevIdx, curIdx)
+        prevIdx = curIdx
+      }
     }
 
-    // Two bold strokes forming a crisp checkmark ✓ (extended slightly past vertex for a clean join)
-    const halfW = 0.44
-    addSegment(-1.95, 0.10, -0.35, -1.55, halfW)
-    addSegment(-0.62, -1.55, 2.10, 1.50, halfW)
+    // Stroke 1 trapezoid (A -> B)
+    addTri(aInX, aInY, aOutX, aOutY, b1OutX, b1OutY)
+    addTri(aInX, aInY, b1OutX, b1OutY, qInX, qInY)
+
+    // Elbow connector + rounded outer elbow around B
+    addTri(bx, by, qInX, qInY, b1OutX, b1OutY)
+    addTri(bx, by, b2OutX, b2OutY, qInX, qInY)
+    addArcFan(bx, by, Math.atan2(-n1y, -n1x), Math.PI * 0.5, 8)
+
+    // Stroke 2 trapezoid (B -> C)
+    addTri(qInX, qInY, b2OutX, b2OutY, cOutX, cOutY)
+    addTri(qInX, qInY, cOutX, cOutY, cInX, cInY)
+
+    // Rounded end caps at A and C
+    addArcFan(ax, ay, Math.atan2(n1y, n1x), Math.PI, 10)
+    addArcFan(cx, cy, Math.atan2(-n2y, -n2x), Math.PI, 10)
 
     b.appendVerticesInterleaved(verts)
     b.appendIndices(idx)
