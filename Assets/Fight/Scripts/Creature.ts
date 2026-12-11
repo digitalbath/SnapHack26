@@ -186,7 +186,8 @@ export class Creature extends BaseScriptComponent {
   private footY = 0
   private fwdYaw = 0
   private current = ""
-  private knockVel = vec3.zero()
+  /** Knockback slide velocity (cm/s, arena space) */
+  knockVel = vec3.zero()
   private flinch = 0
   private death = -1
   private deathAxis = vec3.right()

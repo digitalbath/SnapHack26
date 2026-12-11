@@ -97,12 +97,12 @@ export class FightManager extends BaseScriptComponent {
   backButton: SceneObject
 
   @input
-  @hint("REMATCH / BACK: height above the arena floor (cm)")
-  buttonHeightCm: number = 8
+  @hint("REMATCH / BACK: how far above the fight text (ROUND 1 / YOU WIN) their centres sit (cm)")
+  buttonAboveTextCm: number = 12
 
   @input
-  @hint("REMATCH / BACK: how far in front of the fight, toward you (cm)")
-  buttonFrontCm: number = 45
+  @hint("REMATCH / BACK: gap between the two when both show (cm)")
+  buttonGapCm: number = 3
 
   @input
   @hint("REMATCH / BACK size multiplier")
@@ -461,6 +461,8 @@ export class FightManager extends BaseScriptComponent {
       this.setStatus("FIGHT!")
       this.sfx("fight")
       this.state = "fighting"
+      // where they met is where they fight: knocked back, they step back in to these spots (no drifting)
+      this.homes = [a.c.basePos, b.c.basePos]
       print(`[Fight] start: ${a.c.displayName} (${a.c.maxHp} hp) vs ${b.c.displayName} (${b.c.maxHp} hp)`)
       this.after(1.0, () => {
         if (this.state == "fighting") this.setStatus("")
@@ -608,6 +610,8 @@ export class FightManager extends BaseScriptComponent {
     if (!a.c.alive || !b.c.alive) this.finish(a.c.alive ? a : b)
   }
 
+  private homes: vec3[] = []
+
   private think(me: F, foe: F, dt: number) {
     const c = me.c
     if (!c.alive || !foe.c.alive) return
@@ -646,7 +650,15 @@ export class FightManager extends BaseScriptComponent {
     }
 
     me.cool -= dt
-    if (dist > reach + 0.5) {
+    const home = this.homes[this.fighters.indexOf(me)]
+    const toHome = home ? home.sub(c.basePos) : vec3.zero()
+    const offHome = new vec3(toHome.x, 0, toHome.z).length
+    if (home && offHome > 1.5 && c.knockVel.length < 5) {
+      // knocked off its spot: walk back to it (the foe holds its ground instead of following)
+      if (c.clip != c.walkClip) c.play(c.walkClip, true)
+      const step = Math.min(this.walkSpeedCm * 1.3 * dt, offHome)
+      c.basePos = c.basePos.add(new vec3(toHome.x, 0, toHome.z).normalize().uniformScale(step))
+    } else if (!home && dist > reach + 0.5) {
       if (c.clip != c.walkClip) c.play(c.walkClip, true)
       const step = Math.min(this.walkSpeedCm * dt, dist - reach)
       c.basePos = c.basePos.add(new vec3(to.x, 0, to.z).normalize().uniformScale(step))
@@ -786,8 +798,14 @@ export class FightManager extends BaseScriptComponent {
     this.showHolder(this.fightButton, on)
   }
 
+  private fightBtnOn = false
+  private backBtnOn = false
+
   private showHolder(button: SceneObject, on: boolean) {
     if (!button) return
+    if (button === this.fightButton) this.fightBtnOn = on
+    if (button === this.backButton) this.backBtnOn = on
+    this.layoutButtons()
     const holder = button.getParent()
     if (holder) holder.getTransform().setLocalScale(vec3.one().uniformScale(on ? this.buttonScale : 0.0001))
     else button.enabled = on
@@ -800,17 +818,29 @@ export class FightManager extends BaseScriptComponent {
     if (this.waitForStand && this.backButton) this.placeHolder(this.backButton, -this.backButtonLeftCm)
   }
 
-  /** right: sideways offset (cm, + = to your right). Fixed in front of and below the fight once the arena is placed */
+  /**
+   * Once the arena is placed: the visible buttons sit in a row centred above the fight text, facing you
+   * (one button: centred; two: BACK on the left, REMATCH on the right, the pair centred)
+   */
+  private layoutButtons() {
+    if (!this.arena || !this.placed) return
+    const row = [this.backBtnOn ? this.backButton : null, this.fightBtnOn ? this.fightButton : null].filter((b) => !!b)
+    if (!row.length) return
+    const at = this.arena.getTransform()
+    const textY = this.statusText ? this.statusText.getSceneObject().getTransform().getLocalPosition().y : 75
+    const step = RETRO.buttonW * this.buttonScale + this.buttonGapCm
+    row.forEach((b, i) => {
+      const holder = b.getParent() || b
+      const x = (i - (row.length - 1) / 2) * step
+      holder.getTransform().setWorldPosition(at.getWorldTransform().multiplyPoint(new vec3(x, textY + this.buttonAboveTextCm, 2)))
+      holder.getTransform().setWorldRotation(at.getWorldRotation()) // arena +z points back at you
+    })
+  }
+
+  /** right: sideways offset (cm, + = to your right); before the arena is placed only (in front of your head) */
   private placeHolder(button: SceneObject, right: number) {
     if (!button) return
-    if (this.arena && this.placed) {
-      const at = this.arena.getTransform()
-      const holder = button.getParent() || button
-      const p = at.getWorldTransform().multiplyPoint(new vec3(right * this.buttonScale, this.buttonHeightCm, this.buttonFrontCm))
-      holder.getTransform().setWorldPosition(p)
-      holder.getTransform().setWorldRotation(at.getWorldRotation()) // arena +z points back at you
-      return
-    }
+    if (this.arena && this.placed) return this.layoutButtons()
     if (!this.head) return
     const holder = button.getParent() || button
     const h = this.head.getTransform()
