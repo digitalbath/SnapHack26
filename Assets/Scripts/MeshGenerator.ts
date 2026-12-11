@@ -1,3 +1,4 @@
+import {ItemUploader} from "./Upload/ItemUploader"
 import {GATEWAY_TOKENS} from "../Secrets/GatewayTokens"
 
 /** One mesh out of a generated GLB, ready to put on a bone */
@@ -267,6 +268,7 @@ export class MeshGenerator extends BaseScriptComponent {
     let id = ""
     let backupSent = false
     let cutoutAsked = false
+    const cut: {png: Uint8Array | null} = {png: null}
     const start = getTime()
     while (!id) {
       if (!live()) {
@@ -301,7 +303,7 @@ export class MeshGenerator extends BaseScriptComponent {
         const got = await this.comfyCutoutLink(jobs, auth)
         if (got) {
           cutoutAsked = true
-          this.loadCutout(got, tag, t0).then((tex) => {
+          this.loadCutout(got, tag, t0, cut).then((tex) => {
             if (tex && live()) onCutout(tex)
           })
         }
@@ -342,6 +344,24 @@ export class MeshGenerator extends BaseScriptComponent {
         `total ${(getTime() - t0).toFixed(1)} s, ${parts.length} mesh(es)`
     )
     if (parts.length == 0) throw "the GLB had no mesh"
+    // send the pair to the inventory backend in the background (never delays showing the mesh)
+    if (ItemUploader.instance)
+      ItemUploader.instance.upload(cut.png || jpeg, cut.png ? "png" : "jpeg", glb, "scan")
+    return parts
+  }
+
+  /** A ready-made GLB (e.g. an inventory item) -> its meshes, like a finished scan but with no generation */
+  async fromGlbUrl(url: string, tag: string = ""): Promise<GeneratedPart[]> {
+    const t0 = getTime()
+    const res: any = await this.withTimeout(this.internet.fetch(url, {method: "GET"} as any), 60, "GLB download timed out")
+    if (res.status !== 200) throw `GLB download ${res.status}`
+    const glb = await res.bytes()
+    const gltf = await new Promise<GltfAsset>((ok, fail) =>
+      this.remoteMedia.loadResourceAsGltfAsset(DynamicResource.createWithBuffer(glb), ok, (e) => fail("GLB load: " + e))
+    )
+    const parts = this.extract(gltf)
+    print(`[MeshGenerator]${tag} saved GLB: ${(glb.length / 1024).toFixed(0)} KB in ${(getTime() - t0).toFixed(1)} s, ${parts.length} mesh(es)`)
+    if (parts.length == 0) throw "the GLB had no mesh"
     return parts
   }
 
@@ -361,11 +381,12 @@ export class MeshGenerator extends BaseScriptComponent {
     return view && view.url ? view.url : null
   }
 
-  private async loadCutout(url: string, tag: string, t0: number): Promise<Texture | null> {
+  private async loadCutout(url: string, tag: string, t0: number, keep: {png: Uint8Array | null} = null): Promise<Texture | null> {
     try {
       const res: any = await this.withTimeout(this.internet.fetch(url, {method: "GET"} as any), 30, "cut-out download timed out")
       if (res.status !== 200) throw "status " + res.status
       const png = await res.bytes()
+      if (keep) keep.png = png
       const tex = await new Promise<Texture>((ok, fail) =>
         this.remoteMedia.loadResourceAsImageTexture(DynamicResource.createWithBuffer(png), ok, fail)
       )

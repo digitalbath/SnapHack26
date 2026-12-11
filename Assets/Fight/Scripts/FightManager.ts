@@ -1,5 +1,7 @@
 import {Creature} from "./Creature"
 import {RETRO, RetroUI} from "../../Scripts/RetroUI"
+import {ImpactFX} from "../../YegorFX/Scripts/ImpactFX"
+import {SparkEmitter} from "../../YegorFX/Scripts/SparkEmitter"
 
 /**
  * FightManager - an automated real-time brawl between two Creatures.
@@ -121,6 +123,31 @@ export class FightManager extends BaseScriptComponent {
   @hint("Testing: start this many seconds after the lens starts (-1 = wait for the button)")
   autoStartSeconds: number = -1
 
+  @input
+  @allowUndefined
+  @hint("Yegor's VFX: sparks on every hit (your hits fire-orange, the rival's electric-blue)")
+  sparks: SparkEmitter
+
+  @input
+  @allowUndefined
+  @hint("Yegor's VFX: plasma burst when a hit knocks parts off")
+  plasmaFX: ImpactFX
+
+  @input
+  @allowUndefined
+  @hint("Yegor's VFX: metal debris from every part that flies off")
+  debrisFX: ImpactFX
+
+  @input
+  @allowUndefined
+  @hint("Yegor's VFX: explosion on the K.O.")
+  explosionFX: ImpactFX
+
+  @input
+  @allowUndefined
+  @hint("Yegor's VFX: coolant leak on the K.O.")
+  coolantFX: ImpactFX
+
   private state: "waiting" | "intro" | "fighting" | "over" = "waiting"
   private fighters: F[] = []
   private placed = false
@@ -156,6 +183,11 @@ export class FightManager extends BaseScriptComponent {
       this.enemy.foe = this.player
     }
     this.fighters = [new F(this.player), new F(this.enemy)]
+    for (const f of this.fighters)
+      if (f.c)
+        f.c.onPartKnocked = (p) => {
+          if (this.debrisFX) this.debrisFX.fire(p, vec3.up())
+        }
     for (let i = 0; i < 6; i++) this.audio.push(this.getSceneObject().createComponent("Component.AudioComponent"))
     let lastClatter = 0
     for (const f of this.fighters)
@@ -223,6 +255,16 @@ export class FightManager extends BaseScriptComponent {
       vis.text = t
     }
     vis.setPalette(palette)
+    // hologram hover glow + press flash
+    if (vis.holo)
+      for (const c of button.getComponents("Component.ScriptComponent") as any[]) {
+        if (!c || !c.onHoverEnter || typeof c.onHoverEnter.add !== "function") continue
+        c.onHoverEnter.add(() => vis.holo.setHover(true))
+        if (c.onHoverExit) c.onHoverExit.add(() => vis.holo.setHover(false))
+        const press = c.onTriggerDown || c.onTriggerStart || c.onTriggerUp
+        if (press && typeof press.add === "function") press.add(() => vis.holo.press())
+        break
+      }
   }
 
   private hook(button: SceneObject, fn: () => void): boolean {
@@ -326,6 +368,12 @@ export class FightManager extends BaseScriptComponent {
     if (this.waitForStand && this.backButton) {
       this.placeHolder(this.backButton, -this.backButtonLeftCm)
       this.showHolder(this.backButton, true)
+    }
+    // particles bounce off the arena floor
+    if (this.arena) {
+      const floorY = this.arena.getTransform().getWorldPosition().y
+      if (this.sparks) this.sparks.setFloor(floorY)
+      for (const fx of [this.plasmaFX, this.debrisFX, this.explosionFX, this.coolantFX]) if (fx) fx.setFloor(floorY)
     }
     // arcade intro: "Round one... FIGHT!"
     this.state = "intro"
@@ -534,6 +582,7 @@ export class FightManager extends BaseScriptComponent {
         if (dist <= reach * 1.5) {
           const dmg = c.power * (0.75 + Math.random() * 0.5)
           foe.c.takeHit(dmg, c.basePos)
+          this.hitFX(me, foe)
           this.sfx("punch")
           if (foe.c.lastKnocked > 0) this.sfx("hit_metal", 0.8)
           print(`[Fight] ${c.displayName} hits ${foe.c.displayName} for ${dmg.toFixed(0)} -> ${foe.c.hp.toFixed(0)} hp, ${foe.c.partsLeft()} parts left`)
@@ -570,8 +619,32 @@ export class FightManager extends BaseScriptComponent {
     }
   }
 
+  /** Arena-local cm to world */
+  private toWorld(local: vec3): vec3 {
+    return this.arena ? this.arena.getTransform().getWorldTransform().multiplyPoint(local) : local
+  }
+
+  /** Sparks where the blow lands, sprayed on through the target; plasma too if parts came off */
+  private hitFX(me: F, foe: F) {
+    const a = me.c.basePos,
+      b = foe.c.basePos
+    const flat = new vec3(b.x - a.x, 0, b.z - a.z)
+    const along = flat.length > 0.001 ? flat.normalize() : new vec3(1, 0, 0)
+    // on the target's near side, about chest height
+    const local = b.sub(along.uniformScale(foe.c.frontCm * 0.5)).add(new vec3(0, foe.c.heightCm * 0.55, 0))
+    const pos = this.toWorld(local)
+    const rot = this.arena ? this.arena.getTransform().getWorldRotation() : quat.quatIdentity()
+    const dir = rot.multiplyVec3(along.add(new vec3(0, 0.6, 0)).normalize())
+    if (this.sparks) this.sparks.burst(pos, dir, me === this.fighters[0] ? SparkEmitter.FIRE : SparkEmitter.ELECTRIC)
+    if (this.plasmaFX && foe.c.lastKnocked > 0) this.plasmaFX.fire(pos, dir)
+  }
+
   private finish(winner: F) {
     this.state = "over"
+    const loser = this.fighters[0] === winner ? this.fighters[1] : this.fighters[0]
+    const body = this.toWorld(loser.c.basePos.add(new vec3(0, loser.c.heightCm * 0.4, 0)))
+    if (this.explosionFX) this.explosionFX.fire(body, vec3.up())
+    if (this.coolantFX) this.after(0.3, () => this.coolantFX.fire(body, vec3.up()))
     const won = winner === this.fighters[0]
     const flawless = winner.c.hp >= winner.c.maxHp
     this.setStatus("K.O.!")

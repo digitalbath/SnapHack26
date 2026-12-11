@@ -1,0 +1,1076 @@
+SchemaVersion: 1
+Nodes:
+  ChildNodes:
+    Node0:
+      DependencyIndex: 0
+      LevelID: 201
+      NodeCount: 0
+      NodeType: 1
+      Ports:
+        Channels:
+          ItemIndex: 2
+          ItemList: "xyzw : rgba : xyz : rgb : xy : x"
+        Default:
+          Variable: [0.0, 0.0, -60.0, 0.0]
+        Group:
+          String: Sparks
+        Output:
+          IOType: 1
+          Variable: [0.0, 0.0, 0.0, 0.0]
+        ScriptName:
+          String: spawnPosition
+        SortIndex:
+          Variable: 0
+        Title:
+          String: "Spawn Position"
+      PositionX: -700
+      PositionY: -400
+      TemplateID: nodes_inputs_parameters_float
+      Title1: Float Parameter
+      Title2: "Spawn Position"
+    Node1:
+      DependencyIndex: 1
+      LevelID: 202
+      NodeCount: 0
+      NodeType: 1
+      Ports:
+        Channels:
+          ItemIndex: 2
+          ItemList: "xyzw : rgba : xyz : rgb : xy : x"
+        Default:
+          Variable: [0.0, 1.0, 0.0, 0.0]
+        Group:
+          String: Sparks
+        Output:
+          IOType: 1
+          Variable: [0.0, 0.0, 0.0, 0.0]
+        ScriptName:
+          String: spawnDirection
+        SortIndex:
+          Variable: 1
+        Title:
+          String: "Spawn Direction"
+      PositionX: -700
+      PositionY: -260
+      TemplateID: nodes_inputs_parameters_float
+      Title1: Float Parameter
+      Title2: "Spawn Direction"
+    Node2:
+      DependencyIndex: 2
+      LevelID: 203
+      NodeCount: 0
+      NodeType: 1
+      Ports:
+        Channels:
+          ItemIndex: 5
+          ItemList: "xyzw : rgba : xyz : rgb : xy : x"
+        Default:
+          Variable: 35.0
+        Group:
+          String: Sparks
+        Output:
+          IOType: 1
+          Variable: 0.0
+        ScriptName:
+          String: spreadAngle
+        SortIndex:
+          Variable: 2
+        Title:
+          String: "Spread Angle (deg)"
+      PositionX: -700
+      PositionY: -120
+      TemplateID: nodes_inputs_parameters_float
+      Title1: Float Parameter
+      Title2: "Spread Angle (deg)"
+    Node3:
+      DependencyIndex: 3
+      LevelID: 204
+      NodeCount: 0
+      NodeType: 1
+      Ports:
+        Channels:
+          ItemIndex: 4
+          ItemList: "xyzw : rgba : xyz : rgb : xy : x"
+        Default:
+          Variable: [60.0, 260.0, 0.0, 0.0]
+        Group:
+          String: Sparks
+        Output:
+          IOType: 1
+          Variable: [0.0, 0.0, 0.0, 0.0]
+        ScriptName:
+          String: speedMinMax
+        SortIndex:
+          Variable: 3
+        Title:
+          String: "Speed Min Max (cm per s)"
+      PositionX: -700
+      PositionY: 20
+      TemplateID: nodes_inputs_parameters_float
+      Title1: Float Parameter
+      Title2: "Speed Min Max (cm per s)"
+    Node4:
+      DependencyIndex: 4
+      LevelID: 205
+      NodeCount: 0
+      NodeType: 1
+      Ports:
+        Channels:
+          ItemIndex: 4
+          ItemList: "xyzw : rgba : xyz : rgb : xy : x"
+        Default:
+          Variable: [0.25, 0.8, 0.0, 0.0]
+        Group:
+          String: Sparks
+        Output:
+          IOType: 1
+          Variable: [0.0, 0.0, 0.0, 0.0]
+        ScriptName:
+          String: lifeMinMax
+        SortIndex:
+          Variable: 4
+        Title:
+          String: "Life Min Max (s)"
+      PositionX: -700
+      PositionY: 160
+      TemplateID: nodes_inputs_parameters_float
+      Title1: Float Parameter
+      Title2: "Life Min Max (s)"
+    Node5:
+      DependencyIndex: 5
+      LevelID: 206
+      NodeCount: 0
+      NodeType: 1
+      Ports:
+        Channels:
+          ItemIndex: 4
+          ItemList: "xyzw : rgba : xyz : rgb : xy : x"
+        Default:
+          Variable: [0.35, 0.8, 0.0, 0.0]
+        Group:
+          String: Sparks
+        Output:
+          IOType: 1
+          Variable: [0.0, 0.0, 0.0, 0.0]
+        ScriptName:
+          String: sizeMinMax
+        SortIndex:
+          Variable: 5
+        Title:
+          String: "Size Min Max (cm)"
+      PositionX: -700
+      PositionY: 300
+      TemplateID: nodes_inputs_parameters_float
+      Title1: Float Parameter
+      Title2: "Size Min Max (cm)"
+    Node6:
+      DependencyIndex: 6
+      LevelID: 207
+      NodeCount: 0
+      NodeType: 1
+      Ports:
+        Channels:
+          ItemIndex: 5
+          ItemList: "xyzw : rgba : xyz : rgb : xy : x"
+        Default:
+          Variable: 0.5
+        Group:
+          String: Sparks
+        Output:
+          IOType: 1
+          Variable: 0.0
+        ScriptName:
+          String: positionJitter
+        SortIndex:
+          Variable: 6
+        Title:
+          String: "Position Jitter (cm)"
+      PositionX: -700
+      PositionY: 440
+      TemplateID: nodes_inputs_parameters_float
+      Title1: Float Parameter
+      Title2: "Position Jitter (cm)"
+    Node7:
+      DependencyIndex: 7
+      LevelID: 208
+      NodeCount: 0
+      NodeType: 1
+      Ports:
+        Channels:
+          ItemIndex: 5
+          ItemList: "xyzw : rgba : xyz : rgb : xy : x"
+        Default:
+          Variable: 450.0
+        Group:
+          String: Sparks
+        Output:
+          IOType: 1
+          Variable: 0.0
+        ScriptName:
+          String: gravity
+        SortIndex:
+          Variable: 7
+        Title:
+          String: "Gravity (cm per s2)"
+      PositionX: -700
+      PositionY: 580
+      TemplateID: nodes_inputs_parameters_float
+      Title1: Float Parameter
+      Title2: "Gravity (cm per s2)"
+    Node8:
+      DependencyIndex: 8
+      LevelID: 209
+      NodeCount: 0
+      NodeType: 1
+      Ports:
+        Channels:
+          ItemIndex: 5
+          ItemList: "xyzw : rgba : xyz : rgb : xy : x"
+        Default:
+          Variable: 1.5
+        Group:
+          String: Sparks
+        Output:
+          IOType: 1
+          Variable: 0.0
+        ScriptName:
+          String: drag
+        SortIndex:
+          Variable: 8
+        Title:
+          String: "Drag"
+      PositionX: -700
+      PositionY: 720
+      TemplateID: nodes_inputs_parameters_float
+      Title1: Float Parameter
+      Title2: "Drag"
+    Node9:
+      DependencyIndex: 9
+      LevelID: 210
+      NodeCount: 0
+      NodeType: 1
+      Ports:
+        Channels:
+          ItemIndex: 5
+          ItemList: "xyzw : rgba : xyz : rgb : xy : x"
+        Default:
+          Variable: 0.0
+        Group:
+          String: Sparks
+        Output:
+          IOType: 1
+          Variable: 0.0
+        ScriptName:
+          String: electricJitter
+        SortIndex:
+          Variable: 9
+        Title:
+          String: "Electric Jitter"
+      PositionX: -700
+      PositionY: 860
+      TemplateID: nodes_inputs_parameters_float
+      Title1: Float Parameter
+      Title2: "Electric Jitter"
+    Node10:
+      DependencyIndex: 10
+      LevelID: 211
+      NodeCount: 0
+      NodeType: 1
+      Ports:
+        Channels:
+          ItemIndex: 5
+          ItemList: "xyzw : rgba : xyz : rgb : xy : x"
+        Default:
+          Variable: 0.2
+        Group:
+          String: Sparks
+        Output:
+          IOType: 1
+          Variable: 0.0
+        ScriptName:
+          String: flicker
+        SortIndex:
+          Variable: 10
+        Title:
+          String: "Flicker"
+      PositionX: -700
+      PositionY: 1000
+      TemplateID: nodes_inputs_parameters_float
+      Title1: Float Parameter
+      Title2: "Flicker"
+    Node11:
+      DependencyIndex: 11
+      LevelID: 212
+      NodeCount: 0
+      NodeType: 1
+      Ports:
+        Channels:
+          ItemIndex: 0
+          ItemList: "rgba : rgb"
+        Default:
+          Variable: [1.0, 0.95, 0.75, 1.0]
+        Group:
+          String: Sparks
+        Output:
+          IOType: 1
+          Variable: [0.0, 0.0, 0.0, 0.0]
+        ScriptName:
+          String: colorHot
+        SortIndex:
+          Variable: 11
+        UniqueID:
+          String: Color Hot
+      PositionX: -700
+      PositionY: 1140
+      TemplateID: nodes_inputs_parameters_color
+      Title1: Color Parameter
+      Title2: Color Hot
+    Node12:
+      DependencyIndex: 12
+      LevelID: 213
+      NodeCount: 0
+      NodeType: 1
+      Ports:
+        Channels:
+          ItemIndex: 0
+          ItemList: "rgba : rgb"
+        Default:
+          Variable: [1.0, 0.3, 0.03, 1.0]
+        Group:
+          String: Sparks
+        Output:
+          IOType: 1
+          Variable: [0.0, 0.0, 0.0, 0.0]
+        ScriptName:
+          String: colorCool
+        SortIndex:
+          Variable: 12
+        UniqueID:
+          String: Color Cool
+      PositionX: -700
+      PositionY: 1280
+      TemplateID: nodes_inputs_parameters_color
+      Title1: Color Parameter
+      Title2: Color Cool
+    Node13:
+      DependencyIndex: 13
+      LevelID: 214
+      NodeCount: 0
+      NodeType: 1
+      Ports:
+        Channels:
+          ItemIndex: 5
+          ItemList: "xyzw : rgba : xyz : rgb : xy : x"
+        Default:
+          Variable: 2.0
+        Group:
+          String: Sparks
+        Output:
+          IOType: 1
+          Variable: 0.0
+        ScriptName:
+          String: intensity
+        SortIndex:
+          Variable: 13
+        Title:
+          String: "Intensity"
+      PositionX: -700
+      PositionY: 1420
+      TemplateID: nodes_inputs_parameters_float
+      Title1: Float Parameter
+      Title2: "Intensity"
+    Node14:
+      DependencyIndex: 14
+      LevelID: 215
+      NodeCount: 0
+      NodeType: 1
+      Ports:
+        Channels:
+          ItemIndex: 5
+          ItemList: "xyzw : rgba : xyz : rgb : xy : x"
+        Default:
+          Variable: 60.0
+        Group:
+          String: Sparks
+        Output:
+          IOType: 1
+          Variable: 0.0
+        ScriptName:
+          String: burstCount
+        SortIndex:
+          Variable: 14
+        Title:
+          String: "Burst Count"
+      PositionX: -700
+      PositionY: 1560
+      TemplateID: nodes_inputs_parameters_float
+      Title1: Float Parameter
+      Title2: "Burst Count"
+    Node15:
+      DependencyIndex: 15
+      LevelID: 216
+      NodeCount: 0
+      NodeType: 1
+      Ports:
+        Channels:
+          ItemIndex: 5
+          ItemList: "xyzw : rgba : xyz : rgb : xy : x"
+        Default:
+          Variable: 0.035
+        Group:
+          String: Sparks
+        Output:
+          IOType: 1
+          Variable: 0.0
+        ScriptName:
+          String: stretch
+        SortIndex:
+          Variable: 15
+        Title:
+          String: "Velocity Stretch"
+      PositionX: -700
+      PositionY: 1700
+      TemplateID: nodes_inputs_parameters_float
+      Title1: Float Parameter
+      Title2: "Velocity Stretch"
+    Node16:
+      DependencyIndex: 16
+      LevelID: 217
+      NodeCount: 0
+      NodeType: 1
+      Ports:
+        Channels:
+          ItemIndex: 5
+          ItemList: "xyzw : rgba : xyz : rgb : xy : x"
+        Default:
+          Variable: -100000.0
+        Group:
+          String: Sparks
+        Output:
+          IOType: 1
+          Variable: 0.0
+        ScriptName:
+          String: floorY
+        SortIndex:
+          Variable: 16
+        Title:
+          String: "Floor Height (world Y cm)"
+      PositionX: -700
+      PositionY: 1840
+      TemplateID: nodes_inputs_parameters_float
+      Title1: Float Parameter
+      Title2: "Floor Height (world Y cm)"
+    Node17:
+      DependencyIndex: 17
+      LevelID: 218
+      NodeCount: 0
+      NodeType: 1
+      Ports:
+        Channels:
+          ItemIndex: 5
+          ItemList: "xyzw : rgba : xyz : rgb : xy : x"
+        Default:
+          Variable: 0.35
+        Group:
+          String: Sparks
+        Output:
+          IOType: 1
+          Variable: 0.0
+        ScriptName:
+          String: bounce
+        SortIndex:
+          Variable: 17
+        Title:
+          String: "Floor Bounce"
+      PositionX: -700
+      PositionY: 1980
+      TemplateID: nodes_inputs_parameters_float
+      Title1: Float Parameter
+      Title2: "Floor Bounce"
+    Node18:
+      DependencyIndex: 18
+      LevelID: 219
+      NodeCount: 0
+      NodeType: 1
+      Ports:
+        Channels:
+          ItemIndex: 5
+          ItemList: "xyzw : rgba : xyz : rgb : xy : x"
+        Default:
+          Variable: 0.6
+        Group:
+          String: Sparks
+        Output:
+          IOType: 1
+          Variable: 0.0
+        ScriptName:
+          String: floorFriction
+        SortIndex:
+          Variable: 18
+        Title:
+          String: "Floor Friction"
+      PositionX: -700
+      PositionY: 2120
+      TemplateID: nodes_inputs_parameters_float
+      Title1: Float Parameter
+      Title2: "Floor Friction"
+    Node19:
+      DependencyIndex: 19
+      LevelID: 11
+      NodeCount: 0
+      NodeType: 1
+      Ports:
+        ParticleCount:
+          Variable: 256
+        ParticleOut:
+          ClassType2: PARTICLE
+          IOType: 1
+      PositionX: -150
+      PositionY: -340
+      TemplateID: nodes_particle_emit_begin
+      Title1: Emit Particle
+      Title2: "Count: 256"
+    Node20:
+      DependencyIndex: 20
+      LevelID: 13
+      NodeCount: 0
+      NodeType: 1
+      Ports:
+        BurstCount:
+          Connection0:
+            NodeLevelID: 215
+            PortID: Output
+          Variable: 60.0
+        BurstPeriod:
+          Variable: 100000.0
+        ParticleIn:
+          ClassType2: PARTICLE
+          Connection0:
+            NodeLevelID: 11
+            PortID: ParticleOut
+        ParticleOut:
+          ClassType2: PARTICLE
+          IOType: 1
+      PositionX: -140
+      PositionY: -285
+      TemplateID: node_main_particle_spawn_burst
+      Title1: Spawn Burst
+    Node20CheckEnabled: true
+    Node20CheckExists: true
+    Node21:
+      DependencyIndex: 21
+      LevelID: 12
+      NodeCount: 0
+      NodeType: 1
+      Ports:
+        ParticleIn:
+          ClassType2: PARTICLE
+          Connection0:
+            NodeLevelID: 13
+            PortID: ParticleOut
+        ParticleOut:
+          ClassType2: PARTICLE
+          IOType: 1
+      PositionX: -140
+      PositionY: -226
+      TemplateID: nodes_particle_emit_end
+      Title1: Particle ( Emit End )
+    Node22:
+      DependencyIndex: 22
+      LevelID: 61
+      NodeCount: 0
+      NodeType: 1
+      Ports:
+        LifeSpan:
+          ItemIndex: 1
+          ItemList: "Live Forever : Max Life"
+        MaxLife:
+          Variable: 2.0
+        Maxparticles:
+          Variable: 256
+        Particle:
+          ClassType2: PARTICLE
+          IOType: 1
+        ParticleIn:
+          ClassType2: PARTICLE
+          Connection0:
+            NodeLevelID: 12
+            PortID: ParticleOut
+        SizeInheritsParentScale:
+          Variable: false
+        Space:
+          ItemIndex: 0
+          ItemList: "World : Local"
+        SpawnAmount:
+          Variable: 256
+      PositionX: -150
+      PositionY: 0
+      TemplateID: nodes_particle_spawn_begin
+      TemplateVersionMinor: 1
+      Title1: Initialize Particle
+    Node23:
+      DependencyIndex: 23
+      LevelID: 100
+      NodeCount: 0
+      NodeType: 1
+      Ports:
+        Code:
+          ClassType1: TEXT
+          String: |
+            input_vec3 SpawnPosition;
+            input_vec3 SpawnDirection;
+            input_float SpreadAngle;
+            input_vec2 SpeedMinMax;
+            input_vec2 LifeMinMax;
+            input_vec2 SizeMinMax;
+            input_float PositionJitter;
+            
+            void main()
+            {
+            	vec4 r1 = system.getParticleRandomVec4(true, true, true, 0.0);
+            	vec4 r2 = system.getParticleRandomVec4(true, true, true, 31.0);
+            
+            	// Uniform direction inside a cone (spherical cap) around SpawnDirection
+            	vec3 dir = SpawnDirection;
+            	float dirLen = length(dir);
+            	dir = dirLen > 0.0001 ? dir / dirLen : vec3(0.0, 1.0, 0.0);
+            	float cosMax = cos(radians(clamp(SpreadAngle, 0.0, 180.0)));
+            	float cosT = mix(cosMax, 1.0, r1.x);
+            	float sinT = sqrt(max(0.0, 1.0 - cosT * cosT));
+            	float phi = r1.y * 6.2831853;
+            	vec3 helper = abs(dir.y) < 0.99 ? vec3(0.0, 1.0, 0.0) : vec3(1.0, 0.0, 0.0);
+            	vec3 tangent = normalize(cross(helper, dir));
+            	vec3 bitangent = cross(dir, tangent);
+            	vec3 v = tangent * (cos(phi) * sinT) + bitangent * (sin(phi) * sinT) + dir * cosT;
+            
+            	// Skew speed toward the slow end: few very fast streaks, many slower ones
+            	float speed = mix(SpeedMinMax.x, SpeedMinMax.y, r1.z * r1.z);
+            
+            	system.setParticlePosition(SpawnPosition + (r2.xyz - 0.5) * PositionJitter);
+            	system.setParticleVelocity(v * speed);
+            	system.setParticleLife(mix(LifeMinMax.x, LifeMinMax.y, r1.w));
+            	system.setParticleSize(mix(SizeMinMax.x, SizeMinMax.y, r2.w));
+            	system.setParticleMass(1.0);
+            	system.setParticleColor(vec4(1.0));
+            }
+
+        CustomCodeNodeAsset:
+          ClassType1: REFUID
+          String: ""
+        ID:
+          Variable: 100
+        ParticleIn:
+          ClassType2: PARTICLE
+          Connection0:
+            NodeLevelID: 61
+            PortID: Particle
+        ParticleOut:
+          ClassType2: PARTICLE
+          IOType: 1
+        SpawnPosition:
+          Connection0:
+            NodeLevelID: 201
+            PortID: Output
+          Variable: [0.0, 0.0, 0.0]
+        SpawnDirection:
+          Connection0:
+            NodeLevelID: 202
+            PortID: Output
+          Variable: [0.0, 1.0, 0.0]
+        SpreadAngle:
+          Connection0:
+            NodeLevelID: 203
+            PortID: Output
+          Variable: 35.0
+        SpeedMinMax:
+          Connection0:
+            NodeLevelID: 204
+            PortID: Output
+          Variable: [60.0, 260.0]
+        LifeMinMax:
+          Connection0:
+            NodeLevelID: 205
+            PortID: Output
+          Variable: [0.25, 0.8]
+        SizeMinMax:
+          Connection0:
+            NodeLevelID: 206
+            PortID: Output
+          Variable: [0.35, 0.8]
+        PositionJitter:
+          Connection0:
+            NodeLevelID: 207
+            PortID: Output
+          Variable: 0.5
+        Title:
+          String: Spark Spawn
+      PositionX: -140
+      PositionY: 55
+      TemplateID: node_util_custom_container_spawn
+      TemplateVersionMinor: 1
+      Title1: Spark Spawn
+    Node23CheckEnabled: true
+    Node23CheckExists: true
+    Node24:
+      DependencyIndex: 24
+      LevelID: 25
+      NodeCount: 0
+      NodeType: 1
+      Ports:
+        ParticleIn:
+          ClassType2: PARTICLE
+          Connection0:
+            NodeLevelID: 100
+            PortID: ParticleOut
+        ParticleOut:
+          ClassType2: PARTICLE
+          IOType: 1
+      PositionX: -140
+      PositionY: 312
+      TemplateID: nodes_particle_spawn_end
+      Title1: Particle ( Spawn End )
+    Node25:
+      DependencyIndex: 25
+      LevelID: 85
+      NodeCount: 0
+      NodeType: 1
+      Ports:
+        ParticleIn:
+          ClassType2: PARTICLE
+          Connection0:
+            NodeLevelID: 25
+            PortID: ParticleOut
+        ParticleOut:
+          ClassType2: PARTICLE
+          IOType: 1
+        Simulate:
+          Variable: true
+        Space:
+          ItemIndex: 0
+          ItemList: "World : Local"
+      PositionX: -150
+      PositionY: 780
+      TemplateID: nodes_particle_update_begin
+      Title1: Update Particle
+      Title2: World Space
+    Node26:
+      DependencyIndex: 26
+      LevelID: 101
+      NodeCount: 0
+      NodeType: 1
+      Ports:
+        Code:
+          ClassType1: TEXT
+          String: |
+            input_float Gravity;
+            input_float Drag;
+            input_float ElectricJitter;
+            input_float Flicker;
+            input_vec4 ColorHot;
+            input_vec4 ColorCool;
+            input_float FloorY;
+            input_float Bounce;
+            input_float FloorFriction;
+            
+            void main()
+            {
+            	float dt = system.getTimeDelta();
+            	vec3 vel = system.getParticleVelocity();
+            	vec3 pos = system.getParticlePosition();
+            
+            	// Gravity + linear air drag
+            	vel.y -= Gravity * dt;
+            	vel *= max(0.0, 1.0 - Drag * dt);
+            
+            	// Electric arcs: random per-frame velocity kicks give a jagged path
+            	vec3 kick = system.getParticleRandomVec3(true, true, true, 7.0) - 0.5;
+            	vel += kick * ElectricJitter;
+            
+            	// Floor: if this step would cross the floor, bounce (lose energy, slide with friction)
+            	if (vel.y < 0.0 && pos.y + vel.y * dt <= FloorY) {
+            		vel.y = -vel.y * Bounce;
+            		vel.xz *= FloorFriction;
+            		if (vel.y < 15.0) vel.y = 0.0;
+            		pos.y = max(pos.y, FloorY);
+            		system.setParticlePosition(pos);
+            	}
+            	system.setParticleVelocity(vel);
+            
+            	// Color: white-hot at birth, cooling toward ColorCool, fading out
+            	float age = system.getParticleAgeRatio();
+            	vec4 c = mix(ColorHot, ColorCool, smoothstep(0.0, 0.55, age));
+            	float f = system.getParticleRandomFloat(true, true, true, 13.0);
+            	c.rgb *= mix(1.0, f * 1.6, Flicker);
+            	c.a = 1.0 - age * age;
+            	system.setParticleColor(c);
+            }
+
+        CustomCodeNodeAsset:
+          ClassType1: REFUID
+          String: ""
+        ID:
+          Variable: 101
+        ParticleIn:
+          ClassType2: PARTICLE
+          Connection0:
+            NodeLevelID: 85
+            PortID: ParticleOut
+        ParticleOut:
+          ClassType2: PARTICLE
+          IOType: 1
+        Gravity:
+          Connection0:
+            NodeLevelID: 208
+            PortID: Output
+          Variable: 450.0
+        Drag:
+          Connection0:
+            NodeLevelID: 209
+            PortID: Output
+          Variable: 1.5
+        ElectricJitter:
+          Connection0:
+            NodeLevelID: 210
+            PortID: Output
+          Variable: 0.0
+        Flicker:
+          Connection0:
+            NodeLevelID: 211
+            PortID: Output
+          Variable: 0.2
+        ColorHot:
+          Connection0:
+            NodeLevelID: 212
+            PortID: Output
+          Variable: [1.0, 0.95, 0.75, 1.0]
+        ColorCool:
+          Connection0:
+            NodeLevelID: 213
+            PortID: Output
+          Variable: [1.0, 0.3, 0.03, 1.0]
+        FloorY:
+          Connection0:
+            NodeLevelID: 217
+            PortID: Output
+          Variable: -100000.0
+        Bounce:
+          Connection0:
+            NodeLevelID: 218
+            PortID: Output
+          Variable: 0.35
+        FloorFriction:
+          Connection0:
+            NodeLevelID: 219
+            PortID: Output
+          Variable: 0.6
+        Title:
+          String: Spark Update
+      PositionX: -140
+      PositionY: 835
+      TemplateID: node_util_custom_container_update
+      TemplateVersionMinor: 1
+      Title1: Spark Update
+    Node26CheckEnabled: true
+    Node26CheckExists: true
+    Node27:
+      DependencyIndex: 27
+      LevelID: 15
+      NodeCount: 0
+      NodeType: 1
+      Ports:
+        ParticleIn:
+          ClassType2: PARTICLE
+          Connection0:
+            NodeLevelID: 101
+            PortID: ParticleOut
+        ParticleOut:
+          ClassType2: PARTICLE
+          IOType: 1
+      PositionX: -140
+      PositionY: 966
+      TemplateID: nodes_particle_update_end
+      Title1: Particle Update ( End )
+    Node28:
+      DependencyIndex: 28
+      LevelID: 39
+      NodeCount: 0
+      NodeType: 1
+      Ports:
+        BlendMode:
+          ItemIndex: 3
+          ItemList: "Disabled : Normal : Multiply : Add : Premultiplied Alpha : Glass : Colored Glass : Alpha Test : Alpha To Coverage : Screen : Min : Max : Custom"
+        CustomMaterial:
+          Variable: true
+        DepthTest:
+          Variable: true
+        DepthWrite:
+          Variable: false
+        ID:
+          String: Output_39
+        Name:
+          String: Sparks
+        OutputName:
+          String: Output
+        Particle:
+          ClassType2: PARTICLE
+          Connection0:
+            NodeLevelID: 15
+            PortID: ParticleOut
+        ParticleOut:
+          ClassType2: PARTICLE
+          IOType: 1
+        TwoSided:
+          Variable: true
+      PositionX: -150
+      PositionY: 1360
+      TemplateID: nodes_particle_output_begin
+      Title1: Output Quad ( World Space )
+    Node28CheckEnabled: true
+    Node28CheckExists: true
+    Node29:
+      DependencyIndex: 29
+      LevelID: 104
+      NodeCount: 0
+      NodeType: 1
+      Ports:
+        Code:
+          ClassType1: TEXT
+          String: |
+            input_float Stretch;
+            
+            void main()
+            {
+            	// Camera-facing streak aligned to velocity: head at the particle, tail trailing behind
+            	vec3 pos = system.getParticlePosition();
+            	vec3 vel = system.getParticleVelocity();
+            	float speed = length(vel);
+            	vec3 toCam = normalize(system.getCameraPosition() - pos);
+            	vec3 axis = speed > 0.001 ? vel / speed : system.getCameraUp();
+            	vec3 side = cross(axis, toCam);
+            	float sideLen = length(side);
+            	if (sideLen < 0.001) {
+            		axis = system.getCameraUp();
+            		side = system.getCameraRight();
+            	} else {
+            		side /= sideLen;
+            	}
+            	float size = system.getParticleSize();
+            	float len = size * max(1.0, speed * Stretch);
+            	vec2 q = system.getSurfaceUVCoord0() - vec2(0.5);
+            	vec3 vp = pos + side * (q.x * size) + axis * ((q.y - 0.5) * len);
+            	system.setVertexPosition(vp);
+            	system.setVertexNormal(toCam);
+            	system.setVertexTangent(axis);
+            }
+
+        CustomCodeNodeAsset:
+          ClassType1: REFUID
+          String: ""
+        ID:
+          Variable: 104
+        ParticleIn:
+          ClassType2: PARTICLE
+          Connection0:
+            NodeLevelID: 39
+            PortID: ParticleOut
+        ParticleOut:
+          ClassType2: PARTICLE
+          IOType: 1
+        Stretch:
+          Connection0:
+            NodeLevelID: 216
+            PortID: Output
+          Variable: 0.035
+        Stage:
+          ItemIndex: 0
+          ItemList: "Vertex : Pixel"
+        Title:
+          String: Spark Streak
+      PositionX: -140
+      PositionY: 1415
+      TemplateID: node_util_custom_container_output_vertex
+      TemplateVersionMinor: 1
+      Title1: Spark Streak
+    Node29CheckEnabled: true
+    Node29CheckExists: true
+    Node30:
+      DependencyIndex: 30
+      LevelID: 102
+      NodeCount: 0
+      NodeType: 1
+      Ports:
+        Code:
+          ClassType1: TEXT
+          String: |
+            input_float Intensity;
+            
+            void main()
+            {
+            	// uv.x = across the streak, uv.y = tail (0) -> head (1)
+            	vec2 uv = system.getSurfaceUVCoord0();
+            	float across = 1.0 - abs(uv.x * 2.0 - 1.0);
+            	float tail = smoothstep(0.0, 0.9, uv.y);
+            	float headCap = smoothstep(1.0, 0.85, uv.y);
+            	float glow = across * across * tail * headCap;
+            	float core = smoothstep(0.5, 1.0, across) * tail * headCap;
+            	vec4 c = system.getParticleColor();
+            	vec3 col = (c.rgb * glow * Intensity + vec3(core) * 1.2) * c.a;
+            	system.setPixelColor0(vec4(col, glow * c.a));
+            }
+
+        CustomCodeNodeAsset:
+          ClassType1: REFUID
+          String: ""
+        ID:
+          Variable: 102
+        ParticleIn:
+          ClassType2: PARTICLE
+          Connection0:
+            NodeLevelID: 104
+            PortID: ParticleOut
+        ParticleOut:
+          ClassType2: PARTICLE
+          IOType: 1
+        Intensity:
+          Connection0:
+            NodeLevelID: 214
+            PortID: Output
+          Variable: 2.0
+        Stage:
+          ItemIndex: 1
+          ItemList: "Vertex : Pixel"
+        Title:
+          String: Spark Pixel
+      PositionX: -140
+      PositionY: 1468
+      TemplateID: node_util_custom_container_output_pixel
+      TemplateVersionMinor: 1
+      Title1: Spark Pixel
+    Node30CheckEnabled: true
+    Node30CheckExists: true
+    Node31:
+      DependencyIndex: 31
+      LevelID: 40
+      NodeCount: 0
+      NodeType: 1
+      Ports:
+        Particle:
+          ClassType2: PARTICLE
+          Connection0:
+            NodeLevelID: 102
+            PortID: ParticleOut
+      PositionX: -147
+      PositionY: 1496
+      TemplateID: nodes_particle_output_end
+      Title1: Particle ( Output End )
+  IsSubGraph0: true
+  IsSubGraph1: true
+  IsSubGraph2: true
+  IsSubGraph3: true
+  LevelID: 0
+  NodeType: 3
+  PositionX: 0
+  PositionY: 0
+  TemplateID: nodes_main_subgraph
+  Title1: ""
+SystemID: dev.snap.particles

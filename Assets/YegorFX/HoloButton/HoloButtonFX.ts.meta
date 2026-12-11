@@ -1,0 +1,102 @@
+- !<AssetImportMetadata/86aeadcb-d571-4179-a3e3-8e00b72e98f8>
+  ImportedAssetIds:
+    TypeScriptAsset: !<reference> e03b93e2-120d-41bd-90ce-200f486af25a
+  ImporterName: TypeScriptAssetImporter
+  PrimaryAsset: !<reference> e03b93e2-120d-41bd-90ce-200f486af25a
+  PackageType: NotAPackage
+  LegacyPackagePolicy: ~
+  ExtraData:
+    {}
+  AssetDataMap:
+    TypeScriptAsset: !<own> 251ed2b2-2d80-41af-935d-78e71ba1e000
+  DependentFiles:
+    []
+  ImporterSettings: !<AssetImporterSettings>
+    {}
+  CompressionSettings: !<own> 00000000-0000-0000-0000-000000000000
+- !<TypeScriptAssetData/251ed2b2-2d80-41af-935d-78e71ba1e000>
+  SvgIcon: ""
+  SetupScript:
+    code: ""
+  Description: ""
+  VersionMajor: 0
+  VersionMinor: 0
+  VersionPatch: 0
+  VersionPrerelease: ""
+  UpdateOrder: 0
+  RunInEditor: false
+  ComponentUid: 54e11fe3-e3cd-4510-98e7-a9b5ed043ca6
+  ExportUid: 00000000-0000-0000-0000-000000000000
+  PackagePolicy: CanBeUnpacked
+  ScriptInputsHidden:
+    autoFit: false
+    autoHookInteractable: false
+    customLayers: false
+    fitPadding: false
+    flicker: false
+    hoverBoost: false
+    intensity: false
+    labelGlitch: false
+    labelIntensity: false
+    labelLineCount: false
+    labelScale: false
+    labelTexture: false
+    offset: false
+    pressFlash: false
+    randomTimeOffset: false
+    shape: false
+    size: false
+    speed: false
+    tint: false
+  ScriptTypesHidden:
+    {}
+  ReadMe: !<reference> 00000000-0000-0000-0000-000000000000
+  DeclarationFile: !<reference> 00000000-0000-0000-0000-000000000000
+  Tags:
+    []
+  Attachments:
+    []
+  DefaultScriptInputs:
+    - shape: rect
+      autoFit: false
+      fitPadding: 1.200000
+      size: !<Vec2> {x: 16.000000, y: 9.000000}
+      offset: !<Vec3> {x: 0.000000, y: 0.000000, z: 0.300000}
+      tint: !<Vec4> {x: 1.000000, y: 1.000000, z: 1.000000, w: 1.000000}
+      intensity: !<float> 1.000000
+      speed: !<float> 1.000000
+      flicker: !<float> 1.000000
+      randomTimeOffset: true
+      customLayers: !<reference.Texture[]>
+        []
+      labelTexture: !<reference.Texture> 00000000-0000-0000-0000-000000000000
+      labelScale: !<float> 1.000000
+      labelIntensity: 1.300000
+      labelGlitch: 0.060000
+      labelLineCount: !<float> 160.000000
+      autoHookInteractable: true
+      hoverBoost: 1.600000
+      pressFlash: !<float> 3.000000
+  ScriptTypes:
+    -
+      {}
+  InputLines:
+    - '// @input string shape = "rect" {"widget":"combobox", "values":[{"label":"Rectangle", "value":"rect"}, {"label":"Circle", "value":"circle"}]}'
+    - "// @input bool autoFit {\"hint\":\"Fit the effect to this object's visual bounds (RenderMeshVisual, Text, ...) instead of a fixed size\"}"
+    - '// @input float fitPadding = 1.2 {"hint":"Scale on top of the fitted bounds (>1 puts the frame around the button)", "showIf":"autoFit", "showIfValue":true}'
+    - '// @input vec2 size = {16,9} {"hint":"Width / height in local units (cm). Circle uses the larger side.", "showIf":"autoFit", "showIfValue":false}'
+    - "// @input vec3 offset = {0,0,0.3} {\"hint\":\"Local offset of the effect. +Z pushes it in front of the button (with Auto Fit: in front of the visual's front face)\"}"
+    - '// @input vec4 tint = {1,1,1,1} {"widget":"color"}'
+    - // @input float intensity = 1
+    - '// @input float speed = 1 {"hint":"Multiplier for the pulse speed of all layers"}'
+    - '// @input float flicker = 1 {"hint":"Multiplier for random flicker / dropouts (0 = smooth pulse only)"}'
+    - '// @input bool randomTimeOffset = true {"hint":"Random time offset (and slight speed variation) per button, so buttons never pulse in sync"}'
+    - '// @input Asset.Texture[] customLayers = {} {"hint":"Optional custom layer textures, back to front. Empty = built-in rect / circle set"}'
+    - '// @input Asset.Texture labelTexture {"hint":"Optional label image (text on black / transparent) drawn in front with a glitchy hologram treatment"}'
+    - '// @input float labelScale = 1 {"hint":"Label width relative to the frame width (height follows the image aspect)", "showIf":"labelTexture"}'
+    - '// @input float labelIntensity = 1.3 {"showIf":"labelTexture"}'
+    - '// @input float labelGlitch = 0.06 {"hint":"Strength of the glitch-slice bursts (0 = none)", "showIf":"labelTexture"}'
+    - '// @input float labelLineCount = 160 {"hint":"Scanline count across the label", "showIf":"labelTexture"}'
+    - '// @input bool autoHookInteractable = true {"hint":"Auto-hook hover / press to a SIK Interactable on this object or its parent"}'
+    - '// @input float hoverBoost = 1.6 {"hint":"Brightness multiplier while hovered (layers also stop fading out)"}'
+    - '// @input float pressFlash = 3 {"hint":"Peak brightness multiplier of the press flash"}'

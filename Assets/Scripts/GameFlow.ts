@@ -3,6 +3,9 @@ import {MeshGenerator} from "./MeshGenerator"
 import {Creature} from "../Fight/Scripts/Creature"
 import {FightManager} from "../Fight/Scripts/FightManager"
 import {TwoPinchPhotoGesture} from "./TwoPinchPhotoGesture"
+import {WorldCard} from "./Inventory/WorldCard"
+import {InventoryHandFollow} from "./Inventory/InventoryHandFollow"
+import {PulledItem} from "./Inventory/InventoryPanel"
 
 /**
  * Ties the pieces together:
@@ -12,6 +15,8 @@ import {TwoPinchPhotoGesture} from "./TwoPinchPhotoGesture"
  *  - once every slot has its mesh, the Fight button shows; pinching it takes the creature off the stand,
  *    the slots shrink away one by one, the base shrinks to nothing, the creature walks out to the rival
  *    and the fight starts (FightManager).
+ *  - an item pulled out of the inventory panel flies into the next empty slot and brings its saved 3D model
+ *    (no new scan); with every slot full it stays in the world and the slots-full notice shows.
  */
 @component
 export class GameFlow extends BaseScriptComponent {
@@ -96,6 +101,8 @@ export class GameFlow extends BaseScriptComponent {
   private ready: boolean[] = [false, false, false]
   /** bumps whenever a slot is cleared, so a mesh that arrives late for an old photo is dropped */
   private ticket: number[] = [0, 0, 0]
+  /** inventory items on their way into a slot: make() loads their GLB instead of scanning */
+  private pulled: (PulledItem | null)[] = [null, null, null]
   private busy = 0
   private mounted = false
   private handedOver = false
@@ -137,6 +144,7 @@ export class GameFlow extends BaseScriptComponent {
     this.stand.onStandReset.push(() => this.cancelIntroDemo())
     this.stand.onSlotFilled.push((i, tex, crop) => this.make(i, tex, crop))
     this.stand.onSlotCleared.push((i) => this.clear(i))
+    WorldCard.onReleased = (card) => this.pullIntoSlot(card)
     this.createEvent("UpdateEvent").bind(() => {
       this.pulseCards()
       this.updateIntroRoar()
@@ -375,9 +383,66 @@ export class GameFlow extends BaseScriptComponent {
     t.reset(this.testScans - left == 0 ? 1.5 : 7)
   }
 
+  /** An inventory card was let go: fly it into the next empty slot. False = leave it in the world */
+  private pullIntoSlot(card: WorldCard): boolean {
+    const item = card.item as PulledItem
+    if (!item || !item.glbUrl || !this.mounted || this.handedOver) return false
+    const i = this.stand.getNextEmptySlotIndex()
+    if (i < 0 || this.stand.areAllSlotsOccupied()) {
+      this.stand.showSlotsFullNotice()
+      return false
+    }
+    print(`[GameFlow] inventory item "${item.label}" (${item.name}) -> slot ${i + 1}`)
+    const tex = card.sceneObject.getChild(0).getComponent("Component.Image") as Image
+    const texture = tex ? tex.mainPass.baseTex : null
+    this.pulled[i] = item
+    // fill now (reserves the slot), the card shrinks into it meanwhile
+    this.stand.fillSlot(i, texture, Rect.create(-1, 1, -1, 1))
+    card.flyTo(this.stand.getSlotWorldPosition(i), 0.45, () => {})
+    return true
+  }
+
+  /** An inventory item in slot i: show its cut-out at once, then its saved model (no Comfy job) */
+  private async makeFromInventory(i: number, item: PulledItem, tex: Texture | null) {
+    const my = ++this.ticket[i]
+    this.ready[i] = false
+    this.updateButton()
+    this.busy++
+    this.say("Loading from your inventory...")
+    if (tex && this.cutoutMaterial) {
+      const m = this.cutoutMaterial.clone()
+      m.mainPass.baseTex = tex
+      m.mainPass.depthWrite = false
+      this.cutMats[i] = m
+      this.player.setSlotMesh(i, this.card(), m, true)
+    }
+    try {
+      const parts = await this.generator.fromGlbUrl(item.glbUrl, ` slot ${i + 1}`)
+      if (my !== this.ticket[i] || this.handedOver) return
+      this.cutMats[i] = null
+      this.player.setSlotMesh(i, parts[0].mesh, parts[0].material)
+      this.stand.showSlotModel(i, parts[0].mesh, parts[0].material)
+      this.ready[i] = true
+    } catch (e) {
+      print(`[GameFlow] slot ${i + 1}: inventory model failed: ${e}`)
+      if (my === this.ticket[i]) {
+        this.stand.setSlotError(i)
+        this.say("That one didn't load - delete it and try again")
+      }
+    } finally {
+      this.busy--
+      this.updateButton()
+    }
+  }
+
   private async make(i: number, tex: Texture | null, crop: Rect) {
     if (i < 0 || i >= this.slotCount || this.handedOver) return
     if (this.introActive) this.cancelIntroDemo()
+    const item = this.pulled[i]
+    if (item) {
+      this.pulled[i] = null
+      return this.makeFromInventory(i, item, tex)
+    }
     if (!tex) {
       print(`[GameFlow] slot ${i + 1}: no photo to make a mesh from`)
       return
@@ -485,6 +550,7 @@ export class GameFlow extends BaseScriptComponent {
     this.player.play(this.player.walkClip, true)
     this.stand.restore(() => {
       this.handedOver = false
+      InventoryHandFollow.suppressed = false
       this.updateButton()
       if (this.ready.every((r) => r)) this.say("")
     })
@@ -495,6 +561,7 @@ export class GameFlow extends BaseScriptComponent {
     this.animTicket++
     if (this.handedOver) return
     this.handedOver = true
+    InventoryHandFollow.suppressed = true
     this.say("")
     this.fight.adoptPlayer(this.stand.getGroundY())
     this.stand.dismiss(() => this.fight.begin())
