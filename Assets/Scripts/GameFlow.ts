@@ -565,10 +565,11 @@ export class GameFlow extends BaseScriptComponent {
       const src: Pass = g && g.holoPass
       if (!src) continue
       const d = m.mainPass as any
-      d.holoAmount = (src as any).holoAmount
-      d.colorAmount = (src as any).colorAmount
-      d.glitchAmount = (src as any).glitchAmount
-      d.solidity = (src as any).solidity
+      // stays a full hologram on the rig until the real model replaces it (no fade to the plain photo)
+      d.holoAmount = 1
+      d.colorAmount = 0
+      d.glitchAmount = Math.max(0.35, (src as any).glitchAmount)
+      d.solidity = Math.min(0.45, (src as any).solidity)
       d.intensity = (src as any).intensity
       d.flash = (src as any).flash
     }
@@ -753,22 +754,37 @@ export class GameFlow extends BaseScriptComponent {
   private say(s: string) {
     const t = this.statusText
     if (!t) return
-    t.text = s
     if (this.statusVis) {
       this.statusVis.root.destroy()
       this.statusVis = null
     }
+    // long messages wrap onto two lines, split at the space nearest the middle
+    const lines = this.wrapStatus(s)
+    t.text = lines.join("\n")
     if (!s || !RetroUI.instance) return
     const h = RETRO.buttonH
-    const w = Math.max(RETRO.buttonW, RetroUI.widthFor(t, s, h))
+    let w = RETRO.buttonW
+    for (const l of lines) w = Math.max(w, RetroUI.widthFor(t, l, h))
+    const boxH = lines.length > 1 ? h * 1.8 : h
     const so = t.getSceneObject()
-    const vis = RetroUI.build(so.getParent() || so, w, h, RETRO.secondary, [], 25, "StatusHUD")
-    vis.root.getTransform().setLocalPosition(so.getTransform().getLocalPosition().add(new vec3(0, 0, -0.1)))
-    vis.root.getTransform().setLocalRotation(so.getTransform().getLocalRotation())
-    RetroUI.styleLabel(t, w, h, [s])
+    // the backing rides on the text, so it turns with it (faceStatus)
+    const vis = RetroUI.build(so, w, boxH, RETRO.secondary, [], 25, "StatusHUD")
+    vis.root.getTransform().setLocalPosition(new vec3(0, 0, -0.1))
+    vis.root.getTransform().setLocalRotation(quat.quatIdentity())
+    RetroUI.styleLabel(t, w, h, lines)
     t.setRenderOrder(29)
     vis.text = t
     vis.setPalette(RETRO.secondary)
     this.statusVis = vis
   }
+
+  private wrapStatus(s: string): string[] {
+    if (!s || s.length <= 26) return [s]
+    const mid = s.length / 2
+    let best = -1
+    for (let i = 0; i < s.length; i++) if (s[i] === " " && (best < 0 || Math.abs(i - mid) < Math.abs(best - mid))) best = i
+    if (best < 0) return [s]
+    return [s.slice(0, best).trim(), s.slice(best + 1).trim()]
+  }
+
 }

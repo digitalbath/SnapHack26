@@ -109,8 +109,30 @@ export class InventoryPanel extends BaseScriptComponent {
 
   /** 0..1 fade of the whole panel: frame, tiles and status text. */
   set opacity(value: number) {
-    if (!this.visibility) this.visibility = new VisibilityGroup(this.sceneObject)
+    // Combined: our retro panel is left out of UIKit's VisibilityGroup and faded here. After a fade to 0 and
+    // back, the group's override left it invisible (the panel lost its frame after the first hide/show).
+    if (!this.visibility)
+      this.visibility = new VisibilityGroup(this.sceneObject, {excludeIf: (o) => o.name === "InventoryRetroPanel"})
     this.visibility.opacity = value
+    if (this.retroPanel) {
+      if (!this.retroColors) {
+        this.retroColors = []
+        this.forRetroParts((v) => this.retroColors!.push(v.mainPass.baseColor))
+      }
+      let i = 0
+      this.forRetroParts((v) => {
+        const c = this.retroColors![i++]
+        if (c) v.mainPass.baseColor = new vec4(c.x, c.y, c.z, c.w * value)
+      })
+    }
+  }
+  private retroColors: vec4[] | null = null
+  private forRetroParts(fn: (v: RenderMeshVisual) => void) {
+    const walk = (o: SceneObject) => {
+      for (const v of o.getComponents("Component.RenderMeshVisual") as RenderMeshVisual[]) fn(v)
+      for (let i = 0; i < o.getChildrenCount(); i++) walk(o.getChild(i))
+    }
+    if (this.retroPanel) walk(this.retroPanel)
   }
 
   onAwake() {
@@ -183,7 +205,8 @@ export class InventoryPanel extends BaseScriptComponent {
     try {
       frame.hasShadow = false
     } catch (e) {}
-    if (RetroUI.instance) RetroUI.panel(frame.content, w, h, RETRO.secondary, 10, "InventoryRetroPanel")
+    this.retroSize = new vec2(w, h)
+    this.buildRetroPanel()
     this.hideChrome()
     // UIKit can build or re-enable parts of its frame later (theme, drawer, shadow; timing differs on device):
     // hide again a few times, and whenever the panel is shown
@@ -192,7 +215,28 @@ export class InventoryPanel extends BaseScriptComponent {
       ev.bind(() => this.hideChrome())
       ev.reset(t)
     }
-    this.createEvent("OnEnableEvent").bind(() => this.hideChrome())
+    // Combined: on every show UIKit turns its own (see-through) panel back on AFTER this runs; it sits just in
+    // front of the retro panel and hid it. Keep hiding the chrome for the first frames after each show.
+    this.createEvent("OnEnableEvent").bind(() => {
+      this.hideChrome()
+      this.chromeFrames = 15
+    })
+    this.createEvent("LateUpdateEvent").bind(() => {
+      if (this.chromeFrames <= 0) return
+      this.chromeFrames--
+      this.hideChrome()
+    })
+  }
+  private chromeFrames = 0
+
+  private retroSize: vec2 | null = null
+  private buildRetroPanel() {
+    const frame = this.retroFrame
+    if (!frame || !this.retroSize || !RetroUI.instance) return
+    if (this.retroPanel) this.retroPanel.destroy()
+    this.retroColors = null
+    this.retroPanel = RetroUI.panel(frame.content, this.retroSize.x, this.retroSize.y, RETRO.secondary, 10, "InventoryRetroPanel")
+    if (this.visibility) this.opacity = this.visibility.opacity
   }
 
   /** "INVENTORY" across the top of the panel, in the buttons' font and colours */
@@ -211,17 +255,27 @@ export class InventoryPanel extends BaseScriptComponent {
   }
 
   /** Turn off every visual of UIKit's frame (everything on this panel outside its content) */
+  private retroPanel: SceneObject | null = null
+
   private hideChrome() {
     const frame = this.retroFrame
     if (!frame) return
     const content = frame.content
     const hide = (o: SceneObject) => {
-      if (o === content) return
+      // isSame, not ===: the engine can hand back a different wrapper for the same object,
+      // and then the retro panel inside content was hidden too (it vanished after a hide/show)
+      if (o.isSame(content) || o.name === "InventoryRetroPanel") return
       for (const v of o.getComponents("Component.RenderMeshVisual") as RenderMeshVisual[]) v.enabled = false
       for (let i = 0; i < o.getChildrenCount(); i++) hide(o.getChild(i))
     }
     for (const v of this.sceneObject.getComponents("Component.RenderMeshVisual") as RenderMeshVisual[]) v.enabled = false
     for (let i = 0; i < this.sceneObject.getChildrenCount(); i++) hide(this.sceneObject.getChild(i))
+    // and make sure the game's own panel is on
+    const show = (o: SceneObject) => {
+      for (const v of o.getComponents("Component.RenderMeshVisual") as RenderMeshVisual[]) v.enabled = true
+      for (let i = 0; i < o.getChildrenCount(); i++) show(o.getChild(i))
+    }
+    if (this.retroPanel) show(this.retroPanel)
   }
 
   // ─── Backend ─────────────────────────────────────────────────────────
