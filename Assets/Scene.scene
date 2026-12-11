@@ -2,6 +2,7 @@
   PackagePath: ""
   objects:
     - !<own> 00000000-0000-0065-0000-000000000064
+    - !<own> 08e704a6-d0f7-42c9-a22d-f327fa5cd671
     - !<own> 0005641c-028d-459a-0000-000000014b4d
     - !<own> 9a514a54-6b52-426d-8cbf-dbe5795bc3bb
     - !<own> 2c7e6a92-fd8c-41a9-9a6d-fc9a149364f2
@@ -254,6 +255,23 @@
     []
   Components:
     - !<own> 75f6ceb8-0ac2-4b45-9294-892e9b9bfd6a
+- !<SceneObject/08e704a6-d0f7-42c9-a22d-f327fa5cd671>
+  PrefabRemaps:
+    []
+  Name: HandRig
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Scale: {x: 1.000000, y: 1.000000, z: 1.000000}
+    HasSegmentScaleCompensation: false
+  Children:
+    []
+  Components:
+    - !<own> a694de7c-e2e1-49e8-8899-a498d8d2e60a
+    - !<own> 97ed59f4-26c3-4853-a21d-638835bac377
+    - !<own> 2dcf7fb8-fffd-4d47-9f45-0e0f37eb23f2
 - !<RenderMeshVisual/09b11da9-0b83-4e7b-b0e2-bab01f668180>
   PrefabRemaps:
     []
@@ -992,6 +1010,44 @@
   ScriptInputs:
     "":
       {}
+  ScriptTypes:
+    "":
+      {}
+- !<ScriptComponent/2dcf7fb8-fffd-4d47-9f45-0e0f37eb23f2>
+  PrefabRemaps:
+    []
+  Name: HandRigController
+  Enabled: true
+  ScriptAsset: !<reference> 7f364df0-25a9-4d68-966a-a9e9478f0d5c
+  ScriptInputsDefault:
+    playOnStart: true
+    fightingMode: true
+    strikeSpeed: true
+    comboWindow: true
+    strikeTravel: true
+    strikeLife: true
+    acquireDelay: true
+    loseDelay: true
+    debugForceTracked: true
+    debugFakePunches: true
+    debugLogs: true
+  ScriptTypesDefault:
+    {}
+  ScriptInputs:
+    "":
+      fx: !<MappingBased.AssignableType_1> 97ed59f4-26c3-4853-a21d-638835bac377
+      tracked: !<MappingBased.AssignableType_2> a694de7c-e2e1-49e8-8899-a498d8d2e60a
+      playOnStart: true
+      fightingMode: true
+      strikeSpeed: !<float> 110.000000
+      comboWindow: 1.200000
+      strikeTravel: !<float> 45.000000
+      strikeLife: 0.600000
+      acquireDelay: 0.250000
+      loseDelay: 1.200000
+      debugForceTracked: false
+      debugFakePunches: false
+      debugLogs: false
   ScriptTypes:
     "":
       {}
@@ -3008,6 +3064,50 @@
   ScriptTypes:
     "":
       {}
+- !<ScriptComponent/97ed59f4-26c3-4853-a21d-638835bac377>
+  PrefabRemaps:
+    []
+  Name: HandRigFX
+  Enabled: true
+  ScriptAsset: !<reference> 91a96901-3a8f-41bd-9ab7-43be7de01832
+  ScriptInputsDefault:
+    leftColor: true
+    rightColor: true
+    secondaryColor: true
+    intensity: true
+    glitch: true
+    thickness: true
+    wristRings: true
+    forearmBrace: true
+    tendons: true
+    fingerRings: true
+    backPlate: true
+    palmReticle: true
+    tipMarkers: true
+    sidePanel: true
+  ScriptTypesDefault:
+    {}
+  ScriptInputs:
+    "":
+      cameraObject: !<reference.SceneObject> 00000000-0000-0065-0000-000000000064
+      leftColor: !<Vec3> {x: 0.200000, y: 0.850000, z: 1.000000}
+      rightColor: !<Vec3> {x: 1.000000, y: 0.250000, z: 0.750000}
+      secondaryColor: !<Vec3> {x: 0.800000, y: 0.950000, z: 1.000000}
+      intensity: !<float> 1.000000
+      glitch: 0.500000
+      thickness: !<float> 1.000000
+      showOnStart: false
+      wristRings: true
+      forearmBrace: true
+      tendons: true
+      fingerRings: true
+      backPlate: true
+      palmReticle: true
+      tipMarkers: true
+      sidePanel: true
+  ScriptTypes:
+    "":
+      {}
 - !<AnimationPlayer/99137cd5-ef10-4687-a30d-1bdf540b808e>
   PrefabRemaps:
     []
@@ -3251,6 +3351,28 @@
     []
   Components:
     - !<own> 821af30b-ad63-413f-93e6-2071d70be002
+- !<ScriptComponent/a694de7c-e2e1-49e8-8899-a498d8d2e60a>
+  PrefabRemaps:
+    []
+  Name: TrackedHandSource
+  Enabled: true
+  ScriptAsset: !<reference> c33cde15-4c88-438a-b46f-33dae4f459c1
+  ScriptInputsDefault:
+    leftTracker: true
+    rightTracker: true
+    debugLogs: true
+  ScriptTypesDefault:
+    {}
+  ScriptInputs:
+    "":
+      leftTracker: !<reference.ObjectTracking3D> 00000000-0000-0000-0000-000000000000
+      rightTracker: !<reference.ObjectTracking3D> 00000000-0000-0000-0000-000000000000
+      leftAsset: !<reference.Asset> 9f468061-f754-4f6a-a374-552434186601
+      rightAsset: !<reference.Asset> 554c9bb5-d715-4f23-ab9c-718541f17b33
+      debugLogs: false
+  ScriptTypes:
+    "":
+      {}
 - !<SceneObject/a6decc70-f17f-4cf8-8cd5-f784f31c6dba>
   PrefabRemaps:
     []
@@ -3885,6 +4007,7 @@
     followSpeed: true
     caption: true
     animPlayer: true
+    checkmarkDurationSec: true
   ScriptTypesDefault:
     {}
   ScriptInputs:
@@ -3901,6 +4024,7 @@
       captionDropCm: 7.500000
       captionHeightCm: 0.900000
       animPlayer: !<reference.AnimationPlayer> 00000000-0000-0000-0000-000000000000
+      checkmarkDurationSec: 1.450000
   ScriptTypes:
     "":
       {}

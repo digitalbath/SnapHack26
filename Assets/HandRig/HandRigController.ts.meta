@@ -1,0 +1,85 @@
+- !<AssetImportMetadata/cf63f1a8-676c-4b18-9068-2dedf8cf298e>
+  ImportedAssetIds:
+    TypeScriptAsset: !<reference> 7f364df0-25a9-4d68-966a-a9e9478f0d5c
+  ImporterName: TypeScriptAssetImporter
+  PrimaryAsset: !<reference> 7f364df0-25a9-4d68-966a-a9e9478f0d5c
+  PackageType: NotAPackage
+  LegacyPackagePolicy: ~
+  ExtraData:
+    {}
+  AssetDataMap:
+    TypeScriptAsset: !<own> 40770c33-7445-4f30-b5d4-3ac3b059558f
+  DependentFiles:
+    []
+  ImporterSettings: !<AssetImporterSettings>
+    {}
+  CompressionSettings: !<own> 00000000-0000-0000-0000-000000000000
+- !<TypeScriptAssetData/40770c33-7445-4f30-b5d4-3ac3b059558f>
+  SvgIcon: ""
+  SetupScript:
+    code: ""
+  Description: ""
+  VersionMajor: 0
+  VersionMinor: 0
+  VersionPatch: 0
+  VersionPrerelease: ""
+  UpdateOrder: 0
+  RunInEditor: false
+  ComponentUid: 48a159bd-b730-48bf-8761-ee2b9e4e4428
+  ExportUid: 00000000-0000-0000-0000-000000000000
+  PackagePolicy: CanBeUnpacked
+  ScriptInputsHidden:
+    acquireDelay: false
+    comboWindow: false
+    debugFakePunches: false
+    debugForceTracked: false
+    debugLogs: false
+    fightingMode: false
+    fx: false
+    loseDelay: false
+    playOnStart: false
+    strikeLife: false
+    strikeSpeed: false
+    strikeTravel: false
+    tracked: false
+  ScriptTypesHidden:
+    {}
+  ReadMe: !<reference> 00000000-0000-0000-0000-000000000000
+  DeclarationFile: !<reference> 00000000-0000-0000-0000-000000000000
+  Tags:
+    []
+  Attachments:
+    []
+  DefaultScriptInputs:
+    - fx: !<MappingBased.AssignableType_1> 00000000-0000-0000-0000-000000000000
+      tracked: !<MappingBased.AssignableType_2> 00000000-0000-0000-0000-000000000000
+      playOnStart: true
+      fightingMode: true
+      strikeSpeed: !<float> 110.000000
+      comboWindow: 1.200000
+      strikeTravel: !<float> 45.000000
+      strikeLife: 0.600000
+      acquireDelay: 0.250000
+      loseDelay: 1.200000
+      debugForceTracked: false
+      debugFakePunches: false
+      debugLogs: false
+  ScriptTypes:
+    -
+      {}
+  InputLines:
+    - // @input AssignableType_1 fx
+    - '// @input AssignableType_2 tracked {"hint":"Real hand joints (Specs hand tracking)"}'
+    - '// @input bool playOnStart = true {"hint":"Animate the rig in when the lens starts"}'
+    - '// @ui {"widget":"group_start", "label":"Fighting mode"}'
+    - '// @input bool fightingMode = true {"hint":"Fist strikes fire glitch frames out of the fist and build an L/R combo"}'
+    - '// @input float strikeSpeed = 110 {"hint":"Knuckle speed that counts as a strike (cm/s). Lower = easier"}'
+    - '// @input float comboWindow = 1.2 {"hint":"Seconds without a strike before the L/R combo resets"}'
+    - '// @input float strikeTravel = 45 {"hint":"How far the glitch frame flies (cm)"}'
+    - '// @input float strikeLife = 0.6 {"hint":"How long the glitch frame lives (s)"}'
+    - '// @ui {"widget":"group_end"}'
+    - '// @input float acquireDelay = 0.25 {"hint":"Seconds a real hand must be tracked before switching to it"}'
+    - '// @input float loseDelay = 1.2 {"hint":"Seconds without real hands before hiding the rig"}'
+    - '// @input bool debugForceTracked {"hint":"Debug: behave as if real hands were detected"}'
+    - '// @input bool debugFakePunches {"hint":"Debug: scripted fake fists throwing an L/R combo in front of the camera (fighting-mode preview test)"}'
+    - // @input bool debugLogs
